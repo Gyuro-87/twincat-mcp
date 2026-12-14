@@ -2,7 +2,7 @@
 
 MCP server that lets an AI model edit and build TwinCAT 3 PLC projects in the engineer's own XAE session. Counterpart of [codesys-mcp](https://github.com/Gyuro-87/codesys-mcp).
 
-> **Status: in development.** The server can open and read projects; changing and building follow. Scope: [dev/SPEC_CORE.md](dev/SPEC_CORE.md).
+> **Status: in development.** The server can open, read and change projects; building follows. Scope: [dev/SPEC_CORE.md](dev/SPEC_CORE.md).
 
 ## Requirements
 

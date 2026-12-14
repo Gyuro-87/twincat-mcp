@@ -4,7 +4,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TwinCatMcp;
 using TwinCatMcp.Com;
+using TwinCatMcp.Safety;
 using TwinCatMcp.Session;
+using TwinCatMcp.Tools;
 
 Cli cli;
 try
@@ -38,6 +40,8 @@ builder.Services.AddSingleton(cli);
 builder.Services.AddSingleton<StaThread>();
 builder.Services.AddSingleton<XaeSession>();
 builder.Services.AddSingleton<XaeGateway>();
+builder.Services.AddSingleton<ChangeGuard>();
+builder.Services.AddSingleton<ChangeRunner>();
 builder.Services
     .AddMcpServer(o =>
     {

@@ -14,7 +14,7 @@ using Process = System.Diagnostics.Process;
 namespace TwinCatMcp.Tools;
 
 [McpServerToolType]
-public sealed class ProjectTools(XaeGateway gateway, XaeSession session, Cli cli)
+public sealed class ProjectTools(XaeGateway gateway, XaeSession session, ChangeRunner runner, ChangeGuard guard, Cli cli)
 {
     /// <summary>For every tool that may have to start XAE and load a solution first.</summary>
     internal static readonly TimeSpan ConnectTimeout = TimeSpan.FromMinutes(6);
@@ -105,6 +105,34 @@ public sealed class ProjectTools(XaeGateway gateway, XaeSession session, Cli cli
             return Serialize(new { Connection = Connection(s), Project = Project(s) });
         }, cancellationToken, ConnectTimeout);
 
+    [McpServerTool(Name = "create_project", Destructive = false, OpenWorld = false)]
+    [Description("Create a solution with one TwinCAT and one PLC project in directory/name. The directory must be in a git work tree.")]
+    public Task<string> CreateProject(
+        [Description("Full path of an existing folder under git.")] string directory,
+        [Description("Name of the solution and of the TwinCAT project.")] string name,
+        [Description("Name of the PLC project.")] string plcName = "Plc1",
+        CancellationToken cancellationToken = default)
+    {
+        Declarations.CheckName(name);
+        Declarations.CheckName(plcName);
+        if (!Path.IsPathFullyQualified(directory) || !Directory.Exists(directory))
+        {
+            throw new ToolException($"'{directory}' is not the full path of an existing folder.");
+        }
+
+        var note = guard.CheckGit(directory);
+        return gateway.CallAsync("create_project", s =>
+        {
+            s.Create(Path.GetFullPath(directory), name, plcName);
+            return (note is null ? "" : $"Note: {note}\n") + Serialize(new { Connection = Connection(s), Project = Project(s) });
+        }, cancellationToken, ConnectTimeout, changes: true);
+    }
+
+    [McpServerTool(Name = "save_project", Destructive = false, OpenWorld = false)]
+    [Description("Save everything in XAE, including unsaved edits of the user. The tools that change code save by themselves.")]
+    public Task<string> SaveProject(CancellationToken cancellationToken = default)
+        => runner.RunAsync("save_project", w => w.SaveProject(), cancellationToken);
+
     [McpServerTool(Name = "close_project", Destructive = true, OpenWorld = false)]
     [Description("Close the solution in an XAE that this server started. Refused for unsaved changes unless save is given.")]
     public Task<string> CloseProject(
@@ -159,8 +187,7 @@ public sealed class ProjectTools(XaeGateway gateway, XaeSession session, Cli cli
     {
         var installation = TwinCatInstallation.Read();
         var projects = s.TwinCatProjects().Select(p => TwinCatProject(p, installation)).ToList();
-        var directory = Path.GetDirectoryName(s.SolutionPath is { Length: > 0 } path ? path : s.TwinCatProjects().First().FullName)!;
-        var git = GitState.Read(directory);
+        var git = GitState.Read(s.SolutionDirectory);
         return new
         {
             Solution = s.SolutionPath,

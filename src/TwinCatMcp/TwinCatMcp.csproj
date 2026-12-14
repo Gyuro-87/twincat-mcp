@@ -20,4 +20,8 @@
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TwinCatMcp.Tests" />
+  </ItemGroup>
+
 </Project>

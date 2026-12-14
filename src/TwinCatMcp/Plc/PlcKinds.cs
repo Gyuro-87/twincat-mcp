@@ -90,6 +90,8 @@ public static class PlcKinds
 
     public static bool HasCode(int kind) => HasDeclaration(kind) || HasImplementation(kind);
 
+    public static bool IsAccessor(int kind) => kind is PropertyGet or PropertySet or InterfacePropertyGet or InterfacePropertySet;
+
     /// <summary>Nodes with their own tool or without any use for a model.</summary>
     public static bool IsHidden(int kind) => kind is References or ExternalTypes or TypeDescription;
 }

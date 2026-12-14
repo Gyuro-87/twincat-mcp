@@ -10,10 +10,11 @@ public static class ServerInfo
         typeof(ServerInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
     public const string Instructions =
-        "Reads TwinCAT 3 PLC projects in the engineer's XAE. "
+        "Reads and changes TwinCAT 3 PLC projects in the engineer's XAE. "
         + "Start with open_project (or use an already open solution), then browse_project, search_code and get_pou_code. "
         + "Object paths look like Plc1/POUs/FB_Motor/Reset. "
         + "The engineer may work in the same window: an XAE dialog blocks every call until a person closes it. "
+        + "Pass the hash of get_pou_code as expectedHash when changing code, and let the user commit between larger changes. "
         + "There is no tool to activate, restart, log in, download or write variables. "
-        + "Development build: changing and building are not available yet.";
+        + "Development build: building is not available yet.";
 }

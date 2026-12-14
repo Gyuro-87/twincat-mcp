@@ -45,6 +45,10 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
 
     public string? SolutionPath => Dte.Solution.IsOpen ? Dte.Solution.FullName : null;
 
+    /// <summary>Folder of the .sln; of the first project when XAE opened a .tsproj without a solution file.</summary>
+    public string SolutionDirectory =>
+        Path.GetDirectoryName(SolutionPath is { Length: > 0 } path ? path : TwinCatProjects().First().FullName)!;
+
     internal T Run<T>(Func<XaeSession, T> work, CancellationToken abandoned)
     {
         Abandoned = abandoned;
@@ -341,6 +345,65 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         && (SolutionFiles.SamePath(dte.Solution.FullName, path)
             || (SolutionFiles.IsProject(path) && AllProjects(dte).Any(p => SolutionFiles.SamePath(FileOf(p), path))));
 
+    // ---- creating and saving
+
+    /// <summary>New solution with one TwinCAT project and one PLC project from the standard templates of XAE.</summary>
+    public void Create(string directory, string name, string plcName)
+    {
+        var folder = Path.Combine(directory, name);
+        var solution = Path.Combine(folder, name + ".sln");
+        if (cli.Solution is { } bound && !SolutionFiles.SamePath(bound, solution))
+        {
+            throw new ToolException($"This server is bound to {bound} (--solution); {solution} is refused.");
+        }
+
+        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
+        {
+            throw new ToolException($"{folder} already exists and is not empty. Nothing was created.");
+        }
+
+        var template = Path.Combine(
+            TwinCatInstallation.Read().InstallDir ?? throw new ToolException("TwinCAT is not installed on this PC."),
+            "Components", "Base", "PrjTemplate", "TwinCAT Project.tsproj");
+        if (!File.Exists(template))
+        {
+            throw new ToolException($"The project template of TwinCAT is missing: {template}");
+        }
+
+        // An XAE that has a solution open keeps it.
+        if (_dte is null || !Owned || _dte.Solution.IsOpen)
+        {
+            RefuseUnreachable(null);
+            Start(null);
+        }
+
+        Directory.CreateDirectory(folder);
+        Dte.Solution.Create(folder, name);
+        Dte.Solution.AddFromTemplate(template, Path.Combine(folder, name), name);
+        Dte.Solution.SaveAs(solution);
+        WaitUntilLoaded();
+        SysManagerOf(TwinCatProjects().First()).LookupTreeItem("TIPC").CreateChild(plcName, 0, "", "Standard PLC Template");
+        WaitUntilLoaded();
+        SaveAll();
+        Dte.Solution.SaveAs(solution);
+    }
+
+    /// <summary>
+    /// Saves every document and project. Project.Save is needed for the .plcproj entry after creating, renaming or deleting.
+    /// </summary>
+    public void SaveAll()
+    {
+        foreach (var project in TwinCatProjects().ToList())
+        {
+            project.Save();
+        }
+
+        if (UnsavedItems().Count > 0)
+        {
+            Dte.ExecuteCommand("File.SaveAll");
+        }
+    }
+
     // ---- closing
 
     public IReadOnlyList<string> UnsavedItems()
@@ -370,7 +433,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
 
             if (save == true)
             {
-                dte.ExecuteCommand("File.SaveAll");
+                SaveAll();
             }
 
             dte.Solution.Close(false);

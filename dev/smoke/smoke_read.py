@@ -10,116 +10,12 @@ Nothing is written to the project. Two dialogs are opened in XAE and closed agai
 import asyncio
 import json
 import pathlib
-import subprocess
 import sys
 import tempfile
-import time
 
-import win32con
-import win32gui
-import win32process
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from smoke_common import Server, check, close_dialog, close_xae, finish, git, open_dialog, shells
 
 SERVER, SOLUTION = sys.argv[1], str(pathlib.Path(sys.argv[2]).resolve())
-failures = []
-
-
-def check(name, ok, detail=""):
-    print(f"{'PASS' if ok else 'FAIL'}  {name}  {str(detail).strip()[:400]}", flush=True)
-    if not ok:
-        failures.append(name)
-
-
-class Server:
-    def __init__(self, *args):
-        self.args = list(args)
-
-    async def __aenter__(self):
-        self.log = open(pathlib.Path(tempfile.gettempdir()) / "twincat-mcp-smoke.log", "a", encoding="utf-8")
-        self.stdio = stdio_client(StdioServerParameters(command=SERVER, args=["--verbose", *self.args]), errlog=self.log)
-        read, write = await self.stdio.__aenter__()
-        self.session = ClientSession(read, write)
-        await self.session.__aenter__()
-        await self.session.initialize()
-        return self
-
-    async def __aexit__(self, *error):
-        await self.session.__aexit__(*error)
-        await self.stdio.__aexit__(*error)
-        self.log.close()
-
-    async def call(self, tool, **args):
-        start = time.monotonic()
-        result = await self.session.call_tool(tool, args)
-        self.seconds = time.monotonic() - start
-        failed = getattr(result, "isError", None)
-        if failed is None:
-            failed = getattr(result, "is_error", False)
-        return bool(failed), "".join(getattr(c, "text", "") for c in result.content)
-
-    async def ok(self, name, tool, expect=(), **args):
-        failed, text = await self.call(tool, **args)
-        missing = [e for e in expect if e not in text]
-        check(f"{name} ({self.seconds:.1f} s)", not failed and not missing, text if failed else f"missing {missing}: {text}" if missing else "")
-        return text
-
-    async def refused(self, name, tool, expect=(), **args):
-        failed, text = await self.call(tool, **args)
-        check(f"{name} ({self.seconds:.1f} s)", failed and all(e in text for e in expect), text)
-        return text
-
-
-def shells():
-    out = subprocess.run(["tasklist", "/fo", "csv", "/nh", "/fi", "imagename eq TcXaeShell.exe"], capture_output=True, text=True).stdout
-    return [int(line.split('","')[1]) for line in out.splitlines() if "TcXaeShell" in line]
-
-
-def project_state():
-    return subprocess.run(["git", "-C", str(pathlib.Path(SOLUTION).parent), "status", "--short"], capture_output=True, text=True).stdout
-
-
-def modal_windows(pid):
-    found = []
-
-    def visit(window, _):
-        owner = win32gui.GetWindow(window, win32con.GW_OWNER)
-        if (win32process.GetWindowThreadProcessId(window)[1] == pid and win32gui.IsWindowVisible(window)
-                and win32gui.IsWindowEnabled(window) and owner and not win32gui.IsWindowEnabled(owner)):
-            found.append(window)
-
-    win32gui.EnumWindows(visit, None)
-    return found
-
-
-def open_dialog(pid, command):
-    """The command blocks until the dialog is closed, so it runs in a helper process."""
-    code = (
-        "import pythoncom, win32com.client as w\n"
-        "rot = pythoncom.GetRunningObjectTable(); ctx = pythoncom.CreateBindCtx(0)\n"
-        "for m in rot:\n"
-        f"    if m.GetDisplayName(ctx, None).startswith('!TcXaeShell') and m.GetDisplayName(ctx, None).endswith(':{pid}'):\n"
-        f"        w.Dispatch(rot.GetObject(m).QueryInterface(pythoncom.IID_IDispatch)).ExecuteCommand('{command}'); break\n")
-    helper = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(40):
-        if modal_windows(pid):
-            return helper
-        time.sleep(0.25)
-    helper.kill()
-    return None
-
-
-def close_dialog(pid, helper):
-    for window in modal_windows(pid):
-        win32gui.PostMessage(window, win32con.WM_CLOSE, 0, 0)
-    for _ in range(40):
-        if not modal_windows(pid):
-            break
-        time.sleep(0.25)
-    try:
-        helper.wait(10)
-    except subprocess.TimeoutExpired:
-        helper.kill()
 
 
 def fake_solution(directory, version, pinned):
@@ -135,8 +31,8 @@ async def main():
     if shells():
         sys.exit("Close every TcXaeShell first.")
 
-    before = project_state()
-    async with Server() as a:
+    before = git(pathlib.Path(SOLUTION).parent, "status", "--short")
+    async with Server(SERVER) as a:
         tools = (await a.session.list_tools()).tools
         print(f"{len(tools)} tools")
         await a.ok("status without XAE", "get_xae_status", ['"connected": false'])
@@ -184,18 +80,18 @@ async def main():
             await a.refused(f"{kind}: read is refused quickly", "get_pou_code", ["dialog is open"], path="MAIN")
             check(f"{kind}: within 15 s", a.seconds < 15, f"{a.seconds:.1f} s")
             await a.ok(f"{kind}: status still works", "get_xae_status", ["openDialog"])
-            async with Server() as other:
+            async with Server(SERVER) as other:
                 await other.refused(f"{kind}: a new server does not start a second XAE", "open_project", ["does not answer"], solutionPath=SOLUTION)
             check(f"{kind}: one XAE", shells() == [pid], shells())
             close_dialog(pid, helper)
             await a.ok(f"{kind}: works again after closing", "get_pou_code", ["PROGRAM MAIN"], path="MAIN")
 
-        async with Server() as b:
+        async with Server(SERVER) as b:
             await b.ok("second server adopts on first read", "get_pou_code", ["PROGRAM MAIN"], path="MAIN")
             status = json.loads(await b.ok("adopted, not owned", "get_xae_status", ['"startedByServer": false']))
             check("same process", status["connection"]["processId"] == pid)
             await b.refused("adopted XAE is not closed", "shutdown_xae", ["started by the user"])
-        async with Server("--solution", str(pathlib.Path(SOLUTION).with_name("other.sln"))) as bound:
+        async with Server(SERVER, "--solution", str(pathlib.Path(SOLUTION).with_name("other.sln"))) as bound:
             await bound.refused("bound server refuses another solution", "open_project", ["bound to"], solutionPath=SOLUTION)
         check("XAE survives the end of a server", shells() == [pid], shells())
 
@@ -206,28 +102,19 @@ async def main():
             await asyncio.sleep(0.5)
         check("XAE has ended", not shells(), shells())
 
-    async with Server() as d:
+    async with Server(SERVER) as d:
         await d.ok("second start", "open_project", solutionPath=SOLUTION)
         started = shells()
     await asyncio.sleep(3)
     check("a started XAE survives the end of its server", len(started) == 1 and shells() == started, shells())
-    # It belongs to this script: close its main window like a user. Only the visible one: closing the hidden
-    # "TwinCAT XAE" window deletes PlcTask.TcTTO from the project.
-    for pid in started:
-        win32gui.EnumWindows(lambda w, _: win32gui.PostMessage(w, win32con.WM_CLOSE, 0, 0)
-                             if win32process.GetWindowThreadProcessId(w)[1] == pid and win32gui.IsWindowVisible(w) and pathlib.Path(SOLUTION).stem in win32gui.GetWindowText(w) else None, None)
-    for _ in range(60):
-        if not shells():
-            break
-        await asyncio.sleep(0.5)
+    close_xae()
 
-    async with Server("--no-launch") as c:
+    async with Server(SERVER, "--no-launch") as c:
         await c.refused("--no-launch", "open_project", ["--no-launch"], solutionPath=SOLUTION)
         check("nothing was started", not shells())
 
-    check("the project is unchanged", project_state() == before, project_state())
-    print(f"\n{'ALL PASSED' if not failures else 'FAILED: ' + ', '.join(failures)}")
-    sys.exit(bool(failures))
+    check("the project is unchanged", git(pathlib.Path(SOLUTION).parent, "status", "--short") == before, git(pathlib.Path(SOLUTION).parent, "status", "--short"))
+    finish()
 
 
 asyncio.run(main())
