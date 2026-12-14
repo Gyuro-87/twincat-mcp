@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Third-party MCP servers under evaluation (Phase 1)
+candidates/
+
+# Portable .NET SDK
+.dotnet/
+
+# Throwaway TwinCAT test solution (own git repo)
+testbed/
+
+# Build output
+bin/
+obj/
+publish/
+TestResults/
+.vs/
+*.user
+
+# Local config
+.mcp.json
+.claude/

@@ -1,0 +1,6 @@
+* text=auto
+*.sln text eol=crlf
+# Captured TwinCAT files must stay byte-identical
+*.TcPOU binary
+*.TcGVL binary
+*.TcDUT binary
