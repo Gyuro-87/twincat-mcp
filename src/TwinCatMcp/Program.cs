@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TwinCatMcp;
 using TwinCatMcp.Com;
+using TwinCatMcp.Session;
 
 Cli cli;
 try
@@ -34,13 +35,17 @@ builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Logging.SetMinimumLevel(cli.LogLevel);
 
 builder.Services.AddSingleton(cli);
+builder.Services.AddSingleton<StaThread>();
+builder.Services.AddSingleton<XaeSession>();
+builder.Services.AddSingleton<XaeGateway>();
 builder.Services
     .AddMcpServer(o =>
     {
         o.ServerInfo = new() { Name = ServerInfo.Name, Version = ServerInfo.Version };
         o.ServerInstructions = ServerInfo.Instructions;
     })
-    .WithStdioServerTransport();
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();
 
 await builder.Build().RunAsync();
 return 0;

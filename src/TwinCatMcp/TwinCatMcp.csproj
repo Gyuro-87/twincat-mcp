@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Interop types are embedded: no TwinCAT is needed to build and no Beckhoff DLL is shipped.
+         The package describes 4026; anything newer than 4024 must go through a capability check. -->
+    <PackageReference Include="Beckhoff.TwinCAT.TCatSysManager" Version="4026.22.0" ExcludeAssets="runtime" />
+    <PackageReference Include="envdte" Version="17.14.40260" />
+    <PackageReference Include="envdte80" Version="17.14.40260" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
   </ItemGroup>

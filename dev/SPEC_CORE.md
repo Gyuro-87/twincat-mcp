@@ -83,7 +83,7 @@ README.md  ARCHITECTURE.md  CHANGELOG.md  CLAUDE.md  LICENSE
 
 ## 5. Session rules
 
-1. **Adopt first.** If the requested solution is open in a running XAE, use that instance. Otherwise launch a new visible one. Several matching instances: fail and list them with process ids.
+1. **Adopt first.** If the requested solution is open in a running XAE, use that instance. Otherwise start a new visible one, from the desktop and not as a child of the server (`PROBES.md`). Several matching instances: fail and list them with process ids.
 2. **Ownership.** Only an instance this server launched may be closed by it. An adopted one is never quit, its solution is never closed, and its settings (`SuppressUI`, silent mode, visibility) are restored on release.
 3. **Server exit** leaves every XAE running.
 4. A dead instance (`RPC_E_DISCONNECTED`, server unavailable) resets the session with a clear message. There is no silent relaunch.
@@ -132,7 +132,7 @@ Descriptions are model-facing, about 150 characters. Names match `codesys-mcp` w
 | `create_dut` | Structure, Enumeration, Union or Alias |
 | `create_gvl` | Global Variable List |
 | `create_folder` | Folder |
-| `rename_object` | Rename one object. References are **not** rewritten; the reply lists textual uses |
+| `rename_object` | Rename one object. XAE rewrites the references itself (P5); the reply lists the changed objects |
 | `delete_object` | Delete one object. Refuses the PLC project, references, tasks and non-empty folders; the reply lists textual uses |
 
 ### Libraries (1)
@@ -153,7 +153,7 @@ Descriptions are model-facing, about 150 characters. Names match `codesys-mcp` w
 - **Read back:** after each write the object is read again and compared. A difference is an error, never a success with a remark.
 - **Graphical bodies** (FBD, LD, SFC, CFC, UML): the declaration is readable and writable, the implementation is reported as graphical and never written.
 - **Line ends:** `\n` in the API, whatever XAE uses inside. A round trip must not create a diff on disk.
-- **Saving:** a successful change is saved to disk, as in `codesys-mcp`. Probe P1 decides how, because "Save All" would also save the engineer's unrelated edits.
+- **Saving:** a successful change is saved to disk, as in `codesys-mcp`. Text changes save only the file of that object (P1). Creating, renaming and deleting also change the `.plcproj`, which needs a save of everything: if other documents are unsaved, the tool refuses and names them. A build always saves everything, as in the IDE.
 - **No escape hatch:** there is no tool for arbitrary IDE commands or raw tree XML.
 
 ## 7. Blocked XAE: dialogs, busy state, timeouts
@@ -176,8 +176,8 @@ Phase 1 output on 4024.78:
 ```
 
 - The part after `;` is the member. The object path is `Plc1/POUs/FB_Pump/Reset`.
-- The number is **not** a line of the file. It counts the declaration lines and then the implementation lines: with `D` declaration lines, `n <= D` is declaration line `n`, otherwise implementation line `n - D`. All four messages compared in Phase 1 (`MAIN` twice, two methods) and one DUT fit this. Property accessors, actions and interfaces are still to be probed (P3).
-- If the mapping is not certain (object changed since the build, number out of range), the raw number is returned and marked as such. No guessing.
+- The number is **not** a line of the file. It counts the declaration lines and then the implementation lines: with `D` declaration lines, `n <= D` is declaration line `n`, otherwise implementation line `n - D`. `D` counts the empty line after a final line end. Confirmed for every kind with code (P3).
+- A message may have no number. If the mapping is not certain (object changed since the build, number out of range), the raw number is returned and marked as such. No guessing.
 
 ```json
 {
@@ -224,7 +224,7 @@ Phase 1 output on 4024.78:
 | P6 | Real `RPC_E_CALL_REJECTED`: provoke it and confirm the retry. Phase 1 did not reproduce it | Keep the filter, list it as not live-verified |
 | P7 | How does 4024 mark a pinned project in the `.tsproj`? | Treat every version difference as a refusal |
 
-Results go to `dev/PROBES.md` with the actual output. A rule in this spec that a probe contradicts is changed here first, then in code.
+**Done 2026-12-14, results in `dev/PROBES.md`.** P1-P6 gave usable answers; P7 is read from the XAE binaries only. A rule in this spec that a probe contradicts is changed here first, then in code.
 
 ## 11. Milestones and acceptance
 
