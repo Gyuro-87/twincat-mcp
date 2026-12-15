@@ -1,0 +1,4370 @@
+{
+ "generatedWith": "CODESYS V3.5 SP20 Patch 5",
+ "types": [
+  {
+   "properties": [
+    {
+     "default": "",
+     "enumValues": [
+      "VISU_ST_RECTANGLE",
+      "VISU_ST_ROUNDRECT",
+      "VISU_ST_CIRCLE"
+     ],
+     "id": 564465120,
+     "kind": "enum",
+     "node": "m_StaticType",
+     "path": "Type of element"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 150,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 30,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 1225741287,
+     "kind": "unknown",
+     "node": "m_Radius.m_RadiusSelectedValue",
+     "path": "Radius setting.Radius"
+    },
+    {
+     "id": 1869484343,
+     "kind": "unknown",
+     "node": "m_Radius.m_iRadius",
+     "path": "Radius setting.Value"
+    },
+    {
+     "default": 75,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 15,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 494569607,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFrameColor",
+     "path": "Colors.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2812299069,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFillColor",
+     "path": "Colors.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 135947015,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFrameColor",
+     "path": "Colors.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 493260384,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFillColor",
+     "path": "Colors.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1375557818,
+     "kind": "unknown",
+     "node": "m_bUseGradient",
+     "path": "Use gradient color"
+    },
+    {
+     "id": 1353889518,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_1",
+     "path": "Gradient setting.m_Color_1"
+    },
+    {
+     "id": 3384534868,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_2",
+     "path": "Gradient setting.m_Color_2"
+    },
+    {
+     "id": 3594283532,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iAngle",
+     "path": "Gradient setting.Angle"
+    },
+    {
+     "id": 1050875856,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterX",
+     "path": "Gradient setting.X"
+    },
+    {
+     "id": 1235494726,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterY",
+     "path": "Gradient setting.Y"
+    },
+    {
+     "id": 3583066966,
+     "kind": "unknown",
+     "node": "m_GradientData.m_GradientType",
+     "path": "Gradient setting.m_GradientType"
+    },
+    {
+     "id": 1486727708,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iUseTwoColors",
+     "path": "Gradient setting.m_iUseTwoColors"
+    },
+    {
+     "id": 4079216929,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iBrightness",
+     "path": "Gradient setting.m_iBrightness"
+    },
+    {
+     "id": 3940554153,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_Bright",
+     "path": "Gradient setting.m_Color_Bright"
+    },
+    {
+     "default": 1,
+     "id": 2678395525,
+     "kind": "int",
+     "node": "m_StaticElementLook.iLineWidth",
+     "path": "Appearance.Line width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "BS_SOLID",
+      "BS_HOLLOW"
+     ],
+     "id": 1782330054,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFillFlags",
+     "path": "Appearance.Fill attributes"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "PS_SOLID",
+      "PS_DASH",
+      "PS_DOT",
+      "PS_DASHDOT",
+      "PS_DASHDOTDOT",
+      "PS_HOLLOW"
+     ],
+     "id": 2827249010,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFrameFlags",
+     "path": "Appearance.Line style",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "complex",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3528305787,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iX",
+     "path": "Relative movement.Movement top-left.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2773130477,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iY",
+     "path": "Relative movement.Movement top-left.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 874137650,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iX",
+     "path": "Relative movement.Movement bottom-right.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1126004900,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iY",
+     "path": "Relative movement.Movement bottom-right.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color",
+     "missing": "4024.78"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3450524324,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFrameColor",
+     "path": "Color variables.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 401380312,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFillColor",
+     "path": "Color variables.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3092690914,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFrameColor",
+     "path": "Color variables.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2167032090,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFillColor",
+     "path": "Color variables.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 3796103138,
+     "kind": "unknown",
+     "node": "m_Blinking.Interval..IntValue",
+     "path": "Blinking.Integral value"
+    },
+    {
+     "id": 1271844420,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.iLineWidth",
+     "path": "Appearance variables.Line width",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2257300284,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFillFlags",
+     "path": "Appearance variables.Fill attributes",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4110469609,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFrameFlags",
+     "path": "Appearance variables.Line style",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1417691004,
+     "node": "m_pLookVariables..LookVars.wLineCapFlag"
+    },
+    {
+     "id": 1395034673,
+     "node": "m_pLookVariables..LookVars.wLineJoinFlag"
+    },
+    {
+     "id": 1357845152,
+     "node": "m_pLookVariables..LookVars.iMiterLimit"
+    },
+    {
+     "id": 3812933378,
+     "node": "m_pLookVariables..wValidLook"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    },
+    {
+     "id": 3781684080,
+     "node": "CalculateChecksumForStaticTableMembers"
+    },
+    {
+     "id": 3093038170,
+     "kind": "unknown",
+     "node": "m_xUseRealPaintCoordinates",
+     "path": "Use REAL values"
+    }
+   ],
+   "source": "builtin",
+   "type": "Rectangle",
+   "typeName": "VisuFbElemSimple"
+  },
+  {
+   "properties": [
+    {
+     "default": "",
+     "enumValues": [
+      "VISU_ST_RECTANGLE",
+      "VISU_ST_ROUNDRECT",
+      "VISU_ST_CIRCLE"
+     ],
+     "id": 564465120,
+     "kind": "enum",
+     "node": "m_StaticType",
+     "path": "Type of element"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 150,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 30,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 1225741287,
+     "kind": "unknown",
+     "node": "m_Radius.m_RadiusSelectedValue",
+     "path": "Radius setting.Radius"
+    },
+    {
+     "id": 1869484343,
+     "kind": "unknown",
+     "node": "m_Radius.m_iRadius",
+     "path": "Radius setting.Value"
+    },
+    {
+     "default": 75,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 15,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 494569607,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFrameColor",
+     "path": "Colors.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2812299069,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFillColor",
+     "path": "Colors.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 135947015,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFrameColor",
+     "path": "Colors.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 493260384,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFillColor",
+     "path": "Colors.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1375557818,
+     "kind": "unknown",
+     "node": "m_bUseGradient",
+     "path": "Use gradient color"
+    },
+    {
+     "id": 1353889518,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_1",
+     "path": "Gradient setting.m_Color_1"
+    },
+    {
+     "id": 3384534868,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_2",
+     "path": "Gradient setting.m_Color_2"
+    },
+    {
+     "id": 3594283532,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iAngle",
+     "path": "Gradient setting.Angle"
+    },
+    {
+     "id": 1050875856,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterX",
+     "path": "Gradient setting.X"
+    },
+    {
+     "id": 1235494726,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterY",
+     "path": "Gradient setting.Y"
+    },
+    {
+     "id": 3583066966,
+     "kind": "unknown",
+     "node": "m_GradientData.m_GradientType",
+     "path": "Gradient setting.m_GradientType"
+    },
+    {
+     "id": 1486727708,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iUseTwoColors",
+     "path": "Gradient setting.m_iUseTwoColors"
+    },
+    {
+     "id": 4079216929,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iBrightness",
+     "path": "Gradient setting.m_iBrightness"
+    },
+    {
+     "id": 3940554153,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_Bright",
+     "path": "Gradient setting.m_Color_Bright"
+    },
+    {
+     "default": 1,
+     "id": 2678395525,
+     "kind": "int",
+     "node": "m_StaticElementLook.iLineWidth",
+     "path": "Appearance.Line width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "BS_SOLID",
+      "BS_HOLLOW"
+     ],
+     "id": 1782330054,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFillFlags",
+     "path": "Appearance.Fill attributes"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "PS_SOLID",
+      "PS_DASH",
+      "PS_DOT",
+      "PS_DASHDOT",
+      "PS_DASHDOTDOT",
+      "PS_HOLLOW"
+     ],
+     "id": 2827249010,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFrameFlags",
+     "path": "Appearance.Line style"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "complex",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3528305787,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iX",
+     "path": "Relative movement.Movement top-left.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2773130477,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iY",
+     "path": "Relative movement.Movement top-left.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 874137650,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iX",
+     "path": "Relative movement.Movement bottom-right.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1126004900,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iY",
+     "path": "Relative movement.Movement bottom-right.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color",
+     "missing": "4024.78"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3450524324,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFrameColor",
+     "path": "Color variables.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 401380312,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFillColor",
+     "path": "Color variables.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3092690914,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFrameColor",
+     "path": "Color variables.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2167032090,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFillColor",
+     "path": "Color variables.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 3796103138,
+     "kind": "unknown",
+     "node": "m_Blinking.Interval..IntValue",
+     "path": "Blinking.Integral value"
+    },
+    {
+     "id": 1271844420,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.iLineWidth",
+     "path": "Appearance variables.Line width",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2257300284,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFillFlags",
+     "path": "Appearance variables.Fill attributes",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4110469609,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFrameFlags",
+     "path": "Appearance variables.Line style",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1417691004,
+     "node": "m_pLookVariables..LookVars.wLineCapFlag"
+    },
+    {
+     "id": 1395034673,
+     "node": "m_pLookVariables..LookVars.wLineJoinFlag"
+    },
+    {
+     "id": 1357845152,
+     "node": "m_pLookVariables..LookVars.iMiterLimit"
+    },
+    {
+     "id": 3812933378,
+     "node": "m_pLookVariables..wValidLook"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    },
+    {
+     "id": 3781684080,
+     "node": "CalculateChecksumForStaticTableMembers"
+    },
+    {
+     "id": 3093038170,
+     "kind": "unknown",
+     "node": "m_xUseRealPaintCoordinates",
+     "path": "Use REAL values"
+    }
+   ],
+   "source": "builtin",
+   "type": "RoundedRectangle",
+   "typeName": "VisuFbElemSimple"
+  },
+  {
+   "properties": [
+    {
+     "default": "",
+     "enumValues": [
+      "VISU_ST_RECTANGLE",
+      "VISU_ST_ROUNDRECT",
+      "VISU_ST_CIRCLE"
+     ],
+     "id": 564465120,
+     "kind": "enum",
+     "node": "m_StaticType",
+     "path": "Type of element"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 150,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 30,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 1225741287,
+     "kind": "unknown",
+     "node": "m_Radius.m_RadiusSelectedValue",
+     "path": "Radius setting.Radius"
+    },
+    {
+     "id": 1869484343,
+     "kind": "unknown",
+     "node": "m_Radius.m_iRadius",
+     "path": "Radius setting.Value"
+    },
+    {
+     "default": 75,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 15,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 494569607,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFrameColor",
+     "path": "Colors.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2812299069,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFillColor",
+     "path": "Colors.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 135947015,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFrameColor",
+     "path": "Colors.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 493260384,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFillColor",
+     "path": "Colors.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1375557818,
+     "kind": "unknown",
+     "node": "m_bUseGradient",
+     "path": "Use gradient color"
+    },
+    {
+     "id": 1353889518,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_1",
+     "path": "Gradient setting.m_Color_1"
+    },
+    {
+     "id": 3384534868,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_2",
+     "path": "Gradient setting.m_Color_2"
+    },
+    {
+     "id": 3594283532,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iAngle",
+     "path": "Gradient setting.Angle"
+    },
+    {
+     "id": 1050875856,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterX",
+     "path": "Gradient setting.X"
+    },
+    {
+     "id": 1235494726,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterY",
+     "path": "Gradient setting.Y"
+    },
+    {
+     "id": 3583066966,
+     "kind": "unknown",
+     "node": "m_GradientData.m_GradientType",
+     "path": "Gradient setting.m_GradientType"
+    },
+    {
+     "id": 1486727708,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iUseTwoColors",
+     "path": "Gradient setting.m_iUseTwoColors"
+    },
+    {
+     "id": 4079216929,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iBrightness",
+     "path": "Gradient setting.m_iBrightness"
+    },
+    {
+     "id": 3940554153,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_Bright",
+     "path": "Gradient setting.m_Color_Bright"
+    },
+    {
+     "default": 1,
+     "id": 2678395525,
+     "kind": "int",
+     "node": "m_StaticElementLook.iLineWidth",
+     "path": "Appearance.Line width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "BS_SOLID",
+      "BS_HOLLOW"
+     ],
+     "id": 1782330054,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFillFlags",
+     "path": "Appearance.Fill attributes",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "PS_SOLID",
+      "PS_DASH",
+      "PS_DOT",
+      "PS_DASHDOT",
+      "PS_DASHDOTDOT",
+      "PS_HOLLOW"
+     ],
+     "id": 2827249010,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFrameFlags",
+     "path": "Appearance.Line style"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "complex",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3528305787,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iX",
+     "path": "Relative movement.Movement top-left.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2773130477,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iY",
+     "path": "Relative movement.Movement top-left.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 874137650,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iX",
+     "path": "Relative movement.Movement bottom-right.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1126004900,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iY",
+     "path": "Relative movement.Movement bottom-right.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color",
+     "missing": "4024.78"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3450524324,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFrameColor",
+     "path": "Color variables.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 401380312,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFillColor",
+     "path": "Color variables.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3092690914,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFrameColor",
+     "path": "Color variables.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2167032090,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFillColor",
+     "path": "Color variables.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 3796103138,
+     "kind": "unknown",
+     "node": "m_Blinking.Interval..IntValue",
+     "path": "Blinking.Integral value"
+    },
+    {
+     "id": 1271844420,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.iLineWidth",
+     "path": "Appearance variables.Line width",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2257300284,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFillFlags",
+     "path": "Appearance variables.Fill attributes",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4110469609,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFrameFlags",
+     "path": "Appearance variables.Line style",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1417691004,
+     "node": "m_pLookVariables..LookVars.wLineCapFlag"
+    },
+    {
+     "id": 1395034673,
+     "node": "m_pLookVariables..LookVars.wLineJoinFlag"
+    },
+    {
+     "id": 1357845152,
+     "node": "m_pLookVariables..LookVars.iMiterLimit"
+    },
+    {
+     "id": 3812933378,
+     "node": "m_pLookVariables..wValidLook"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    },
+    {
+     "id": 3781684080,
+     "node": "CalculateChecksumForStaticTableMembers"
+    },
+    {
+     "id": 3093038170,
+     "kind": "unknown",
+     "node": "m_xUseRealPaintCoordinates",
+     "path": "Use REAL values"
+    }
+   ],
+   "source": "builtin",
+   "type": "Ellipse",
+   "typeName": "VisuFbElemSimple"
+  },
+  {
+   "properties": [
+    {
+     "id": 1649127785,
+     "kind": "unknown",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X"
+    },
+    {
+     "id": 357335551,
+     "kind": "unknown",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y"
+    },
+    {
+     "id": 2422045748,
+     "kind": "unknown",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width"
+    },
+    {
+     "id": 2134141914,
+     "kind": "unknown",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 1357360684,
+     "kind": "unknown",
+     "node": "m_StaticPositionPolygon.pPoints.[0].iX",
+     "path": "Position.Points.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 669032122,
+     "kind": "unknown",
+     "node": "m_StaticPositionPolygon.pPoints.[0].iY",
+     "path": "Position.Points.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1837598620,
+     "node": "m_StaticPositionPolygon.pPoints.[1].iX",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 444643082,
+     "node": "m_StaticPositionPolygon.pPoints.[1].iY",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3905702663,
+     "node": "m_StaticPositionPolygon.iPointCount"
+    },
+    {
+     "id": 3553112287,
+     "kind": "unknown",
+     "node": "m_iAngle",
+     "path": "Angle"
+    },
+    {
+     "default": 75,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 15,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 2341735680,
+     "kind": "complex",
+     "node": "m_StaticColors.dwNormalColor",
+     "path": "Colors.Color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 438423234,
+     "kind": "complex",
+     "node": "m_StaticColors.dwAlarmColor",
+     "path": "Colors.Alarm color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 3107618019,
+     "kind": "int",
+     "node": "m_StaticElementLook._StaticLineWidth",
+     "path": "Appearance.Line width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "PS_SOLID",
+      "PS_DASH",
+      "PS_DOT",
+      "PS_DASHDOT",
+      "PS_DASHDOTDOT",
+      "PS_HOLLOW"
+     ],
+     "id": 2648674388,
+     "kind": "enum",
+     "node": "m_StaticElementLook._StaticPenStyle",
+     "path": "Appearance.Line style"
+    },
+    {
+     "id": 1238215619,
+     "node": "m_StaticElementLook._bLineFromTopLeft"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "complex",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3528305787,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iX",
+     "path": "Relative movement.Movement point[0].X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2773130477,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iY",
+     "path": "Relative movement.Movement point[0].Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 874137650,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iX",
+     "path": "Relative movement.Movement point[1].X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1126004900,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iY",
+     "path": "Relative movement.Movement point[1].Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color",
+     "missing": "4024.78"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2175578022,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.dwNormalColor",
+     "path": "Color variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 573394764,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.dwAlarmColor",
+     "path": "Color variables.Alarm color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 3796103138,
+     "kind": "unknown",
+     "node": "m_Blinking.Interval..IntValue",
+     "path": "Blinking.Integral value"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 1710891705,
+     "kind": "expression",
+     "node": "m_pLineWidthVariable..IntValue",
+     "path": "Line width variable.Integral value",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2086823670,
+     "kind": "expression",
+     "node": "m_pPenStyleVariable..IntValue",
+     "path": "Line style variable.Integral value",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3969663700,
+     "kind": "unknown",
+     "node": "m_pLineDirectionVariable..DigitalVar",
+     "path": "Digital variable"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    },
+    {
+     "id": 3093038170,
+     "kind": "unknown",
+     "node": "m_xUseRealPaintCoordinates",
+     "path": "Use REAL values"
+    }
+   ],
+   "source": "builtin",
+   "type": "Line",
+   "typeName": "VisuFbElemLine"
+  },
+  {
+   "properties": [
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 150,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 30,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "default": 75,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 15,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 2341735680,
+     "kind": "complex",
+     "node": "m_StaticColors.dwNormalColor",
+     "path": "Colors.Color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 438423234,
+     "kind": "complex",
+     "node": "m_StaticColors.dwAlarmColor",
+     "path": "Colors.Alarm color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1375557818,
+     "kind": "unknown",
+     "node": "m_bUseGradient",
+     "path": "Use gradient color"
+    },
+    {
+     "id": 1353889518,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_1",
+     "path": "Gradient setting.m_Color_1"
+    },
+    {
+     "id": 3384534868,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_2",
+     "path": "Gradient setting.m_Color_2"
+    },
+    {
+     "id": 3594283532,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iAngle",
+     "path": "Gradient setting.Angle"
+    },
+    {
+     "id": 1050875856,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterX",
+     "path": "Gradient setting.X"
+    },
+    {
+     "id": 1235494726,
+     "kind": "unknown",
+     "node": "m_GradientData.m_pCenterY",
+     "path": "Gradient setting.Y"
+    },
+    {
+     "id": 3583066966,
+     "kind": "unknown",
+     "node": "m_GradientData.m_GradientType",
+     "path": "Gradient setting.m_GradientType"
+    },
+    {
+     "id": 1486727708,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iUseTwoColors",
+     "path": "Gradient setting.m_iUseTwoColors"
+    },
+    {
+     "id": 4079216929,
+     "kind": "unknown",
+     "node": "m_GradientData.m_iBrightness",
+     "path": "Gradient setting.m_iBrightness"
+    },
+    {
+     "id": 3940554153,
+     "kind": "unknown",
+     "node": "m_GradientData.m_Color_Bright",
+     "path": "Gradient setting.m_Color_Bright"
+    },
+    {
+     "id": 29048581,
+     "kind": "unknown",
+     "node": "m_iButtonHeight",
+     "path": "Button height"
+    },
+    {
+     "default": "",
+     "id": 2478807622,
+     "kind": "string",
+     "node": "m_BitmapInfo.m_stStaticID",
+     "path": "Bitmap info.Static ID"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "ISOTROPIC",
+      "ANISOTROPIC",
+      "FIXED"
+     ],
+     "id": 977183128,
+     "kind": "enum",
+     "node": "m_BitmapInfo.m_nIsotropicType",
+     "path": "Bitmap info.Scaling type"
+    },
+    {
+     "default": false,
+     "id": 1357176423,
+     "kind": "bool",
+     "node": "m_BitmapInfo.m_bTransparent",
+     "path": "Bitmap info.Transparent"
+    },
+    {
+     "default": 0,
+     "id": 318782457,
+     "kind": "int",
+     "node": "m_BitmapInfo.m_dwTransparentColor",
+     "path": "Bitmap info.Transparent color"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 1485826586,
+     "kind": "enum",
+     "node": "m_BitmapInfo.m_eHorizontalAlignment",
+     "path": "Bitmap info.Horizontal alignment"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 658287759,
+     "kind": "enum",
+     "node": "m_BitmapInfo.m_eVerticalAlignment",
+     "path": "Bitmap info.Vertical alignment"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "complex",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3528305787,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iX",
+     "path": "Relative movement.Movement top-left.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2773130477,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iY",
+     "path": "Relative movement.Movement top-left.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 874137650,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iX",
+     "path": "Relative movement.Movement bottom-right.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1126004900,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iY",
+     "path": "Relative movement.Movement bottom-right.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color",
+     "missing": "4024.78"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2175578022,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.dwNormalColor",
+     "path": "Color variables.Color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 573394764,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.dwAlarmColor",
+     "path": "Color variables.Alarm color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 3796103138,
+     "kind": "unknown",
+     "node": "m_Blinking.Interval..IntValue",
+     "path": "Blinking.Integral value"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 1647042231,
+     "kind": "expression",
+     "node": "m_pButtonStateVariable..DigitalVar",
+     "path": "Button state variable.Digital variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 84334746,
+     "kind": "expression",
+     "node": "m_pBitmapID..stBitmapID",
+     "path": "Bitmap ID variable.Bitmap ID",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    }
+   ],
+   "source": "builtin",
+   "type": "Button",
+   "typeName": "VisuFbElemButton"
+  },
+  {
+   "properties": [
+    {
+     "id": 743958181,
+     "kind": "expression",
+     "node": "m_pVariable..pVariable",
+     "path": "Variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 652264245,
+     "node": "m_pVariable..dwVarType"
+    },
+    {
+     "id": 811722311,
+     "node": "m_pVariable..diBitOffset"
+    },
+    {
+     "id": 296037572,
+     "kind": "unknown",
+     "node": "m_BitmapInfo.m_stStaticIDON",
+     "path": "Image settings.Image, if \"on\""
+    },
+    {
+     "id": 427565733,
+     "kind": "unknown",
+     "node": "m_BitmapInfo.m_stStaticIDOFF",
+     "path": "Image settings.Image, if  \"off\""
+    },
+    {
+     "id": 3148411668,
+     "kind": "unknown",
+     "node": "m_BitmapInfo.m_stStaticIDPush",
+     "path": "Image settings.Image, if \"pushed\""
+    },
+    {
+     "default": false,
+     "id": 1357176423,
+     "kind": "bool",
+     "node": "m_BitmapInfo.m_bTransparent",
+     "path": "Image settings.Transparent"
+    },
+    {
+     "default": 0,
+     "id": 318782457,
+     "kind": "int",
+     "node": "m_BitmapInfo.m_dwTransparentColor",
+     "path": "Image settings.Transparent color"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "ISOTROPIC",
+      "ANISOTROPIC",
+      "FIXED"
+     ],
+     "id": 977183128,
+     "kind": "enum",
+     "node": "m_BitmapInfo.m_nIsotropicType",
+     "path": "Image settings.Isotropic type"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 1485826586,
+     "kind": "enum",
+     "node": "m_BitmapInfo.m_eHorizontalAlignment",
+     "path": "Image settings.Horizontal alignment"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 658287759,
+     "kind": "enum",
+     "node": "m_BitmapInfo.m_eVerticalAlignment",
+     "path": "Image settings.Vertical alignment"
+    },
+    {
+     "default": "Element-Lamp-Lamp1-Yellow",
+     "id": 4062784938,
+     "kind": "string",
+     "node": "m_Background.m_stBitmapID",
+     "path": "Background.Image",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "id": 390574330,
+     "kind": "unknown",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "unknown",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "default": 35,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 35,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 70,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 70,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "missing": "4024.78"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "missing": "4024.78"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "missing": "4024.78"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "missing": "4024.78"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    }
+   ],
+   "source": "builtin",
+   "type": "Lamp",
+   "typeName": "VisuFbElemLamp"
+  },
+  {
+   "properties": [
+    {
+     "default": 75,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": 15,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 2341735680,
+     "kind": "complex",
+     "node": "m_StaticColors.dwNormalColor",
+     "path": "Colors.Color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 438423234,
+     "kind": "complex",
+     "node": "m_StaticColors.dwAlarmColor",
+     "path": "Colors.Alarm color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 1,
+     "id": 2678395525,
+     "kind": "int",
+     "node": "m_StaticElementLook.iLineWidth",
+     "path": "Appearance.Line width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "PS_SOLID",
+      "PS_DASH",
+      "PS_DOT",
+      "PS_DASHDOT",
+      "PS_DASHDOTDOT",
+      "PS_HOLLOW"
+     ],
+     "id": 2827249010,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFrameFlags",
+     "path": "Appearance.Line style"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2858320360,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3528305787,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iX",
+     "path": "Relative movement.Movement top-left.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2773130477,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveTopLeftBy.iY",
+     "path": "Relative movement.Movement top-left.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 874137650,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iX",
+     "path": "Relative movement.Movement bottom-right.X",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1126004900,
+     "kind": "expression",
+     "node": "m_pRelativeAnimation..MoveBottomRightBy.iY",
+     "path": "Relative movement.Movement bottom-right.Y",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2175578022,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.dwNormalColor",
+     "path": "Color variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 573394764,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.dwAlarmColor",
+     "path": "Color variables.Alarm color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 1271844420,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.iLineWidth",
+     "path": "Appearance variables.Line width",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4110469609,
+     "kind": "expression",
+     "node": "m_pLookVariables..LookVars.dwFrameFlags",
+     "path": "Appearance variables.Line style",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3812933378,
+     "node": "m_pLookVariables..wValidLook"
+    },
+    {
+     "default": false,
+     "id": 1165035537,
+     "kind": "bool",
+     "node": "m_bClip",
+     "path": "Clipping"
+    },
+    {
+     "default": "NO_FRAME",
+     "enumValues": [
+      "NO_FRAME",
+      "FRAME",
+      "NO_FRAME_WITH_OFFSET"
+     ],
+     "id": 2322377816,
+     "kind": "enum",
+     "node": "m_nShowFrameType",
+     "path": "Show frame",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "ANISOTROPIC",
+     "enumValues": [
+      "ISOTROPIC",
+      "ANISOTROPIC",
+      "FIXED",
+      "SCROLLABLE",
+      "SCROLLABLE_DYNAMIC"
+     ],
+     "id": 3549563837,
+     "kind": "enum",
+     "node": "m_nIsotropicType",
+     "path": "Scaling type",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3549101943,
+     "kind": "unknown",
+     "node": "m_pScrollPosition.m_pScrollPosX..pVarNumber",
+     "path": "Scroll Bar settings.Variable"
+    },
+    {
+     "id": 2735650968,
+     "node": "m_pScrollPosition.m_pScrollPosX..dwVarNumberType"
+    },
+    {
+     "id": 236726002,
+     "node": "m_pScrollPosition.m_pScrollPosY..pVarNumber"
+    },
+    {
+     "id": 1281101433,
+     "node": "m_pScrollPosition.m_pScrollPosY..dwVarNumberType"
+    },
+    {
+     "id": 1831690182,
+     "kind": "unknown",
+     "node": "m_pScrollPosition.ScrollbarSize",
+     "path": "Scroll Bar settings.Scroll Bar size"
+    },
+    {
+     "id": 2455048015,
+     "kind": "unknown",
+     "node": "m_bDeactivateBackgroundDrawing",
+     "path": "Deactivate the background drawing"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "NO_SWIPE",
+      "HORIZONTAL_SWIPE",
+      "VERTICAL_SWIPE"
+     ],
+     "id": 3560389811,
+     "kind": "enum",
+     "node": "m_nContentSwipingType",
+     "path": "Swiping behavior"
+    },
+    {
+     "default": true,
+     "id": 1537399681,
+     "kind": "bool",
+     "node": "m_bSwipingPreview",
+     "path": "Swiping preview"
+    },
+    {
+     "id": 1547928903,
+     "node": "m_References.pReferences"
+    },
+    {
+     "id": 87295452,
+     "node": "m_References.iCount"
+    },
+    {
+     "id": 567044261,
+     "node": "m_pSwitchFrameVariable..dwVarNumberType"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 2243351759,
+     "node": "m_pCurrentAdditionalClientData..iSelectedVisu"
+    },
+    {
+     "id": 1336470337,
+     "node": "m_pCurrentAdditionalClientData..iLastSelectedVisu"
+    },
+    {
+     "id": 4110668744,
+     "node": "m_pCurrentAdditionalClientData..bInitialized"
+    },
+    {
+     "id": 2770889155,
+     "node": "m_pCurrentAdditionalClientData..bPrevVisibility"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 150,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 30,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    }
+   ],
+   "source": "builtin",
+   "type": "Frame",
+   "typeName": "VisuFbFrame"
+  },
+  {
+   "properties": [
+    {
+     "default": 146,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 147,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 250,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 30,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 494569607,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFrameColor",
+     "path": "Colors.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2812299069,
+     "kind": "complex",
+     "node": "m_StaticColors.NormalColors.dwFillColor",
+     "path": "Colors.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 135947015,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFrameColor",
+     "path": "Colors.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 493260384,
+     "kind": "complex",
+     "node": "m_StaticColors.AlarmColors.dwFillColor",
+     "path": "Colors.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 1,
+     "id": 2678395525,
+     "kind": "int",
+     "node": "m_StaticElementLook.iLineWidth",
+     "path": "Element look.Line width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "BS_SOLID",
+      "BS_HOLLOW"
+     ],
+     "id": 1782330054,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFillFlags",
+     "path": "Element look.Fill attributes"
+    },
+    {
+     "default": "",
+     "enumValues": [
+      "PS_SOLID",
+      "PS_DASH",
+      "PS_DOT",
+      "PS_DASHDOT",
+      "PS_DASHDOTDOT",
+      "PS_HOLLOW"
+     ],
+     "id": 2827249010,
+     "kind": "enum",
+     "node": "m_StaticElementLook.dwFrameFlags",
+     "path": "Element look.Line style"
+    },
+    {
+     "default": "FROM_STYLE",
+     "enumValues": [
+      "DEEPENED",
+      "NONE",
+      "RAISED",
+      "FROM_STYLE"
+     ],
+     "id": 1337389588,
+     "kind": "enum",
+     "node": "m_ShadowType",
+     "path": "Shadow type"
+    },
+    {
+     "id": 823443203,
+     "node": "_pstTextId"
+    },
+    {
+     "id": 3438453433,
+     "node": "_pstTooltipId"
+    },
+    {
+     "default": "%s",
+     "id": 390574330,
+     "kind": "string",
+     "node": "m_StaticTexts.pstText",
+     "path": "Texts.Text",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "",
+     "id": 571893170,
+     "kind": "string",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Texts.Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": "NONE",
+     "enumValues": [
+      "NONE",
+      "LINEBREAK",
+      "ELLIPSIS"
+     ],
+     "id": 4134387352,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 663104332,
+     "kind": "complex",
+     "node": "m_pStaticTextProperties..AlarmColor",
+     "path": "Text properties.Font alarm color"
+    },
+    {
+     "id": 2477733581,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarText",
+     "path": "Text variables.Text variable",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3079812980,
+     "node": "m_pTextChanges..pTextConversion"
+    },
+    {
+     "id": 1208783329,
+     "node": "m_pTextChanges..diBitOffsetText"
+    },
+    {
+     "id": 4168582468,
+     "kind": "expression",
+     "node": "m_pTextChanges..pVarTooltip",
+     "path": "Text variables.Tooltip variable",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 356777407,
+     "node": "m_pTextChanges..pTooltipConversion"
+    },
+    {
+     "id": 1740235367,
+     "node": "m_pTextChanges..diBitOffsetTooltip"
+    },
+    {
+     "id": 2029024410,
+     "node": "m_pTextChanges..dwVarTextType"
+    },
+    {
+     "id": 1154294896,
+     "node": "m_pTextChanges..dwVarTooltipType"
+    },
+    {
+     "id": 2589246937,
+     "node": "m_pTextChanges..wTextVarValid"
+    },
+    {
+     "id": 2852968045,
+     "node": "m_pTextChanges..pTextListName"
+    },
+    {
+     "id": 2114174855,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextList",
+     "path": "Dynamic texts.Text list",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 3774423699,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTextIndex",
+     "path": "Dynamic texts.Text index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1759708742,
+     "kind": "expression",
+     "node": "m_pDynamicText..stTooltipIndex",
+     "path": "Dynamic texts.Tooltip index",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1965383614,
+     "node": "m_pDynamicText..wValidDynamicText"
+    },
+    {
+     "id": 3913753950,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Name",
+     "path": "Font variables.Font name",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2073431371,
+     "kind": "complex",
+     "node": "m_pTextPropChanges..FontProperties.Height",
+     "path": "Font variables.Size",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1845689383,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Flags",
+     "path": "Font variables.Flags",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 4141274772,
+     "kind": "unknown",
+     "node": "m_pTextPropChanges..FontProperties.CharSet",
+     "path": "Font variables.Character set"
+    },
+    {
+     "id": 55702900,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..FontProperties.Color",
+     "path": "Font variables.Color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 303799588,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..AlarmColor",
+     "path": "Font variables.Alarm color",
+     "missing": "4024.78"
+    },
+    {
+     "id": 3718999670,
+     "kind": "expression",
+     "node": "m_pTextPropChanges..dwFlags",
+     "path": "Font variables.Flags for text alignment",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 518523764,
+     "node": "m_pTextPropChanges..wValidVars"
+    },
+    {
+     "id": 1999528970,
+     "kind": "expression",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Color variables.Toggle color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3450524324,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFrameColor",
+     "path": "Color variables.Normal state.Frame color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 401380312,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.NormalColors.dwFillColor",
+     "path": "Color variables.Normal state.Fill color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3092690914,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFrameColor",
+     "path": "Color variables.Alarm state.Frame color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2167032090,
+     "kind": "expression",
+     "node": "m_pColorVariables..ColorVars.AlarmColors.dwFillColor",
+     "path": "Color variables.Alarm state.Fill color",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 2801311658,
+     "node": "m_pColorVariables..wValidColors"
+    },
+    {
+     "id": 3796103138,
+     "kind": "unknown",
+     "node": "m_Blinking.Interval..IntValue",
+     "path": "Blinking.Integral value"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2496894244,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs",
+     "verified": "4024.78",
+     "by": "compiler"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 905179711,
+     "kind": "unknown",
+     "node": "m_SelectionAndCaretConfiguration.pVarCaretPosition..pVarNumber",
+     "path": "Selection and caret configuration.Variable"
+    },
+    {
+     "id": 1793291384,
+     "node": "m_SelectionAndCaretConfiguration.pVarCaretPosition..dwVarNumberType"
+    },
+    {
+     "id": 3815007873,
+     "node": "m_SelectionAndCaretConfiguration.pVarSelectionStart..pVarNumber"
+    },
+    {
+     "id": 3624433682,
+     "node": "m_SelectionAndCaretConfiguration.pVarSelectionStart..dwVarNumberType"
+    },
+    {
+     "id": 1425650380,
+     "node": "m_SelectionAndCaretConfiguration.pVarSelectionEnd..pVarNumber"
+    },
+    {
+     "id": 2400377336,
+     "node": "m_SelectionAndCaretConfiguration.pVarSelectionEnd..dwVarNumberType"
+    },
+    {
+     "id": 3479897389,
+     "node": "m_SelectionAndCaretConfiguration.pVarAllSelected..pVariable"
+    },
+    {
+     "id": 3319537853,
+     "node": "m_SelectionAndCaretConfiguration.pVarAllSelected..dwVarType"
+    },
+    {
+     "id": 4198016250,
+     "node": "m_SelectionAndCaretConfiguration.pVarAllSelected..diBitOffset"
+    },
+    {
+     "id": 2831247615,
+     "node": "m_pInputHandler"
+    },
+    {
+     "default": -748,
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "default": -107,
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X",
+     "missing": "4024.78"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y",
+     "missing": "4024.78"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation",
+     "missing": "4024.78"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling",
+     "missing": "4024.78"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    }
+   ],
+   "source": "template",
+   "type": "TextField",
+   "typeName": "VisuFbElemTextfield"
+  }
+ ],
+ "verifiedHow": {
+  "editor": "typed in XAE and found under this id, or written under this id and seen in XAE by the maintainer",
+  "compiler": "a wrong variable name in this member is a compile error; not yet seen in the editor",
+  "missing": "the compiler ignores the member"
+ }
+}

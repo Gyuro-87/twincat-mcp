@@ -1,6 +1,6 @@
 # SPEC 0.5 - PLC visualizations
 
-Status: **approved** 2026-12-15; M15 is next, M16 - M18 depend on its gates. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 is next. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: read, create and change the visualizations of a PLC project (`.TcVIS`, the integrated visualization), with the tool names and property paths of `codesys-mcp`. Function before design.
 
@@ -10,7 +10,7 @@ This replaces 0.5 in the table of `SPEC_CORE.md` section 12. TwinCAT 4026 and on
 
 ## 1. What is known
 
-"Seen" = read in a file or in the documentation. Nothing here has been tried on 4024.78 yet.
+"Seen" = read in a file or in the documentation, before M15. What 4024.78 really does is in section 2.1.
 
 | # | Fact | Source |
 |---|---|---|
@@ -47,6 +47,32 @@ The maintainer is needed for V4 (last step), V6, V7 and for looking at the resul
 
 If R1 fails, do not change the XAE option that reloads files automatically: it is the user's setting.
 
+### 2.1 Results (2026-12-15)
+
+Details: `PROBES.md`, "0.5 probes". The first test elements came from a CODESYS export, the later ones were made by hand in XAE.
+
+| # | Result | Open |
+|---|---|---|
+| V1 | Pass. The first visualization also adds the Visualization Manager, the global text list, 7 placeholders and 45 library files (16 MB); no task, no client | - |
+| V2 | COM: not possible. The saved file is readable, unsaved edits are recognised by `Document.Saved` | - |
+| V3 | R1 not possible. **R2 works**, R3 works. The maintainer saw the result in the editor | - |
+| V4 | **Pass**, also after moving the element by hand | - |
+| V5 | Generated data holds nothing of an element. R2 must change `Center` with the position; `Size` is renewed by the next edit | Effect of an old `Size` in a frame not tested |
+| V6 | 115 entries confirmed in the XAE editor, 146 more by the compiler, 14 not in 4024.78 | 198 others stay read-only |
+| V7 | **Pass:** XAE keeps the list; the tool writes the id of the same text or a free number | - |
+| V8 | **Pass**, selected, edited and copied in XAE | - |
+| V9 | Saved editor: works. Unsaved editor: the edit is lost | - |
+
+Consequences for M16 and M17:
+
+- Route R2 only. Before the delete: refuse if the document is unsaved, and import the new content once under a temporary name with a new GUID. If that object is not in the tree, remove it with `DeleteChild("<temporary name>.TcVIS")` and stop; the original is untouched.
+- After the import look for the object in the tree: XAE reports no error. If it is missing: `DeleteChild("<name>.TcVIS")`, import the old file, report the error. Never save in between; a dead entry in the `.plcproj` crashes XAE at the next opening.
+- Never write a `.TcVIS` file in place while XAE is open.
+- `compile_project` checks a visualization only if a client reaches it. The change tools say so if the project has no client or the visualization is not reachable.
+- `Texts.*`: write the text and its id: that of the same text in the global text list, or a free number. An empty id is lost on reopening. Never write the text list.
+- A new variable member goes directly after member `2597686782`; elsewhere the compiler ignores it without a message. So after adding one, the reply asks for a build, and `smoke_visu.py` must check it with a wrong variable name.
+- `Position.*` also changes `Center.*`. Frame references are read-only.
+
 ## 3. Gates
 
 | Gate | Condition | Otherwise |
@@ -56,6 +82,16 @@ If R1 fails, do not change the XAE option that reloads files automatically: it i
 | G3 changing | V3, V4 and V5 pass for one route | Release 0.5.0 with the read tools and what G2 allows; write the reason into this file |
 | G4 adding | V8 passes | Drop `add_visu_elements`; changing stays |
 | G5 texts | V7 gives a rule without writing the text list by hand | `Texts.*` is read-only |
+
+State after the probes and two sessions of the maintainer. **All five gates accepted on 2026-12-15:**
+
+| Gate | State |
+|---|---|
+| G1 reading | Condition met: the saved file, refusal while unsaved |
+| G2 creating | Condition met |
+| G3 changing | Condition met, route R2 |
+| G4 adding | Condition met |
+| G5 texts | Condition met: the rule is known, the list is never written by hand |
 
 Choice of route: R1 before R2 before R3. R2 only if object GUID, folder and references from other visualizations stay. R3 is refused in an XAE the user started.
 
