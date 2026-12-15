@@ -22,7 +22,8 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 |  Safety/    ChangeGuard (git, login), VersionGuard       |
 |  Plc/       PlcReader, PlcWriter, TextEdits, Builder,    |
 |             BuildOutputParser, Declarations, IoLinks,    |
-|             PlcOpenXml                                   |
+|             PlcOpenXml, Visualizations, VisuDocument,    |
+|             VisuEditor, VisuMap, XmlSpan                 |
 |  Session/   XaeGateway, XaeSession, DialogProbe,         |
 |             DesktopLauncher, SolutionFiles               |
 |  Com/       StaThread, MessageFilter, RunningObjectTable,|
@@ -65,6 +66,15 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 - A build can leave new `AT %I*` variables out of the process image (`dev/PROBES.md`, 0.3). `IoLinks.Missing` compares the GVLs with the process image, for `link_io` also the programs, and names the remedy. It does not cover variables inside function blocks.
 - `ConsumeMappingInfo` and `ClearMappingInfo` would replace or remove every link at once; a unit test keeps them out.
 - `PlcOpenXml` reads the names and the folder structure of a PLCopen file. XAE has no parameter for a target folder, so the structure is wrapped into the folder in a temporary copy. XAE imports what it can and reports the rest: names are checked before, and after an error everything that was added is deleted again. Files with tasks or library references are refused.
+
+## Visualizations
+
+XAE has no interface for the content of a visualization: only the saved `.TcVIS` file can be read (`dev/PROBES.md`, 0.5).
+
+- `VisuDocument` reads the file. A property is a member with a number, the CRC-32 of its node path; `VisuMap` (`Resources/visu-map.json`) translates it to the path shown in the editor. What the map does not know is shown as `#<id>`.
+- `VisuEditor` changes the text by position (`XmlSpan`), so everything that is not named in the call stays byte for byte. It writes only properties marked as verified. New elements come from `Resources/visu-templates.TcVIS`, a page saved by XAE, with new GUIDs, identifiers and counters.
+- `Visualizations.Replace` puts the new content into XAE: import under a temporary name as a trial, `DeleteChild`, import of the file under its own name, save, read back and compare. XAE does not report a failed import, so the object is looked up in the tree. A failed one leaves an entry that would crash XAE at the next opening; it is always removed before anything is saved.
+- The file is never written in place: XAE ignores that and overwrites it later. Unsaved edits in the editor would be lost, so they are refused.
 
 ## Build
 

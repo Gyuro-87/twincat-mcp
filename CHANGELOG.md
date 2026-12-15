@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 - 2026-12-15
+
+PLC visualizations (`dev/SPEC_0_5.md`). Verified on TwinCAT 3.1.4024.78.
+
+### Added
+
+- `list_visualizations`, `get_visualization`, `list_visu_element_types` and `create_visualization`.
+- `add_visu_elements`, `update_visu_elements` and `delete_visu_elements` for `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp` and `Frame`, with `dryRun` and `expectedHash`.
+- A section about visualizations in `twincat://guide/workflow`.
+
+### Changed
+
+- `rename_object` and `delete_object` accept visualizations. Renaming is refused while a frame shows the visualization, because XAE would drop the parameters of the frame.
+- `delete_object` also lists the visualizations that mention the deleted object.
+
 ## 0.4.0 - 2026-12-15
 
 Second part of `dev/SPEC_0_4.md` (M13, M14).

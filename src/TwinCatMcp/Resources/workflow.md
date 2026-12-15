@@ -24,6 +24,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | Tasks | `list_tasks`, `configure_task` (cycle time, priority, program calls) |
 | I/O links | `list_io_links` (`unlinked` shows what is free; in a large project with `side` or a terminal name as `filter`), `link_io`, `unlink_io` |
 | Move objects between projects | `export_plcopen`, then `import_plcopen` in the other project |
+| Visualizations | `list_visualizations`, `get_visualization`, `create_visualization`, `add_visu_elements`, `update_visu_elements`, `delete_visu_elements`; see below |
 | Delete | `delete_object`: read the uses it lists first |
 
 - Paths look like `Plc1/POUs/FB_Motor/Reset`; the PLC project name may be left out when there is only one.
@@ -42,6 +43,20 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 - A new `AT %I*` or `AT %Q*` variable can be linked only after a build. If no code uses its variable list yet, a build alone leaves it out: run `check_all_objects`, then `compile_project`.
 - Before a linked variable is renamed, moved or deleted: `unlink_io`, change and build, then `link_io` with the new name. Otherwise the next build opens a dialog in XAE.
 - Never guess which channel belongs to a signal: ask the user, or use their I/O list.
+
+## Visualizations
+
+1. Read first: `get_visualization` gives the elements with `uid`, name, position and properties, and the hash for `expectedHash`. `list_visu_element_types` with a `type` lists the property paths, their values and which can be written.
+2. Plan the page before adding: positions and sizes in pixels from the top left corner; later elements are on top. Try `dryRun`, then send all elements of a page in one call: it is all or nothing.
+3. Create the variables before the elements that use them. The tools do not check variables.
+4. `compile_project` checks a visualization only if a TargetVisualization or WebVisualization shows it, directly or in a frame. Without one, 0 errors prove nothing: say so. Only the user can add a client in XAE.
+5. Ask the user to look at the page in XAE. The server cannot see it.
+
+- Address an element by `uid` when names repeat, and always for a `Line`: lines cannot have a name of their own.
+- Only the saved file can be read and changed. If the user has unsaved edits in the editor, ask them to save; a change closes the open editor of the visualization.
+- A `Frame` needs `Frame reference`, a visualization without parameters. Frames with parameters, and changes to existing references, are for the user.
+- A visualization shown in a frame cannot be renamed: XAE would lose the parameters of the frame.
+- `rename_object`, `rename_symbol` and `find_references` do not look for variables in visualizations. After a rename, check the pages that use the name and correct them with `update_visu_elements`.
 
 ## When something blocks
 

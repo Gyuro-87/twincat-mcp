@@ -1,6 +1,6 @@
 # SPEC 0.5 - PLC visualizations
 
-Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 (reading and creating) and M17 (changing) done, M18 is next. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 (reading and creating) and M17 (changing) done; M18: documents and both runs of `smoke_all.py` done, the maintainer's live test is open. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: read, create and change the visualizations of a PLC project (`.TcVIS`, the integrated visualization), with the tool names and property paths of `codesys-mcp`. Function before design.
 

@@ -54,6 +54,7 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | PLCopen: export, overwrite rules, refusals, round trip of every object kind with the same code, target folder, failed import taken back | checks |
 | I/O links: what is free, refusals (direction, size, used side, ambiguous, unknown), variables, array elements, structure members and bits, exact `.tsproj` diff, build without a dialog, unlink, reopen | io |
 | `find_references` outside comments and strings, scope, task calls; `rename_symbol` refusals, dry run, `expectedCount`, rename and build | refs |
+| Visualizations: create, read, rename, delete; all 8 element types added, changed, deleted; refusals (stale hash, unknown path, unsaved editor, empty frame); wrong variables reported; build before and after reopening | visu |
 | Warnings with place, `hiddenWarnings`; "up to date" keeps warnings; an undone error after a failed build; a change elsewhere is compiled | build |
 
 ## Results
@@ -73,3 +74,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-15 | 0.3.2, TwinCAT 3.1.4024.78 | 535 checks, ALL PASSED |
 | 2026-12-15 | 0.4.0, TwinCAT 3.1.4024.78 | 543 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 543 checks, ALL PASSED |
+| 2026-12-15 | 0.5.0, TwinCAT 3.1.4024.78 | 651 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 651 checks, ALL PASSED |

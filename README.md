@@ -2,7 +2,7 @@
 
 MCP server that lets an AI model read, change and build TwinCAT 3 PLC projects in the engineer's own XAE window. Counterpart of [codesys-mcp](https://github.com/Gyuro-87/codesys-mcp). Parts of the code come from [janwillner/TwincatMCP](https://github.com/janwillner/TwincatMCP); see [dev/ORIGIN.md](dev/ORIGIN.md).
 
-The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables. Version 0.3 adds a check of all objects, links between PLC variables and I/O, and PLCopen XML import and export.
+The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables. It also links PLC variables to I/O, exchanges PLCopen XML, and since version 0.5 creates and edits PLC visualizations.
 
 ## Requirements
 
@@ -138,6 +138,20 @@ These options are the limits a model cannot change.
 
 A PLC variable is written as in the code (`GVL_IO.stIn.aB[1]`), a channel as the end of its XAE path (`Term 2 (EL1008)^Channel 1^Input`). A new `AT %I*` variable can be linked after a build; if no code uses its variable list yet, run `check_all_objects` before that build. `link_io` and `list_io_links` with `unlinked` say when this is needed. Links reach the target only when you activate the configuration in XAE. The server does not scan hardware or create devices.
 
+### Visualizations
+
+| Tool | Description |
+|---|---|
+| `list_visualizations` | Visualizations with size, element count, frames and start visualization |
+| `get_visualization` | Interface and elements from bottom to top: `uid`, type, name, position, properties, variables, inputs, with a hash |
+| `list_visu_element_types` | Supported types, or the properties of one type with their values. Needs no XAE |
+| `create_visualization` | New empty visualization; the reply lists what XAE added, such as libraries with the first one |
+| `add_visu_elements` | Add elements on top; `dryRun` |
+| `update_visu_elements` | Change properties: position, text, colours, variables, tap and toggle; `dryRun` |
+| `delete_visu_elements` | Delete elements by `uid` or name; `dryRun` |
+
+Supported are `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp` and `Frame`. Other elements are listed and stay unchanged. Each change is all or nothing and is first imported under a temporary name, so content that XAE cannot load does not touch the original.
+
 ### PLCopen XML
 
 | Tool | Description |
@@ -184,7 +198,12 @@ A build message:
 - **Task settings** reach the target only after activation, which stays with the engineer. Deleting a task stays in XAE.
 - `add_library` makes XAE copy the library into `<plc>/_Libraries`, which is usually ignored by git. It also writes a `PlaceholderResolution` entry with the same `*`, which the XAE dialog does not; the Automation Interface leaves no way around it, and it changes no version.
 - **PLCopen files from CODESYS**: export with declarations as plain text. Otherwise XAE reformats the declarations and drops the attributes of a GVL that mixes `VAR_GLOBAL` with `CONSTANT` or `RETAIN` blocks; `import_plcopen` warns about those.
-- Not verified live: a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
+- **Visualizations:** these are the PLC visualizations (`.TcVIS`), not TwinCAT HMI (TE2000). Only properties that were verified on 4024.78 can be written.
+- **A build checks a visualization only if a TargetVisualization or WebVisualization shows it.** The server does not create these clients.
+- **Frames:** a new frame can show only a visualization without parameters; the reference of an existing frame cannot be changed.
+- **Lines:** XAE does not import a `Line` with a name other than `Line`. The server cannot change a visualization that has a renamed line, and says which one it is.
+- **Renames and visualizations:** `rename_symbol` and `find_references` ignore variables in visualizations, and whether `rename_object` updates them was not measured.
+- Not verified live: a visualization running on a target, putting the old content back when XAE takes the trial import but not the real one, a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
 
 ## Development
 

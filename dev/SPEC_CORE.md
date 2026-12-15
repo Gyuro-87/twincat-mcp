@@ -252,6 +252,8 @@ Each milestone ends with a live test by the maintainer before the next one start
 | 0.4 | Login, download, activation, variable writes. Registered only with `--enable-online-write`, and only for targets named with `--allow-target <AmsNetId>` on the command line, local or remote alike |
 | 0.5 | 4026 (`TcXaeShell.DTE.17.0`) live-verified, User Mode Runtime tests |
 
+This was the plan of 2026-12-14. What the versions became: 0.3 check of all objects, I/O links and PLCopen (`SPEC_0_3.md`); 0.4 several and large PLC projects (`SPEC_0_4.md`); 0.5 PLC visualizations (`SPEC_0_5.md`). Online access (ADS, login, download) and 4026 have no version yet.
+
 A source mirror like the one in `codesys-mcp` is not planned: TwinCAT already stores each POU as its own text file.
 
 ## 13. Decisions (confirmed 2026-12-14)
