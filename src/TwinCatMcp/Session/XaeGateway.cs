@@ -158,7 +158,7 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
         }
 
         return error is COMException com
-            ? new ToolException($"XAE reported an error: {com.Message.Trim()}{(IsRejected(com) ? " XAE is busy, retry later." : "")}{DialogSuffix()}", com)
+            ? new ToolException($"XAE reported an error: {com.Message.Trim()}{(IsRejected(com) ? " XAE is busy, retry later." : "")}{(com.Message.Contains("Name mismatch", StringComparison.Ordinal) ? " The name is probably a reserved word." : "")}{DialogSuffix()}", com)
             : new ToolException($"Unexpected error: {error.GetType().Name}: {error.Message}", error);
     }
 

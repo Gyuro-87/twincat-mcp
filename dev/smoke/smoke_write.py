@@ -1,6 +1,6 @@
 """Live smoke test of milestone M2 over real MCP stdio: create a project, create, change, rename and delete objects.
 
-Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Have no XAE running.
+Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
     python dev/smoke/smoke_write.py <twincat-mcp.exe> <empty folder>
 
@@ -17,7 +17,7 @@ import uuid
 import pythoncom
 import win32com.client
 
-from smoke_common import Server, check, close_xae, finish, git, shells
+from smoke_common import Server, check, finish, git, shells
 
 SERVER, FOLDER = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 LOWER, UPPER = "// őrző űrlap árvíztűrő", "// ŐRZŐ ŰRLAP ÁRVÍZTŰRŐ °µ€"
@@ -28,8 +28,10 @@ def dte():
     table, context = pythoncom.GetRunningObjectTable(), pythoncom.CreateBindCtx(0)
     for moniker in table:
         if moniker.GetDisplayName(context, None).startswith("!TcXaeShell.DTE."):
-            return win32com.client.Dispatch(table.GetObject(moniker).QueryInterface(pythoncom.IID_IDispatch))
-    raise RuntimeError("no XAE")
+            found = win32com.client.Dispatch(table.GetObject(moniker).QueryInterface(pythoncom.IID_IDispatch))
+            if found.Solution.FullName.lower().startswith(str(FOLDER).lower()):
+                return found
+    raise RuntimeError("the XAE of this test is not running")
 
 
 def engineer_edits(path, text):
@@ -53,16 +55,6 @@ def engineer_edits(path, text):
     method(implementation, 2)(implementation)  # Release
 
 
-def build():
-    """Number of failed projects and the build output. The server has no build tool yet."""
-    solution = dte().Solution.SolutionBuild
-    solution.Build(True)
-    for pane in dte().Windows.Item("{34E76E81-EE4A-11D0-AE2E-00A0C90FFFC3}").Object.OutputWindowPanes:
-        if pane.Name == "Build":
-            return solution.LastBuildInfo, pane.TextDocument.StartPoint.CreateEditPoint().GetText(pane.TextDocument.EndPoint)
-    return solution.LastBuildInfo, ""
-
-
 def commit(message):
     git(FOLDER, "add", "-A")
     git(FOLDER, "-c", "user.name=smoke", "-c", "user.email=smoke@example.invalid", "commit", "-qm", message)
@@ -77,14 +69,13 @@ def hash_of(text):
 
 
 async def main():
-    if shells():
-        sys.exit("Close every TcXaeShell first.")
+    others = shells()
     if any(FOLDER.iterdir()):
         sys.exit("The folder must be empty.")
 
     async with Server(SERVER) as a:
         await a.refused("create_project outside git", "create_project", ["git work tree"], directory=str(FOLDER), name="Smoke")
-        check("nothing was started", not shells())
+        check("nothing was started", shells() == others)
         subprocess.run(["git", "init", "-q", str(FOLDER)], check=True)
         (FOLDER / ".gitignore").write_text(".vs/\n_Boot/\n_CompileInfo/\n_Libraries/\n*.~u\n*.bak\n*.tmc\n*.tmcRefac\n*.suo\n")
         print(await a.ok("create_project", "create_project", ['"name": "Plc1"', '"pinned": false'], directory=str(FOLDER), name="Smoke"))
@@ -117,8 +108,7 @@ async def main():
         await a.ok("create_action", "create_action", path="Plc1/POUs/Drives/FB_Drive/Clear", implementation="nSpeed := 0;\n")
         await a.ok("set MAIN", "set_pou_code", path="MAIN", declaration="PROGRAM MAIN\nVAR\n\tfbDrive : FB_Drive;\nEND_VAR\n",
                    implementation="fbDrive();\nfbDrive.Start();\nfbDrive.Speed := fbDrive.Speed + 1;\nfbDrive.Clear();\nGVL_Io.stData.nValue := fbDrive.Speed;\n")
-        failed, output = build()
-        check("builds clean", failed == 0, output[-900:])
+        await a.ok("builds clean", "compile_project", ['"succeeded"'])
         text = (PLC / "DUTs" / "ST_Data.TcDUT").read_bytes().decode("utf-8-sig")
         check("text on disk, CRLF kept", LOWER in text and UPPER in text and "\r\n" in text and "\r\r" not in text)
         # The first build of a new project adds the .tmc file and the task assignment to the project files.
@@ -213,25 +203,30 @@ async def main():
         await a.ok("repair the use", "replace_in_pou", path="GVL_Io", edits=[{"oldText": "T_Name", "newText": "STRING(80)"}])
         await a.ok("delete a method", "delete_object", path="Plc1/POUs/FB_Pump/Restart")
         await a.ok("delete an unused union", "delete_object", ["No other object"], path="U_Raw")
-        failed, output = build()
-        check("builds clean after all changes", failed == 0, output[-900:])
+        await a.ok("builds clean after all changes", "compile_project", ['"succeeded"'])
         versions = git(FOLDER, "diff", "HEAD", "--", "*.tsproj")
         check("TwinCAT version is unchanged", "TcVersion" not in versions, versions)
         before = await a.ok("read everything", "get_all_pou_code", ["=== end,"])
         await a.ok("shutdown_xae without unsaved work", "shutdown_xae")
         for _ in range(60):
-            if not shells():
+            if shells() == others:
                 break
             await asyncio.sleep(0.5)
 
         await a.ok("reopen from disk", "open_project", solutionPath=str(FOLDER / "Smoke" / "Smoke.sln"))
         after = await a.ok("read everything again", "get_all_pou_code", ["=== end,"])
         check("disk and XAE agree", before == after)
+        engineer_edits("POUs/F_Add", "F_Add := a;\n")
+        await a.ok("a build saves the work of the engineer and says so", "compile_project", ['"succeeded"', '"saved": [', "F_Add.TcPOU"])
+        check("saved on disk", "F_Add := a;" in (PLC / "POUs" / "F_Add.TcPOU").read_text("utf-8-sig"))
         engineer_edits("POUs/F_Add", "F_Add := 0;\n")
         await a.refused("shutdown with unsaved work", "shutdown_xae", ["Unsaved changes"])
         await a.ok("shutdown discards on request", "shutdown_xae", save=False)
-    close_xae()
-    check("XAE has ended", not shells())
+    for _ in range(60):
+        if shells() == others:
+            break
+        await asyncio.sleep(0.5)
+    check("only the XAE of this test has ended", shells() == others, shells())
     finish()
 
 

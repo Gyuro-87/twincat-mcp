@@ -1,0 +1,88 @@
+using System.ComponentModel;
+using ModelContextProtocol.Server;
+using TwinCatMcp.Plc;
+using TwinCatMcp.Session;
+
+namespace TwinCatMcp.Tools;
+
+[McpServerToolType]
+public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder builder, Cli cli)
+{
+    private const string WarningsHelp = "Most warnings to list. Errors are always listed.";
+
+    [McpServerTool(Name = "compile_project", Destructive = false, OpenWorld = false)]
+    [Description("Build the solution and return errors and warnings with object, section and line. Saves everything in XAE. Nothing is downloaded.")]
+    public Task<string> CompileProject(
+        [Description(WarningsHelp)] int maxWarnings = 20,
+        CancellationToken cancellationToken = default)
+        => runner.RunAsync("compile_project", s => Report(builder.Build(s), null, maxWarnings, stale: null), cancellationToken, cli.BuildTimeout);
+
+    [McpServerTool(Name = "get_compile_messages", ReadOnly = true, OpenWorld = false)]
+    [Description("Messages of the last compile_project without a new build, optionally for one object. stale: the code has changed since.")]
+    public Task<string> GetCompileMessages(
+        [Description("Object path; its members are included.")] string? path = null,
+        [Description(WarningsHelp)] int maxWarnings = 100,
+        CancellationToken cancellationToken = default)
+        => gateway.CallAsync("get_compile_messages", s =>
+        {
+            s.EnsureProject();
+            if (builder.Last is not { } last || !last.Solution.Equals(s.SolutionPath ?? "", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ToolException("This server has not built the open solution yet. Use compile_project.");
+            }
+
+            var scope = string.IsNullOrWhiteSpace(path) ? null : new PlcReader(s).Resolve(path).Path;
+            return Report(last, scope, maxWarnings, Builder.Fingerprint(s) != last.Fingerprint);
+        }, cancellationToken);
+
+    internal static string Report(BuildResult result, string? scope, int maxWarnings, bool? stale)
+    {
+        var messages = scope is null
+            ? result.Messages
+            : result.Messages.Where(m => m.Object is { } o
+                && (o.Equals(scope, StringComparison.OrdinalIgnoreCase) || o.StartsWith(scope + "/", StringComparison.OrdinalIgnoreCase))).ToList();
+        var errors = messages.Where(m => m.Severity == "error").ToList();
+        var warnings = messages.Where(m => m.Severity != "error").ToList();
+        var shown = warnings.Take(Math.Max(maxWarnings, 0)).ToList();
+        var notes = new List<string>();
+        if (stale == true)
+        {
+            notes.Add("The code has changed since this build: lines may have moved and errors may be fixed.");
+        }
+
+        if (result.Outcome == "unknown")
+        {
+            notes.Add("XAE and the compiler summary do not agree, or there is no summary. Read output.");
+        }
+        else if (result is { Outcome: "succeeded", HasInterfaces: true })
+        {
+            notes.Add("The compiler does not check interfaces that nothing implements.");
+        }
+
+        if (result.WarningsUnknown)
+        {
+            notes.Add("XAE did not compile: the code is that of its last successful compile, which is still valid. XAE does not repeat the warnings of that compile.");
+        }
+
+        if (scope is null && result.Errors is { } count && count != errors.Count)
+        {
+            notes.Add($"The compiler counted {count} errors, {errors.Count} could be read.");
+        }
+
+        return ProjectTools.Serialize(new
+        {
+            result.Outcome,
+            Stale = stale,
+            Scope = scope,
+            result.Configuration,
+            Built = result.Time.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            result.Errors,
+            result.Warnings,
+            Saved = stale is null && result.Saved.Count > 0 ? result.Saved : null,
+            Messages = errors.Concat(shown),
+            HiddenWarnings = warnings.Count > shown.Count ? warnings.Count - shown.Count : (int?)null,
+            Notes = notes.Count > 0 ? notes : null,
+            result.Output,
+        });
+    }
+}

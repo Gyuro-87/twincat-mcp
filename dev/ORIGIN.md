@@ -11,6 +11,7 @@ Source: [janwillner/TwincatMCP](https://github.com/janwillner/TwincatMCP), commi
 | `src/TwinCatMcp/Plc/PlcKinds.cs` | `src/TwinCatMcp.Server/Plc/PlcObjects.cs` | Item type and language numbers adopted |
 | `src/TwinCatMcp/Session/XaeSession.cs` | `src/TwinCatMcp.Server/Core/XaeSession.cs` | Rewritten; the check for a loaded solution follows the original |
 | `src/TwinCatMcp/Tools/CreateTools.cs` | `src/TwinCatMcp.Server/Tools/PouTools.cs` | `CreateChild` parameters and the order Set before Get adopted; tools rewritten |
+| `src/TwinCatMcp/Plc/BuildOutput.cs`, `Builder.cs` | `src/TwinCatMcp.Server/Plc/PlcBuildOutput.cs` | Reading the Build pane adopted; parser rewritten |
 | `src/TwinCatMcp/Plc/TextEdits.cs` | `src/TwinCatMcp.Server/Plc/StCode.cs` | Idea of unique match and whitespace hint; rewritten |
 | `src/TwinCatMcp/Plc/Declarations.cs` | `src/TwinCatMcp.Server/Plc/StDeclaration.cs` | Required header per object type adopted; rewritten, also checks the name |
 | `src/TwinCatMcp/Session/XaeSession.cs` (`Create`) | `src/TwinCatMcp.Server/Core/XaeSession.cs`, `Tools/PlcTools.cs` | Templates and call order adopted |

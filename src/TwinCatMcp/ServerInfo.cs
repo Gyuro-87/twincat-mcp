@@ -15,6 +15,6 @@ public static class ServerInfo
         + "Object paths look like Plc1/POUs/FB_Motor/Reset. "
         + "The engineer may work in the same window: an XAE dialog blocks every call until a person closes it. "
         + "Pass the hash of get_pou_code as expectedHash when changing code, and let the user commit between larger changes. "
-        + "There is no tool to activate, restart, log in, download or write variables. "
-        + "Development build: building is not available yet.";
+        + "After changes run compile_project and fix its errors; after rename_object build before the commit. "
+        + "There is no tool to activate, restart, log in, download or write variables.";
 }

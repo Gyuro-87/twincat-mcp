@@ -11,12 +11,15 @@ namespace TwinCatMcp.Tools;
 public sealed class ChangeRunner(XaeGateway gateway, ChangeGuard guard)
 {
     public Task<string> RunAsync(string tool, Func<PlcWriter, string> change, CancellationToken cancellationToken) =>
+        RunAsync(tool, s => change(new PlcWriter(s)), cancellationToken, ProjectTools.ConnectTimeout);
+
+    public Task<string> RunAsync(string tool, Func<XaeSession, string> change, CancellationToken cancellationToken, TimeSpan timeout) =>
         gateway.CallAsync(tool, s =>
         {
             s.EnsureProject();
             var facts = guard.Check(s);
-            return string.Concat(facts.Select(f => $"Note: {f}\n")) + change(new PlcWriter(s));
-        }, cancellationToken, ProjectTools.ConnectTimeout, changes: true);
+            return string.Concat(facts.Select(f => $"Note: {f}\n")) + change(s);
+        }, cancellationToken, timeout, changes: true);
 }
 
 [McpServerToolType]

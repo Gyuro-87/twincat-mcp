@@ -195,6 +195,7 @@ Phase 1 output on 4024.78:
 - Reply order: success, error and warning counts, then messages with errors first. Warnings are capped, the number of hidden ones is stated.
 - `The operation could not be completed` is dropped when real errors exist. If it is the only message, it is kept together with the raw build output.
 - Success comes from the failed-project count **and** the compiler summary. If they disagree or the summary is missing, the result is `unknown` with the raw output.
+- XAE reports 0 warnings for an unchanged project. The warnings of the last build are repeated if the code is the same, otherwise the reply says that they are unknown.
 - The last result is kept in the server with a source fingerprint. `get_compile_messages` marks it `stale` after a later change. (In Phase 1 the second read of the pane had lost the real errors.)
 - 4026 adds codes such as `C0007`; the parser accepts both forms. German output is accepted for the summary line.
 

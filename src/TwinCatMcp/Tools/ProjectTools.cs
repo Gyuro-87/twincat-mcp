@@ -162,7 +162,7 @@ public sealed class ProjectTools(XaeGateway gateway, XaeSession session, ChangeR
             return Serialize(s.PlcProjects().Select(p => new { PlcProject = p.Name, Libraries = Libraries(p) }));
         }, cancellationToken, ConnectTimeout);
 
-    private static string Serialize(object value) => JsonSerializer.Serialize(value, Json);
+    internal static string Serialize(object value) => JsonSerializer.Serialize(value, Json);
 
     private static object Connection(XaeSession s)
     {

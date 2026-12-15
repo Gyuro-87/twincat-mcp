@@ -185,8 +185,8 @@ public sealed class ToolSurfaceTests
 {
     private static readonly string[] Expected =
     [
-        "browse_project", "close_project", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
-        "create_or_replace_pou", "create_pou", "create_project", "create_property", "delete_object", "get_all_pou_code", "get_pou_code",
+        "browse_project", "close_project", "compile_project", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
+        "create_or_replace_pou", "create_pou", "create_project", "create_property", "delete_object", "get_all_pou_code", "get_compile_messages", "get_pou_code",
         "get_project_info", "get_xae_status", "launch_xae", "list_project_libraries", "open_project", "rename_object", "replace_in_pou",
         "save_project", "search_code", "set_pou_code", "shutdown_xae",
     ];
