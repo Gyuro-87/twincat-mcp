@@ -676,9 +676,13 @@ public sealed partial class VisuEditor
     private static Dictionary<string, string> Lines(VisuElement e)
     {
         var lines = new Dictionary<string, string>();
-        foreach (var m in e.Members.Where(m => m.Id is not (TextId or IsStatic)))
+        foreach (var m in e.Members.Where(m => m.Id is not (TextId or IsStatic)).OrderByDescending(m => m.Property?.Verified == true))
         {
-            lines.TryAdd(m.Property?.Path ?? $"#{m.Id}", m.Value);
+            // The second member with the same path keeps its number, so that no change is lost.
+            if (!lines.TryAdd(m.Property?.Path ?? $"#{m.Id}", m.Value))
+            {
+                lines.TryAdd($"#{m.Id}", m.Value);
+            }
         }
 
         foreach (var input in e.Inputs.Select(i => i.Split(" = ", 2)))

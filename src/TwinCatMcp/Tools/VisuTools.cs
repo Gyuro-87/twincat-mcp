@@ -220,9 +220,14 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             change(w.Visualizations, node, editor);
             var after = editor.Result();
             var diff = VisuEditor.Diff(before, after);
-            if (diff.Length == 0)
+            if (after.TrimStart('\uFEFF') == before.TrimStart('\uFEFF'))
             {
                 return $"{node.Path} already had these values, nothing was changed. hash={hash}";
+            }
+
+            if (diff.Length == 0)
+            {
+                diff = "only internal members of the elements\n";
             }
 
             if (dryRun)

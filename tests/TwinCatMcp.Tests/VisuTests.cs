@@ -342,6 +342,40 @@ public sealed class VisuEditorTests
     }
 
     [Fact]
+    public void Line_width_of_a_line_is_in_the_diff()
+    {
+        // A line has a second, unused member with the same path.
+        var after = Update(Uid(7), ("Appearance.Line width", "9"));
+        Assert.Equal("9", Element(after, 7).Value("Appearance.Line width"));
+        Assert.Contains("Appearance.Line width: ", VisuEditor.Diff(Page, after));
+        Assert.Contains("-> 9", VisuEditor.Diff(Page, after));
+    }
+
+    /// <summary>Every property that can be written must show up in the diff: an empty diff once meant that nothing was saved.</summary>
+    [Fact]
+    public void Every_written_property_is_in_the_diff()
+    {
+        for (var i = 0; i < 8; i++)
+        {
+            var type = VisuMap.Get(Element(Page, i).Type);
+            foreach (var p in type.Properties.Where(p => p is { Verified: true, Missing: false, Path: not null }))
+            {
+                var current = Element(Page, i).Value(p.Path!)?.Trim('"');
+                var value = p.Kind switch
+                {
+                    "int" => current == "77" ? "78" : "77",
+                    "enum" => p.EnumValues.First(v => v != current),
+                    "complex" => "#FF123456",
+                    _ => "MAIN.nOther",
+                };
+                var after = Update(Uid(i), (p.Path!, value));
+                Assert.Contains($"    {p.Path}: ", VisuEditor.Diff(Page, after));
+                Assert.Equal(value, Element(after, i).Value(p.Path!)?.Trim('"'));
+            }
+        }
+    }
+
+    [Fact]
     public void Points_of_a_line_move_its_box()
     {
         var line = Element(Update(Uid(7), ("Position.Points[1].X", "300"), ("Position.Points[1].Y", "400")), 7);

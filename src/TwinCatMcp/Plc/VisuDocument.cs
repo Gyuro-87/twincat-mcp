@@ -25,7 +25,8 @@ public sealed record VisuElement(
     string Uid, string Type, bool Known, string Name, IReadOnlyList<VisuMember> Members, IReadOnlyList<VisuReference> References,
     IReadOnlyList<string> Inputs, IReadOnlyList<string> Notes)
 {
-    public string? Value(string path) => Members.FirstOrDefault(m => m.Property?.Path == path)?.Value;
+    /// <summary>Two members can have the same path, such as the line width of a line. The verified one is the one XAE shows.</summary>
+    public string? Value(string path) => Members.Where(m => m.Property?.Path == path).OrderByDescending(m => m.Property!.Verified).FirstOrDefault()?.Value;
 }
 
 /// <summary>
@@ -243,7 +244,7 @@ public sealed partial class VisuDocument
         var isDefault = value?.Name.LocalName == "v" && property is not null
             && (property.Kind == "expression" ? plain is "" or VisuEditor.SameAsInput : plain == property.Default);
         // A colour of its own is stored as a plain number, one of the style with its name.
-        var shown = property?.Path?.StartsWith("Colors.", StringComparison.Ordinal) == true && value?.Name.LocalName == "v"
+        var shown = property?.Path is { } path && (path.StartsWith("Colors.", StringComparison.Ordinal) || path == "Text properties.Font.Color") && value?.Name.LocalName == "v"
             && long.TryParse(plain, CultureInfo.InvariantCulture, out var argb)
                 ? $"#{unchecked((uint)argb):X8}"
                 : Show(value);
