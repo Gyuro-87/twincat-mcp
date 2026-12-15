@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 - 2026-12-15
+## 0.5.0 - 2026-12-16
 
 PLC visualizations (`dev/SPEC_0_5.md`). Verified on TwinCAT 3.1.4024.78.
 

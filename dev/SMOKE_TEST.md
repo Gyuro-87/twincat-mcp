@@ -76,3 +76,7 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-15 | same, new folder | 543 checks, ALL PASSED |
 | 2026-12-15 | 0.5.0, TwinCAT 3.1.4024.78 | 651 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 651 checks, ALL PASSED |
+| 2026-12-15 | 0.5.0 with the line width fix | 653 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 1 failed: the new fixture project was saved with a pinned TwinCAT version, probably by a stray click in the XAE window; the server never writes that setting |
+| 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
