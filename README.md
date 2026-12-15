@@ -117,7 +117,7 @@ These options are the limits a model cannot change.
 
 | Tool | Description |
 |---|---|
-| `list_tasks` | Cycle time, priority, AMS port, auto start and program calls in order |
+| `list_tasks` | Cycle time, priority, AMS port, auto start and program calls in order; PLC tasks without a system task |
 | `configure_task` | Create a task, change cycle time and priority, add (also before another) or remove program calls; `dryRun` |
 
 ### Build
@@ -173,7 +173,7 @@ A build message:
 - **4024 only.** 4026 is not verified.
 - **Structured Text only.** Graphical bodies (FBD, LD, SFC, CFC) are reported, never written.
 - **A build saves everything** in XAE, also unsaved edits of the engineer, as a build in the IDE does. The reply lists them.
-- **"Up to date":** when the code is that of XAE's last successful compile, XAE does not compile and reports 0 warnings. The server repeats the warnings of its own last successful build of the same code, or says that they are unknown.
+- **"Up to date":** when the code is that of XAE's last successful compile, XAE does not compile and reports 0 warnings. The server repeats the warnings of its own last compile of the same code, for each PLC project, or says that they are unknown.
 - **The compiler stops after syntax errors.** Type errors elsewhere appear only in the next build.
 - **Interfaces that nothing implements are not checked** by the compiler.
 - **Rename** leaves `Plc1.tmcRefac`, which the next build consumes and which updates the `.tsproj`: build before committing a rename. Do not ignore or delete that file.

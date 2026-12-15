@@ -20,7 +20,7 @@ TSPROJ = FOLDER / "Smoke" / "Smoke" / "Smoke.tsproj"
 
 
 def task(tasks, name):
-    return next((t for t in tasks if t["name"] == name), None)
+    return next((t for t in tasks if t.get("name") == name), None)
 
 
 async def tasks_of(server):
@@ -83,7 +83,17 @@ async def main():
         tasks = await tasks_of(a)
         check("kept after reopening", task(tasks, "PlcTask")["calls"][0]["programs"] == ["MAIN"] and task(tasks, "SlowTask")["cycleTime"] == "T#50MS"
               and task(tasks, "PlcTask")["cycleTime"] == "T#5MS", tasks)
+        await a.ok("builds after reopening", "compile_project", ['"succeeded"', '"errors": 0'])
+        await a.ok("only the cycle time", "configure_task", ["cycle time T#5MS -> T#2MS"], task="PlcTask", cycleTime="T#2MS")
+        tto = (FOLDER / "Smoke" / "Smoke" / "Plc1" / "PlcTask.TcTTO").read_text("utf-8-sig")
+        check("cycle time in the PLC task file", "<CycleTime>2000</CycleTime>" in tto and "<Priority>21</Priority>" in tto, tto)
+        check("priority kept", task(await tasks_of(a), "PlcTask")["priority"] == 21)
         await a.ok("shutdown_xae again", "shutdown_xae")
+        await a.ok("reopen again", "open_project", solutionPath=str(SOLUTION))
+        tasks = await tasks_of(a)
+        check("the PLC task is still linked", task(tasks, "PlcTask")["calls"][0]["programs"] == ["MAIN"] and len(tasks) == 2, tasks)
+        await a.ok("builds after the second reopening", "compile_project", ['"succeeded"', '"errors": 0'])
+        await a.ok("shutdown_xae at the end", "shutdown_xae")
         for _ in range(60):
             if shells() == others:
                 break

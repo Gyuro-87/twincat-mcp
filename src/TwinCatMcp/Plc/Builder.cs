@@ -11,11 +11,11 @@ namespace TwinCatMcp.Plc;
 
 /// <param name="Outcome">succeeded, failed, or unknown when XAE and the compiler do not agree.</param>
 /// <param name="Saved">Items that were unsaved before: a build saves everything.</param>
-/// <param name="WarningsUnknown">XAE did not compile because the code is that of its last successful compile, whose warnings are not known here.</param>
+/// <param name="NotCompiled">PLC projects that XAE did not compile because their code is that of its last compile, whose warnings are not known here.</param>
 /// <param name="Output">End of the raw output, only when the messages do not explain the outcome.</param>
 public sealed record BuildResult(
     string Solution, DateTime Time, string Configuration, string Outcome, int? Errors, int? Warnings,
-    IReadOnlyList<BuildMessage> Messages, IReadOnlyList<string> Saved, string Fingerprint, bool HasInterfaces, bool WarningsUnknown, string? Output);
+    IReadOnlyList<BuildMessage> Messages, IReadOnlyList<string> Saved, string Fingerprint, bool HasInterfaces, IReadOnlyList<string> NotCompiled, string? Output);
 
 /// <summary>Builds the solution and keeps the last result, because the Build pane of XAE is not a reliable store. STA thread only.</summary>
 public sealed class Builder
@@ -26,8 +26,7 @@ public sealed class Builder
 
     public BuildResult? Last { get; private set; }
 
-    /// <summary>The last successful build: XAE compares with it when it decides that nothing has to be compiled.</summary>
-    private BuildResult? lastSucceeded;
+    private readonly CompiledWarnings _compiled = new();
 
     public BuildResult Build(XaeSession session)
     {
@@ -44,35 +43,15 @@ public sealed class Builder
 
         var parsed = BuildOutputParser.Parse(output);
         var codes = ReadAll(session);
-        var messages = Locate(parsed.Messages, codes);
         var outcome = Judge(solutionBuild.LastBuildInfo, parsed);
-        var fingerprint = Fingerprint(codes);
-        var warnings = parsed.Warnings;
-        var warningsUnknown = false;
-        if (outcome == "succeeded" && warnings == 0 && BuildOutputParser.IsUpToDate(output))
-        {
-            // Nothing was compiled, so XAE reports 0 warnings even if there are some. The code is that of the last
-            // successful compile, also when a failed build came in between and the change was undone.
-            if (lastSucceeded is { } known && known.Solution == session.SolutionPath && known.Fingerprint == fingerprint)
-            {
-                (messages, warnings, warningsUnknown) = (known.Messages.ToList(), known.Warnings, known.WarningsUnknown);
-            }
-            else
-            {
-                warningsUnknown = true;
-            }
-        }
-
+        var solution = session.SolutionPath ?? "";
+        var (repeated, notCompiled) = _compiled.Update(parsed.Sections, project => $"{solution}\n{Fingerprint(OfProject(codes, project))}");
+        var messages = Locate(parsed.Messages.Concat(repeated), codes);
         Last = new BuildResult(
-            session.SolutionPath ?? "", DateTime.Now, ConfigurationOf(solutionBuild), outcome, parsed.Errors, warnings, messages, saved, fingerprint,
+            solution, DateTime.Now, ConfigurationOf(solutionBuild), outcome, parsed.Errors, parsed.Warnings + repeated.Count, messages, saved, Fingerprint(codes),
             codes.Values.Any(c => c.Kind == PlcKinds.Interface),
-            warningsUnknown,
+            notCompiled,
             outcome == "unknown" || (outcome == "failed" && messages.All(m => m.Object is null)) ? Tail(output) : null);
-        if (outcome == "succeeded")
-        {
-            lastSucceeded = Last;
-        }
-
         return Last;
     }
 
@@ -97,7 +76,7 @@ public sealed class Builder
         var outcome = Judge(passed ? 0 : 1, parsed);
         return new BuildResult(
             session.SolutionPath ?? "", DateTime.Now, ConfigurationOf(session.Dte.Solution.SolutionBuild), outcome, parsed.Errors, parsed.Warnings,
-            messages, [], Fingerprint(codes), HasInterfaces: false, WarningsUnknown: false,
+            messages, [], Fingerprint(codes), HasInterfaces: false, NotCompiled: [],
             outcome == "unknown" || (outcome == "failed" && messages.All(m => m.Object is null)) ? Tail(output) : null);
     }
 
@@ -110,7 +89,14 @@ public sealed class Builder
         int Repeats(string severity) => output.Messages.Count(m => m.Severity == severity) - messages.Count(m => m.Severity == severity);
     }
 
-    private static List<BuildMessage> Locate(IReadOnlyList<RawMessage> messages, Dictionary<string, PlcCode> codes)
+    /// <summary>Code of one PLC project; everything when the project is not known by that name.</summary>
+    private static Dictionary<string, PlcCode> OfProject(Dictionary<string, PlcCode> codes, string? project)
+    {
+        var own = codes.Where(c => c.Key.StartsWith(project + "/", StringComparison.OrdinalIgnoreCase)).ToDictionary();
+        return own.Count > 0 ? own : codes;
+    }
+
+    private static List<BuildMessage> Locate(IEnumerable<RawMessage> messages, Dictionary<string, PlcCode> codes)
     {
         var paths = codes.Keys.ToList();
         return messages
@@ -206,5 +192,43 @@ public sealed class Builder
     {
         /// <summary>GUID_BuildOutputWindowPane. The name of the pane is translated.</summary>
         public const string BuildPane = "{1BD8A850-02D1-11D1-BEE7-00A0C913D1F8}";
+    }
+}
+
+/// <summary>
+/// XAE prints no warnings for a PLC project that it does not compile because nothing has changed. This keeps those of the last
+/// compile of each project, together with the code they belong to.
+/// </summary>
+internal sealed class CompiledWarnings
+{
+    private readonly Dictionary<string, (string Code, IReadOnlyList<RawMessage> Warnings)> _last = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <param name="codeOf">Identifies the present code of a project.</param>
+    /// <returns>Warnings to add, and the projects whose warnings are not known.</returns>
+    public (IReadOnlyList<RawMessage> Repeated, IReadOnlyList<string> Unknown) Update(IReadOnlyList<BuildSection> sections, Func<string?, string> codeOf)
+    {
+        var repeated = new List<RawMessage>();
+        var unknown = new List<string>();
+        foreach (var section in sections)
+        {
+            var (name, code) = (section.Project ?? "", codeOf(section.Project));
+            if (!section.UpToDate)
+            {
+                if (section.Messages.All(m => m.Severity != "error"))
+                {
+                    _last[name] = (code, section.Messages);
+                }
+            }
+            else if (_last.TryGetValue(name, out var last) && last.Code == code)
+            {
+                repeated.AddRange(last.Warnings);
+            }
+            else
+            {
+                unknown.Add(section.Project ?? "the PLC project");
+            }
+        }
+
+        return (repeated, unknown);
     }
 }

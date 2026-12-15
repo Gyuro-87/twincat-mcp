@@ -80,14 +80,89 @@ public sealed class BuildTests
         Assert.Equal("unknown", Builder.Judge(1, BuildOutputParser.Parse(Clean)));
         Assert.Equal("unknown", Builder.Judge(0, BuildOutputParser.Parse(Failed)));
         Assert.Equal("unknown", Builder.Judge(0, BuildOutputParser.Parse("")));
-        Assert.Equal(3, BuildOutputParser.Parse("Build complete -- 1 errors, 0 warnings\nBuild complete -- 2 errors, 4 warnings").Errors);
+    }
+
+    // Output of 4024.78 with two PLC projects, shortened: the counts are running totals.
+    private static string Two(string first, int firstWarnings, string second, int total) => $"""
+        ------ Build started: Project: Plc1, Configuration: Release TwinCAT RT (x64) ------
+        ------ Build started: Application: Two.Plc1 -------
+        {first}
+        Build complete -- 0 errors, {firstWarnings} warnings : ready for download!
+        ------ Build started: Project: Plc2, Configuration: Release TwinCAT RT (x64) ------
+        {second}
+        Build complete -- 0 errors, {total} warnings : ready for download!
+        ------ Build started: Project: Two, Configuration: Release TwinCAT RT (x64) ------
+        ========== Build: 3 succeeded or up-to-date, 0 failed, 0 skipped ==========
+        """;
+
+    private const string UpToDate = "The application is up to date";
+    private const string W1 = @"C:\p\Plc1\POUs\MAIN.TcPOU(6) : warning: W1";
+    private const string W2 = @"C:\p\Plc2\POUs\MAIN.TcPOU(6) : warning: W2";
+
+    [Fact]
+    public void Counts_of_several_plc_projects_are_running_totals()
+    {
+        var output = BuildOutputParser.Parse(Two(W1, 1, W2, 2));
+        Assert.Equal((0, 2, 2), (output.Errors, output.Warnings, output.Messages.Count));
+        Assert.Equal(["Plc1 False W1", "Plc2 False W2"], output.Sections.Select(s => $"{s.Project} {s.UpToDate} {Assert.Single(s.Messages).Text}"));
     }
 
     [Fact]
-    public void Up_to_date_is_recognized()
+    public void Failed_first_project_is_not_counted_again_with_the_second()
     {
-        Assert.True(BuildOutputParser.IsUpToDate("The application is up to date\r\nBuild complete -- 0 errors, 0 warnings : ready for download!"));
-        Assert.False(BuildOutputParser.IsUpToDate(Clean)); // "2 succeeded or up-to-date" is always printed
+        var output = BuildOutputParser.Parse("""
+            ------ Build started: Project: Plc1, Configuration: Release TwinCAT RT (x64) ------
+            C:\p\Plc1\POUs\MAIN.TcPOU(6) : error: Identifier 'x' not defined
+            Compile complete -- 1 errors, 0 warnings
+            Build complete -- 1 errors, 0 warnings : no download possible!
+            ------ Build started: Project: Plc2, Configuration: Release TwinCAT RT (x64) ------
+            The application is up to date
+            Build complete -- 1 errors, 0 warnings : no download possible!
+            PLC.Plc2 : warning: Creation of Offline Bootproject has failed (Error: x).
+            """);
+        Assert.Equal(1, output.Errors);
+        Assert.Equal(["Plc1 False 1", "Plc2 True 0"], output.Sections.Select(s => $"{s.Project} {s.UpToDate} {s.Messages.Count}"));
+    }
+
+    [Fact]
+    public void Warnings_of_a_project_that_is_not_compiled_are_repeated()
+    {
+        var code = new Dictionary<string, string> { ["Plc1"] = "a", ["Plc2"] = "a" };
+        var compiled = new CompiledWarnings();
+        (string, string) Build(string output)
+        {
+            var (repeated, unknown) = compiled.Update(BuildOutputParser.Parse(output).Sections, p => code[p!]);
+            return (string.Join(',', repeated.Select(m => m.Text)), string.Join(',', unknown));
+        }
+
+        Assert.Equal(("", "Plc2"), Build(Two(W1, 1, UpToDate, 1))); // Plc2 was compiled before this server came
+        Assert.Equal(("", ""), Build(Two("typify code ...", 0, W2, 1)));
+        code["Plc1"] = "b";
+        Assert.Equal(("W2", ""), Build(Two(W1, 1, UpToDate, 1)));
+        Assert.Equal(("W1,W2", ""), Build(Two(UpToDate, 0, UpToDate, 0)));
+        code["Plc1"] = "c"; // changed, but not in a way that XAE compiles
+        Assert.Equal(("W2", "Plc1"), Build(Two(UpToDate, 0, UpToDate, 0)));
+    }
+
+    [Fact]
+    public void Output_without_project_lines_has_one_section()
+    {
+        Assert.True(Assert.Single(BuildOutputParser.Parse("The application is up to date\r\nBuild complete -- 0 errors, 0 warnings : ready for download!").Sections).UpToDate);
+        Assert.False(Assert.Single(BuildOutputParser.Parse(Clean).Sections).UpToDate); // "2 succeeded or up-to-date" is always printed
+    }
+
+    [Fact]
+    public void Long_lists_are_cut_and_counted()
+    {
+        var messages = Enumerable.Range(0, 60).Select(i => new BuildMessage("error", null, $"E{i}.", null, null, null, null, null, null))
+            .Concat(Enumerable.Range(0, 5).Select(i => new BuildMessage("warning", null, $"W{i}.", null, null, null, null, null, null))).ToList();
+        var result = new BuildResult("s", DateTime.Now, "c", "failed", 60, 5, messages, [], "f", false, [], null);
+        var report = Tools.BuildTools.Report(result, null, maxWarnings: 2, maxErrors: 50, stale: null);
+        Assert.Contains("\"hiddenErrors\": 10", report, StringComparison.Ordinal);
+        Assert.Contains("\"hiddenWarnings\": 3", report, StringComparison.Ordinal);
+        Assert.Contains("E49.", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("E50.", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("could be read", report, StringComparison.Ordinal);
     }
 
     [Theory]

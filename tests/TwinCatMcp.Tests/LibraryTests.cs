@@ -94,6 +94,35 @@ public sealed class TaskTimeTests
     public void Bad_time_literals_are_refused(string text) => Assert.Throws<ToolException>(() => Tasks.ParseTime(text));
 
     [Theory]
+    [InlineData(50_000L, null, "CycleTime=50000,Priority=1,Priority=20")] // the priority makes XAE update the PLC task
+    [InlineData(50_000L, 20, "CycleTime=50000,Priority=1,Priority=20")]
+    [InlineData(50_000L, 25, "CycleTime=50000,Priority=25")]
+    [InlineData(null, 25, "Priority=25")]
+    [InlineData(null, null, "")]
+    public void Settings_of_a_task_that_a_plc_uses(long? cycle, int? priority, string expected)
+    {
+        var task = new TaskInfo("PlcTask", 100_000, 20, 350, true, [new TaskCalls("Plc1", null, ["MAIN"])]);
+        var change = new TaskChange(false, cycle, priority, [], null, []);
+        Assert.Equal(expected, string.Join(',', Tasks.Settings(change, task, [20, 2]).Select(s => $"{s.Setting}={s.Value}")));
+    }
+
+    [Fact]
+    public void Settings_of_a_task_without_plc()
+    {
+        var change = new TaskChange(false, 50_000, null, [], null, []);
+        Assert.Equal(("CycleTime", 50_000L), Assert.Single(Tasks.Settings(change, new TaskInfo("T", 100_000, 20, 350, true, []), [20])));
+        Assert.Equal(2, Tasks.Settings(change with { Create = true, Priority = 5 }, null, [20]).Count);
+    }
+
+    [Theory]
+    [InlineData("<PlcTaskDef><LinkedTask>TIRT^PlcTask1</LinkedTask></PlcTaskDef>", "PlcTask1")]
+    [InlineData("<PlcTaskDef><LinkedTask></LinkedTask></PlcTaskDef>", null)]
+    [InlineData("<PlcTaskDef />", null)]
+    [InlineData("", null)]
+    public void System_task_of_a_plc_task(string definition, string? expected) =>
+        Assert.Equal(expected, Tasks.LinkedTask($"<TreeItem><ItemName>PlcTask</ItemName>{definition}</TreeItem>"));
+
+    [Theory]
     [InlineData(100_000, "T#10MS")]
     [InlineData(2_500, "T#250US")]
     [InlineData(5, "T#500NS")]

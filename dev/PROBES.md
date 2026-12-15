@@ -101,3 +101,11 @@ Throwaway CODESYS project, exported by script (`export_xml`) with and without `d
 - Without plain text a GVL with different kinds of blocks (`VAR_GLOBAL` and `VAR_GLOBAL CONSTANT` or `RETAIN`) **loses its attributes**, e.g. `qualified_only`, without a message. The file has them, next to a `mixedattrsvarlist`. Other GVLs keep them. `import_plcopen` warns.
 - Without a folder structure the objects go to the root of the PLC project; `folder` is refused.
 - Not tested: graphical bodies, code that needs CODESYS libraries, other CODESYS versions, an export from the menu.
+
+## 0.4 probes: several PLC projects (2026-12-15, TwinCAT 3.1.4024.78)
+
+- A second PLC project from the standard template gets its own task reference `PlcTask`, linked to a new system task `PlcTask1`. `ProduceXml` of the reference says so: `<PlcTaskDef><LinkedTask>TIRT^PlcTask1</LinkedTask></PlcTaskDef>`.
+- Two PLC projects can use one system task. But `CreateChild` of a second reference to a system task in the same PLC project makes XAE add a system task (`PlcTask11`, 1 ms) without a word.
+- `ConsumeXml` with a new `CycleTime` changes the system task, not the `.TcTTO` file. A changed `Priority` writes both values to the file, as they are at that moment; the same priority again does nothing, and neither does the same `LinkedTask`. Another `LinkedTask` writes the values of that task.
+- On opening a solution XAE finds the system task by priority and cycle time of the `.TcTTO` file. If none fits, `LinkedTask` is empty and the build fails with "No Task below System->Tasks exists with Priority 20 and CycleTime 10ms". Giving the system task these values and reopening restores the link.
+- Build pane: the summary line of each PLC project has the running total of the build, also when the project is up to date. A `{warning}` pragma alone may not count as a change (seen when the body was otherwise empty).

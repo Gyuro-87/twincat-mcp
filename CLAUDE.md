@@ -32,9 +32,10 @@ export DOTNET_ROOT=C:/tools/TwinCAT-MCP/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DO
 3. **XAE is started from the desktop** (Explorer as parent, `DesktopLauncher`), never as a child of the server: as a child it dies with the client and loses its environment.
 4. **Never send `WM_CLOSE` to the hidden "TwinCAT XAE" window**: it deletes `PlcTask.TcTTO`. Close with `Solution.Close` and `DTE.Quit`.
 5. **Saving:** POU text writes give an unsaved document that is saved per object; GVL, DUT and interface text reaches the disk at once. Structure changes need a save of everything and refuse when other items are unsaved. A build saves everything.
-6. **Build pane quirks:** unreadable before the first build of a new XAE; sometimes loses the compiler text (retry); "up to date" reports 0 warnings (repeat those of the last successful build). Message numbers count declaration lines, then implementation lines (`dev/PROBES.md` P3).
+6. **Build pane quirks:** unreadable before the first build of a new XAE; sometimes loses the compiler text (retry); "up to date" reports 0 warnings (repeat those of the last compile of that PLC project); counts are running totals over the PLC projects. Message numbers count declaration lines, then implementation lines (`dev/PROBES.md` P3).
 7. **I/O links:** XAE accepts double links and wrong sizes silently; a second source for an input, a linked variable that disappears, and an EtherCAT device without any link each open a dialog at the next build.
 8. **Rename** writes `Plc1.tmcRefac`, which the next build consumes: build before committing a rename.
+9. **Tasks:** a PLC task belongs to the system task in its `LinkedTask`, whatever its name. XAE copies a new cycle time into the `.TcTTO` file only when the priority changes; with a stale file the link is gone after reopening.
 
 ## Hard rules
 

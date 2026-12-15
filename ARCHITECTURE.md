@@ -74,7 +74,8 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 - `BuildOutputParser` reads messages (4024 form, 4026 codes, German levels), joins a message whose quoted code continues on the next line, and sums the summary lines per PLC project.
 - Success needs both a zero failed-project count and a compiler summary without errors; otherwise the outcome is `unknown` and the raw output is returned.
 - A message number counts the declaration lines, then the implementation lines. `BuildMessage.Locate` maps it to section and line only when the object is certain.
-- "The application is up to date" reports 0 warnings. The warnings of the last successful build are repeated if the code fingerprint is the same; otherwise the reply says that they are unknown.
+- "The application is up to date" reports 0 warnings. The warnings of the last compile are kept for each PLC project and repeated if its code fingerprint is the same; otherwise the reply says that they are unknown.
+- With several PLC projects the counts in the summary lines are running totals over the build, so they are not added up.
 - `check_all_objects` calls `CheckAllObjects` of the PLC project and reads its messages from the same pane. Some appear twice and are counted once. It saves nothing and does not touch the kept result.
 - The last result is kept with a fingerprint of all code, so `get_compile_messages` can say `stale`.
 

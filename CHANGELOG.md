@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.2 - 2026-12-15
+
+First part of `dev/SPEC_0_4.md` (M11, M12), released early because of the first fix.
+
+### Fixed
+
+- `configure_task` with a new cycle time left the old one in the task file of the PLC project (0.2.0 to 0.3.1). All was well until the solution was opened again: then the PLC task had no system task and the build failed with "No Task below System->Tasks exists with Priority ... and CycleTime ...". To repair such a project: set the system task back to the cycle time in the `.TcTTO` file, reopen the solution, then set the new time with this version.
+- `list_tasks` and `configure_task` in a solution with several PLC projects: a PLC task is matched with its system task by the link in XAE, not by name. Before, programs were shown in the wrong task, and adding a call could make XAE create another system task.
+- `compile_project` with several PLC projects: errors and warnings are no longer counted twice, and the warnings of a PLC project that did not have to be compiled are repeated on their own.
+
+### Added
+
+- `list_tasks` reports PLC tasks without a system task.
+- `maxErrors` (default 50) for `compile_project`, `check_all_objects` and `get_compile_messages`; `hiddenErrors` says how many were left out.
+- Live test with two PLC projects (`dev/smoke/smoke_multi.py`) and a load test (`dev/load`).
+
 ## 0.3.1 - 2026-12-15
 
 ### Added

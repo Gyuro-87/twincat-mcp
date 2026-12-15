@@ -23,6 +23,7 @@ $env:PYTHONIOENCODING = "utf-8"
 4. `smoke_build.py` in `build/`;
 5. `smoke_library.py`, `smoke_tasks.py` and `smoke_refs.py` (0.2) in their own folders;
 6. `smoke_checks.py` and `smoke_io.py` (0.3) in their own folders. The I/O test makes an EtherCAT master with three terminals offline (`create_terminals.ps1`, needs the interop package that a build of the server downloads).
+7. `smoke_multi.py` (0.4): a solution with two PLC projects, the second made with `dev/load/xae.ps1`.
 
 Exit code 0 and `ALL PASSED` only if every check passes. The scripts can also be run alone; `smoke_write.py` and `smoke_build.py` tolerate another open XAE and leave it alone.
 
@@ -67,4 +68,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-15 | 0.3.0 with the process image check, TwinCAT 3.1.4024.78 | 459 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 459 checks, ALL PASSED |
 | 2026-12-15 | 0.3.1, TwinCAT 3.1.4024.78 | 459 checks, ALL PASSED |
+| 2026-12-15 | 0.3.2, TwinCAT 3.1.4024.78 | 535 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 459 checks, ALL PASSED |

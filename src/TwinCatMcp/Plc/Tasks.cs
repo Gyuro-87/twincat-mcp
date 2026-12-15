@@ -7,7 +7,8 @@ using TwinCatMcp.Session;
 namespace TwinCatMcp.Plc;
 
 /// <summary>Programs a PLC project calls in one task, in call order.</summary>
-public sealed record TaskCalls(string PlcProject, IReadOnlyList<string> Programs);
+/// <param name="Reference">Name of the task inside the PLC project, only when it differs from that of the system task.</param>
+public sealed record TaskCalls(string PlcProject, string? Reference, IReadOnlyList<string> Programs);
 
 /// <param name="CycleTime">In units of 100 ns, as XAE stores it.</param>
 public sealed record TaskInfo(string Name, long CycleTime, int Priority, int AmsPort, bool AutoStart, IReadOnlyList<TaskCalls> Calls)
@@ -27,18 +28,25 @@ public static partial class Tasks
 
     public static List<TaskInfo> List(XaeSession session)
     {
-        var plcs = session.PlcProjects();
+        var references = session.PlcProjects()
+            .SelectMany(p => References(p).Select(r => (p.TwinCatProject, p.Name, r, LinkedTask(r.ProduceXml(false)))))
+            .ToList();
         var tasks = new List<TaskInfo>();
         foreach (var project in session.TwinCatProjects())
         {
             foreach (var task in XaeSession.Children(XaeSession.SysManagerOf(project).LookupTreeItem("TIRT")))
             {
-                tasks.Add(Info(task, plcs));
+                tasks.Add(Info(task, project.Name, references));
             }
         }
 
         return tasks;
     }
+
+    /// <summary>PLC tasks that run in no system task, so that their programs are never called.</summary>
+    public static List<TaskCalls> Unlinked(XaeSession session) => session.PlcProjects()
+        .SelectMany(p => References(p).Where(r => LinkedTask(r.ProduceXml(false)) is null).Select(r => new TaskCalls(p.Name, r.Name, Programs(r))))
+        .ToList();
 
     public static TaskInfo Find(XaeSession session, string name) =>
         List(session).FirstOrDefault(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
@@ -87,7 +95,8 @@ public static partial class Tasks
             }
         }
 
-        var calls = existing?.Calls.FirstOrDefault(c => c.PlcProject == plc.Name)?.Programs ?? [];
+        var reference = existing is null ? null : LinkedReference(plc, existing.Name);
+        IReadOnlyList<string> calls = reference is null ? [] : Programs(reference);
         var reader = new PlcReader(session);
         var add = change.Add.Select(p => ProgramName(reader, plc, p)).ToList();
         foreach (var program in add)
@@ -105,6 +114,14 @@ public static partial class Tasks
         if (before is not null && remove.Contains(before))
         {
             throw new ToolException($"before: {before} is removed by the same call. Nothing was changed.");
+        }
+
+        // A second reference to a task that the PLC project already has under another name makes XAE add a system task of its own.
+        if (add.Count > 0 && reference is null && References(plc).FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } taken)
+        {
+            throw new ToolException(
+                $"{plc.Name} has a task reference {taken.Name} of its own, which runs in {LinkedTask(taken.ProduceXml(false)) ?? "no task"}, so it cannot call programs in the system task {name}. "
+                + "See list_tasks. Nothing was changed.");
         }
 
         var done = new List<string>();
@@ -133,7 +150,6 @@ public static partial class Tasks
         var root = sysManager.LookupTreeItem("TIRT");
         ITcSmTreeItem? createdTask = null;
         ITcSmTreeItem? createdReference = null;
-        var reference = PlcTask(plc, name);
 
         // XAE ignores bstrBefore for program calls and always appends (SPEC_0_2 T3): the calls from the insertion point on are
         // taken off and appended again after the new ones.
@@ -145,26 +161,21 @@ public static partial class Tasks
                 createdTask = root.CreateChild(name, TaskType, null, null);
             }
 
-            if (change.CycleTime is not null || change.Priority is not null)
+            foreach (var (setting, value) in Settings(change, existing, tasks.Select(t => t.Priority).ToList()))
             {
-                var definition = new XElement("TaskDef");
-                if (change.CycleTime is { } ticks)
-                {
-                    definition.Add(new XElement("CycleTime", ticks.ToString(CultureInfo.InvariantCulture)));
-                }
-
-                if (change.Priority is { } value)
-                {
-                    definition.Add(new XElement("Priority", value.ToString(CultureInfo.InvariantCulture)));
-                }
-
-                // One of two uses of ConsumeXml in this server (the other: Libraries.StoreNamespace): two numbers that were checked above.
+                // One of two uses of ConsumeXml in this server (the other: Libraries.StoreNamespace): numbers that were checked above.
+                var definition = new XElement("TaskDef", new XElement(setting, value.ToString(CultureInfo.InvariantCulture)));
                 sysManager.LookupTreeItem($"TIRT^{Existing(root, name)}").ConsumeXml(new XElement("TreeItem", definition).ToString(SaveOptions.DisableFormatting));
             }
 
             if (add.Count > 0 && reference is null)
             {
-                reference = createdReference = plc.Nested.CreateChild(Existing(root, name), PlcTaskType, null, null);
+                var target = Existing(root, name);
+                reference = createdReference = plc.Nested.CreateChild(target, PlcTaskType, null, null);
+                if (LinkedTask(reference.ProduceXml(false)) is var linked && !target.Equals(linked, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException($"The new reference runs in {linked ?? "no task"} instead of {target}.");
+                }
             }
 
             foreach (var program in remove.Concat(tail))
@@ -197,6 +208,33 @@ public static partial class Tasks
         }
 
         return done;
+    }
+
+    /// <summary>
+    /// The settings to write, in order. XAE copies the cycle time into the task file of the PLC projects only when the priority
+    /// changes. With the old time in that file the PLC task has lost its system task after reopening, and the build fails.
+    /// So a new cycle time is followed by another priority and then the right one.
+    /// </summary>
+    internal static List<(string Setting, long Value)> Settings(TaskChange change, TaskInfo? existing, IReadOnlyCollection<int> priorities)
+    {
+        var settings = new List<(string, long)>();
+        if (change.CycleTime is { } cycle)
+        {
+            settings.Add(("CycleTime", cycle));
+        }
+
+        var priority = change.Priority ?? existing?.Priority;
+        if (change.CycleTime is not null && existing is { Calls.Count: > 0 } && priority == existing.Priority)
+        {
+            settings.Add(("Priority", Enumerable.Range(1, priorities.Count + 1).First(p => !priorities.Contains(p))));
+            settings.Add(("Priority", existing.Priority));
+        }
+        else if (change.Priority is { } value)
+        {
+            settings.Add(("Priority", value));
+        }
+
+        return settings;
     }
 
     /// <summary>Puts the calls back in their old order.</summary>
@@ -248,12 +286,11 @@ public static partial class Tasks
         : ticks % 10 == 0 ? $"T#{ticks / 10}US"
         : $"T#{ticks * 100}NS";
 
-    private static TaskInfo Info(ITcSmTreeItem task, IReadOnlyList<PlcProject> plcs)
+    private static TaskInfo Info(ITcSmTreeItem task, string project, IReadOnlyList<(string Project, string Plc, ITcSmTreeItem Item, string? Task)> references)
     {
         var definition = XElement.Parse(task.ProduceXml(false)).Element("TaskDef");
-        var calls = plcs.Select(p => (Plc: p, Reference: PlcTask(p, task.Name)))
-            .Where(x => x.Reference is not null)
-            .Select(x => new TaskCalls(x.Plc.Name, XaeSession.Children(x.Reference!).Where(c => c.ItemType == PlcKinds.ProgramCall).Select(c => c.Name).ToList()))
+        var calls = references.Where(r => r.Project == project && task.Name.Equals(r.Task, StringComparison.OrdinalIgnoreCase))
+            .Select(r => new TaskCalls(r.Plc, r.Item.Name.Equals(task.Name, StringComparison.OrdinalIgnoreCase) ? null : r.Item.Name, Programs(r.Item)))
             .ToList();
         return new TaskInfo(
             task.Name,
@@ -264,9 +301,22 @@ public static partial class Tasks
             calls);
     }
 
-    /// <summary>The PLC task reference linked to the task. XAE links it by name (SPEC_0_2 T4).</summary>
-    private static ITcSmTreeItem? PlcTask(PlcProject plc, string task) =>
-        XaeSession.Children(plc.Nested).FirstOrDefault(c => c.ItemType == PlcTaskType && c.Name.Equals(task, StringComparison.OrdinalIgnoreCase));
+    private static IEnumerable<ITcSmTreeItem> References(PlcProject plc) => XaeSession.Children(plc.Nested).Where(c => c.ItemType == PlcTaskType);
+
+    /// <summary>The task reference of the PLC project that runs in the system task. Its name may differ: the second PLC project has a PlcTask in PlcTask1.</summary>
+    private static ITcSmTreeItem? LinkedReference(PlcProject plc, string task) =>
+        References(plc).FirstOrDefault(r => task.Equals(LinkedTask(r.ProduceXml(false)), StringComparison.OrdinalIgnoreCase));
+
+    private static List<string> Programs(ITcSmTreeItem reference) =>
+        XaeSession.Children(reference).Where(c => c.ItemType == PlcKinds.ProgramCall).Select(c => c.Name).ToList();
+
+    /// <summary>Name of the system task in the XML of a PLC task reference; null when it is not linked.</summary>
+    internal static string? LinkedTask(string xml)
+    {
+        const string Root = "TIRT^";
+        var path = XElement.Parse(xml).Element("PlcTaskDef")?.Element("LinkedTask")?.Value.Trim();
+        return path is not null && path.StartsWith(Root, StringComparison.Ordinal) && path.Length > Root.Length ? path[Root.Length..] : null;
+    }
 
     private static string Existing(ITcSmTreeItem root, string name) =>
         XaeSession.Children(root).First(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Name;

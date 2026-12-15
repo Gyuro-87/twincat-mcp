@@ -14,7 +14,13 @@ public sealed class TaskTools(XaeGateway gateway, ChangeRunner runner)
         => gateway.CallAsync("list_tasks", s =>
         {
             s.EnsureProject();
-            return ProjectTools.Serialize(Tasks.List(s).Select(Describe));
+            return ProjectTools.Serialize(Tasks.List(s).Select(Describe).Concat(Tasks.Unlinked(s).Select(c => (object)new
+            {
+                Problem = "This PLC task has no system task and a build fails. Its cycle time or priority in the .TcTTO file fits no task: give the system task these values with configure_task and reopen the solution, or link it in XAE.",
+                c.PlcProject,
+                c.Reference,
+                c.Programs,
+            })));
         }, cancellationToken, ProjectTools.ConnectTimeout);
 
     [McpServerTool(Name = "configure_task", Destructive = true, OpenWorld = false)]

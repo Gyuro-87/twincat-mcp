@@ -6,9 +6,18 @@ namespace TwinCatMcp.Plc;
 /// <summary>One compiler message as printed. Member is "FB_A.Level.Get" for a method, accessor, action or transition.</summary>
 public sealed record RawMessage(string Severity, string? Code, string Text, string? File, string? Member, int? Line);
 
+/// <summary>The part of the output that belongs to one PLC project.</summary>
+/// <param name="Project">Null when the output does not name it.</param>
+/// <param name="UpToDate">Not compiled, because nothing had changed.</param>
+/// <param name="Messages">Messages of the compiler, without those XAE adds after its summary.</param>
+public sealed record BuildSection(string? Project, bool UpToDate, IReadOnlyList<RawMessage> Messages);
+
 /// <summary>Parsed text of the Build pane. The counts are null when the compiler printed no summary.</summary>
 public sealed record BuildOutput(IReadOnlyList<RawMessage> Messages, int? Errors, int? Warnings)
 {
+    /// <summary>Only projects with a compiler summary, so the TwinCAT project itself is not among them.</summary>
+    public IReadOnlyList<BuildSection> Sections { get; init; } = [];
+
     public const string GenericError = "The operation could not be completed";
 }
 
@@ -24,21 +33,40 @@ public static partial class BuildOutputParser
     [GeneratedRegex(@"^(?<what>\S.*?) -- (?<errors>\d+) (?:errors?|Fehler), (?<warnings>\d+) (?:warnings?|Warnung(?:en)?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Summary();
 
-    public static bool HasSummary(string text) => Lines(text).Any(l => Summary().IsMatch(l));
+    // "------ Build started: Project: Plc1, Configuration: Release TwinCAT RT (x64) ------"
+    [GeneratedRegex(@"^-{3,}.*?:\s*(?:Project|Projekt):\s*(?<name>.+?),\s*(?:Configuration|Konfiguration):", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Started();
 
-    /// <summary>At least one PLC project was not compiled, because nothing had changed.</summary>
-    public static bool IsUpToDate(string text) => Lines(text).Any(l => l.Equals("The application is up to date", StringComparison.OrdinalIgnoreCase));
+    public static bool HasSummary(string text) => Lines(text).Any(l => Summary().IsMatch(l));
 
     public static BuildOutput Parse(string text)
     {
         var messages = new List<RawMessage>();
-        var summaries = new List<(string What, int Errors, int Warnings)>();
+        var summaries = new List<(int Errors, int Warnings)>();
+        var sections = new List<BuildSection>();
+        string? project = null;
+        var (first, upToDate) = (0, false);
         var continued = 0;
         foreach (var line in Lines(text))
         {
-            if (Summary().Match(line) is { Success: true } summary)
+            if (Started().Match(line) is { Success: true } started)
             {
-                summaries.Add((summary.Groups["what"].Value, Number(summary.Groups["errors"]), Number(summary.Groups["warnings"])));
+                (project, first, upToDate) = (started.Groups["name"].Value, messages.Count, false);
+                continued = MaxContinued;
+            }
+            else if (line.Equals("The application is up to date", StringComparison.OrdinalIgnoreCase))
+            {
+                upToDate = true;
+            }
+            else if (Summary().Match(line) is { Success: true } summary)
+            {
+                summaries.Add((Number(summary.Groups["errors"]), Number(summary.Groups["warnings"])));
+                if (sections.Count > 0 && sections[^1].Project == project)
+                {
+                    sections.RemoveAt(sections.Count - 1); // "Compile complete" and then "Build complete"
+                }
+
+                sections.Add(new BuildSection(project, upToDate, messages[first..]));
                 continued = MaxContinued;
             }
             else if (Message().Match(line) is { Success: true } match)
@@ -59,13 +87,10 @@ public static partial class BuildOutputParser
             messages.RemoveAll(IsGeneric);
         }
 
-        // Both summary lines repeat the same counts; each PLC project prints its own.
-        var totals = summaries.GroupBy(s => s.What, StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Errors: g.Sum(s => s.Errors), Warnings: g.Sum(s => s.Warnings)))
-            .ToList();
-        return totals.Count == 0
+        // The counts are running totals over the PLC projects of a build, so they are not added up.
+        return summaries.Count == 0
             ? new BuildOutput(messages, null, null)
-            : new BuildOutput(messages, totals.Max(t => t.Errors), totals.Max(t => t.Warnings));
+            : new BuildOutput(messages, summaries.Max(s => s.Errors), summaries.Max(s => s.Warnings)) { Sections = sections };
     }
 
     private const int MaxContinued = 5;
