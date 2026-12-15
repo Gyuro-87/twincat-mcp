@@ -1,6 +1,6 @@
 # SPEC 0.5 - PLC visualizations
 
-Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 (reading and creating) done, M17 is next. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 (reading and creating) and M17 (changing) done, M18 is next. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: read, create and change the visualizations of a PLC project (`.TcVIS`, the integrated visualization), with the tool names and property paths of `codesys-mcp`. Function before design.
 
@@ -71,7 +71,8 @@ Consequences for M16 and M17:
 - `compile_project` checks a visualization only if a client reaches it. The change tools say so if the project has no client or the visualization is not reachable.
 - `Texts.*`: write the text and its id: that of the same text in the global text list, or a free number. An empty id is lost on reopening. Never write the text list.
 - A new variable member goes directly after member `2597686782`; elsewhere the compiler ignores it without a message. So after adding one, the reply asks for a build, and `smoke_visu.py` must check it with a wrong variable name.
-- `Position.*` also changes `Center.*`. Frame references are read-only.
+- `Position.*` also changes `Center.*`. References of existing frames are read-only.
+- M17 found more: member `2597686782` must be `false` as soon as the element has a variable, a new frame needs a reference, and a line must be named `Line` (`PROBES.md`, "Writing elements").
 
 ## 3. Gates
 
@@ -123,6 +124,10 @@ After M15: stop, show the results and the gates to the maintainer.
 | `delete_visu_elements` | Delete elements by `uid` or name |
 
 - Each takes `expectedHash` and `dryRun` (a diff by property path), works all or nothing, and saves.
+- An empty variable removes it. Colours: `#RRGGBB`, `#AARRGGBB`, `Red`, `Green`, `Blue`, `Yellow`.
+- A new `Frame` needs `Frame reference` in `props`, the name of a visualization without parameters. Frames with parameters and the references of existing frames stay with the user.
+- A `Line` gets no name of its own. Its `width` and `height` are the distance to the second point.
+- XAE refuses a visualization with a renamed line, so the tools cannot change it either.
 - Deleting and renaming a whole visualization: `delete_object` and `rename_object`, see 4.1.
 
 ### 4.3 First element types
@@ -161,7 +166,7 @@ Rules:
 - **Keep the value form** that is there: `308`, `1U`, `"HCENTER"`, `true`, a typed list, a named style colour. A form the map does not know is refused. A type that is missing from the `TypeList` is added only if V6 has shown its entry.
 - **A missing member** means the default. It is added only in a form seen in V6.
 - **New elements** come from templates saved by XAE 4024.78 in the throwaway project, compiled in as a resource. GUID, identifier and counters are new, following V8.
-- **Names:** element names are unique within the visualization.
+- **Names:** a new element gets a name that is unique within the visualization, except a line. Existing names can repeat; then the `uid` is needed.
 - **After writing** the document is read back and compared: the planned changes and nothing else, apart from the generated nodes of F8. Otherwise the old document is put back and the tool reports an error.
 
 ## 7. Safety
@@ -170,7 +175,7 @@ Rules:
 - A visualization with unsaved edits is refused, with the request to save it in XAE.
 - Variables in expressions are not checked by the server. The reply asks for `compile_project`.
 - No tool creates `TargetVisualization` or `WebVisualization`: they add a task to the solution and need a licence. If V1 shows that XAE adds one by itself, `create_visualization` reports it.
-- The unit tests for the exact tool list, the forbidden calls and the places of `ConsumeXml` stay. A new test allows setting `DocumentXml` only in `Visualizations.cs`.
+- The unit tests for the exact tool list, the forbidden calls and the places of `ConsumeXml` stay. `DocumentXml` is not used: a visualization does not have it (V2).
 
 ## 8. Milestones
 

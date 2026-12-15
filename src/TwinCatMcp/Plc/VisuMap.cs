@@ -55,14 +55,39 @@ public static partial class VisuMap
     public static VisuProperty? Property(VisuType? type, long id) =>
         type?.Properties.FirstOrDefault(p => p.Id == id) ?? AnyType.Value.GetValueOrDefault(id);
 
+    /// <summary>The id of a path that means the same in every type, such as Position.X.</summary>
+    public static long IdOf(string path) => Types.SelectMany(t => t.Properties).First(p => p.Path == path).Id;
+
+    /// <summary>A property that the change tools may write: only verified ones (SPEC_0_5 section 5).</summary>
+    public static VisuProperty Writable(VisuType type, string path)
+    {
+        var found = type.Properties.FirstOrDefault(p => !p.Missing && string.Equals(p.Path, path.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (found is { Verified: true })
+        {
+            return found;
+        }
+
+        var words = path.Split([' ', '.', '_', '[', ']'], StringSplitOptions.RemoveEmptyEntries);
+        var near = type.Properties.Where(p => p is { Verified: true, Path: not null })
+            .Select(p => (p.Path, Score: words.Count(w => p.Path!.Contains(w, StringComparison.OrdinalIgnoreCase))))
+            .Where(p => p.Score > 0).OrderByDescending(p => p.Score).Take(4).Select(p => $"'{p.Path}'").ToList();
+        throw new ToolException(
+            (found is null ? $"{type.Type} has no property '{path}'." : $"'{found.Path}' of {type.Type} is not verified for this TwinCAT version and cannot be written.")
+            + $" Nothing was changed. {(near.Count > 0 ? $"Similar: {string.Join(", ", near)}. " : "")}See list_visu_element_types.");
+    }
+
     private static List<VisuType> Load()
     {
         using var stream = typeof(VisuMap).Assembly.GetManifestResourceStream("TwinCatMcp.Resources.visu-map.json")
             ?? throw new InvalidOperationException("Resource visu-map.json is missing.");
         using var json = JsonDocument.Parse(stream);
-        return json.RootElement.GetProperty("types").EnumerateArray()
+        var types = json.RootElement.GetProperty("types").EnumerateArray()
             .Select(t => new VisuType(Text(t, "type")!, Text(t, "typeName")!, t.GetProperty("properties").EnumerateArray().Select(Property).ToList()))
             .ToList();
+
+        // Rectangle, rounded rectangle and ellipse are the same function block: what is proven for one holds for all.
+        var verified = types.SelectMany(t => t.Properties.Where(p => p.Verified).Select(p => (t.TypeName, p.Id))).ToHashSet();
+        return types.Select(t => t with { Properties = t.Properties.Select(p => p with { Verified = verified.Contains((t.TypeName, p.Id)) }).ToList() }).ToList();
     }
 
     private static VisuProperty Property(JsonElement p)
@@ -75,7 +100,7 @@ public static partial class VisuMap
             p.GetProperty("id").GetInt64(),
             node,
             point.Success ? $"Position.Points{point.Groups[1].Value}.{point.Groups[2].Value}" : Text(p, "path"),
-            kind,
+            point.Success ? "int" : kind == "complex" && node.StartsWith("m_pTextPropChanges.", StringComparison.Ordinal) ? "expression" : kind,
             kind == "enum" && value == "" ? null : value, // the generator found no default
             p.TryGetProperty("enumValues", out var values) ? values.EnumerateArray().Select(v => v.GetString()!).ToList() : [],
             p.TryGetProperty("verified", out _),

@@ -1,17 +1,35 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using ModelContextProtocol.Server;
 using TwinCatMcp.Plc;
 using TwinCatMcp.Session;
 
 namespace TwinCatMcp.Tools;
 
-/// <summary>PLC visualizations (.TcVIS), SPEC_0_5 section 4.1.</summary>
+public sealed record VisuChange(
+    [property: Description("uid (GenElemInst_2) or unique name of the element.")] string Element,
+    [property: Description("Values by property path, e.g. {\"Position.X\": 20, \"Texts.Text\": \"Start\", \"Colors.Normal state.Fill color\": \"#FFCC00\"}.")] Dictionary<string, JsonElement> Props);
+
+public sealed record VisuNew(
+    [property: Description("Rectangle, RoundedRectangle, Ellipse, Line, Button, TextField, Lamp or Frame.")] string Type,
+    int X,
+    int Y,
+    [property: Description("Line: distance to the end point, may be 0 or negative.")] int Width,
+    int Height,
+    [property: Description("Name in the element list; default: the type with a number. Not for a Line.")] string? Name = null,
+    [property: Description("Label. Not for a Lamp.")] string? Text = null,
+    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}.")] Dictionary<string, JsonElement>? Props = null);
+
+/// <summary>PLC visualizations (.TcVIS), SPEC_0_5 sections 4.1 and 4.2.</summary>
 [McpServerToolType]
 public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 {
     private const int MaxChars = 40_000;
+    private const string PathHelp = "Path, e.g. Plc1/VISUs/VIS_Main. A unique ending such as VIS_Main is enough.";
+    private const string HashHelp = "hash from get_visualization. The change is refused if the visualization was edited since.";
+    private const string DryRunHelp = "Only show the changes.";
 
     [McpServerTool(Name = "list_visualizations", ReadOnly = true, OpenWorld = false)]
     [Description("List the PLC visualizations with their used area, number of elements and the visualizations they show in frames.")]
@@ -50,7 +68,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
     [McpServerTool(Name = "get_visualization", ReadOnly = true, OpenWorld = false)]
     [Description("Read a PLC visualization: interface, elements with position, properties, frame references and tap/toggle inputs, and a content hash.")]
     public Task<string> GetVisualization(
-        [Description("Path, e.g. Plc1/VISUs/VIS_Main. A unique ending such as VIS_Main is enough.")] string path,
+        [Description(PathHelp)] string path,
         [Description("Only this element: its uid (GenElemInst_2) or name.")] string? element = null,
         [Description("Also list properties with their default value and internal members.")] bool includeAll = false,
         CancellationToken cancellationToken = default)
@@ -83,7 +101,17 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             text.Append($"{p.Path}  {Kind(p)}{(string.IsNullOrEmpty(p.Default) ? "" : $", default {p.Default}")}{(p.Verified ? "" : "  [r]")}\n");
         }
 
-        return text.ToString();
+        if (found.Type != "Lamp")
+        {
+            text.Append("Input configuration.Tap.Variable  variable\nInput configuration.Toggle.Variable  variable\n");
+        }
+
+        if (found.Type == "Frame")
+        {
+            text.Append($"{VisuEditor.FrameReference}  name of a visualization without parameters, only in add_visu_elements\n");
+        }
+
+        return text.Append("Colors: #RRGGBB, #AARRGGBB, Red, Green, Blue or Yellow. An empty variable removes it.").ToString();
     }
 
     [McpServerTool(Name = "create_visualization", Destructive = false, OpenWorld = false)]
@@ -122,6 +150,128 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 
             return text.Append("A build compiles a visualization only if a client (TargetVisualization, WebVisualization) shows it. The user adds a client in XAE.").ToString();
         }, cancellationToken, ProjectTools.ConnectTimeout);
+
+    [McpServerTool(Name = "update_visu_elements", Destructive = true, OpenWorld = false)]
+    [Description("Change properties of visualization elements and save. All changes apply or none. Only verified properties can be written.")]
+    public Task<string> UpdateVisuElements(
+        [Description(PathHelp)] string path,
+        [Description("Elements with their new property values.")] VisuChange[] changes,
+        [Description(HashHelp)] string? expectedHash = null,
+        [Description(DryRunHelp)] bool dryRun = false,
+        CancellationToken cancellationToken = default)
+        => ChangeAsync("update_visu_elements", path, expectedHash, dryRun, changes.Length, (_, _, editor) =>
+        {
+            foreach (var change in changes)
+            {
+                editor.Update(change.Element, Values(change.Props));
+            }
+        }, cancellationToken);
+
+    [McpServerTool(Name = "add_visu_elements", Destructive = false, OpenWorld = false)]
+    [Description("Add elements on top of a visualization, in the given order, and save. All or none. Types: list_visu_element_types.")]
+    public Task<string> AddVisuElements(
+        [Description(PathHelp)] string path,
+        [Description("New elements, the lowest first.")] VisuNew[] elements,
+        [Description(HashHelp)] string? expectedHash = null,
+        [Description(DryRunHelp)] bool dryRun = false,
+        CancellationToken cancellationToken = default)
+        => ChangeAsync("add_visu_elements", path, expectedHash, dryRun, elements.Length, (visualizations, node, editor) =>
+        {
+            foreach (var e in elements)
+            {
+                var props = Values(e.Props);
+                if (props.FirstOrDefault(p => p.Key.Equals(VisuEditor.FrameReference, StringComparison.OrdinalIgnoreCase)).Value is { Length: > 0 } reference)
+                {
+                    CheckReference(visualizations, node, reference);
+                }
+
+                editor.Add(new NewVisuElement(e.Type, e.X, e.Y, e.Width, e.Height, e.Name, e.Text, props));
+            }
+        }, cancellationToken);
+
+    [McpServerTool(Name = "delete_visu_elements", Destructive = true, OpenWorld = false)]
+    [Description("Delete elements of a visualization by uid or name and save. All or none.")]
+    public Task<string> DeleteVisuElements(
+        [Description(PathHelp)] string path,
+        [Description("uid (GenElemInst_2) or unique name of each element.")] string[] elements,
+        [Description(HashHelp)] string? expectedHash = null,
+        [Description(DryRunHelp)] bool dryRun = false,
+        CancellationToken cancellationToken = default)
+        => ChangeAsync("delete_visu_elements", path, expectedHash, dryRun, elements.Length, (_, _, editor) => editor.Delete(elements), cancellationToken);
+
+    private Task<string> ChangeAsync(
+        string tool, string path, string? expectedHash, bool dryRun, int count, Action<Visualizations, PlcNode, VisuEditor> change, CancellationToken cancellationToken)
+        => count == 0 ? throw new ToolException("No elements given. Nothing was changed.") : runner.RunAsync(tool, w =>
+        {
+            var node = w.Visualizations.Resolve(path);
+            if (w.Visualizations.IsUnsaved(node))
+            {
+                throw new ToolException($"{node.Path} has unsaved edits in XAE, which this change would lose. Nothing was changed. Ask the user to save it, or use save_project.");
+            }
+
+            var before = Visualizations.ReadText(node);
+            var hash = VisuDocument.Parse(before).Hash;
+            if (expectedHash is not null && !expectedHash.Equals(hash, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ToolException($"{node.Path} has changed since it was read (hash {hash}, expected {expectedHash}). Nothing was changed. Read it again with get_visualization.");
+            }
+
+            var editor = new VisuEditor(before, Visualizations.Texts(node));
+            change(w.Visualizations, node, editor);
+            var after = editor.Result();
+            var diff = VisuEditor.Diff(before, after);
+            if (diff.Length == 0)
+            {
+                return $"{node.Path} already had these values, nothing was changed. hash={hash}";
+            }
+
+            if (dryRun)
+            {
+                return $"Dry run, nothing was changed. {node.Path} hash={hash}\n{diff}";
+            }
+
+            node = w.ChangeStructure(_ => w.Visualizations.Replace(node, after));
+            return $"Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{diff}"
+                + "Variables are not checked here: run compile_project. It checks a visualization only if a client shows it, directly or in a frame.";
+        }, cancellationToken);
+
+    /// <summary>The form of a frame reference is proven only for a visualization without parameters.</summary>
+    private static void CheckReference(Visualizations visualizations, PlcNode node, string name)
+    {
+        var project = node.Path.Split('/')[0];
+        var target = visualizations.Find(project).FirstOrDefault(n => n.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new ToolException($"{project} has no visualization '{name}' for the frame. Nothing was changed.");
+        if (target.Path == node.Path)
+        {
+            throw new ToolException($"{node.Path} cannot show itself in a frame. Nothing was changed.");
+        }
+
+        if (Visualizations.Read(target).Interface.Contains(':'))
+        {
+            throw new ToolException($"{target.Path} has parameters. Only the user can set such a frame in XAE. Nothing was changed.");
+        }
+    }
+
+    private static Dictionary<string, string?> Values(Dictionary<string, JsonElement>? props)
+    {
+        var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, value) in props ?? [])
+        {
+            var text = value.ValueKind switch
+            {
+                JsonValueKind.String => value.GetString(),
+                JsonValueKind.Null => null,
+                JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+                _ => throw new ToolException($"{path}: give a text or a number. Nothing was changed."),
+            };
+            if (!values.TryAdd(path.Trim(), text))
+            {
+                throw new ToolException($"{path} is given twice. Nothing was changed.");
+            }
+        }
+
+        return values;
+    }
 
     private static IEnumerable<VisuProperty> Shown(VisuType type) => type.Properties.Where(p => p is { Path: not null, Missing: false });
 

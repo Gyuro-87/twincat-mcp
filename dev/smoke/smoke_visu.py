@@ -1,11 +1,13 @@
-"""Live smoke test of milestone M16 over real MCP stdio: create, list and read PLC visualizations, rename and delete them.
+"""Live smoke test of milestones M16 and M17 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
+add, change and delete their elements.
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
     python dev/smoke/smoke_visu.py <twincat-mcp.exe> <empty folder>
 
 Everything happens in a new project below the folder. Nothing is activated or downloaded.
-The elements come from the test fixtures: their content replaces the empty files while the solution is closed.
+The elements to read come from the test fixtures: their content replaces the empty files while the solution is closed.
+A TargetVisualization is added directly over COM, because only a client makes the build compile a visualization.
 """
 import asyncio
 import pathlib
@@ -29,7 +31,8 @@ def commit(message):
 
 
 def status():
-    return git(FOLDER, "status", "--short")
+    """Changed files. XAE keeps its lock file *.~u as long as the project is open."""
+    return "".join(line for line in git(FOLDER, "status", "--short").splitlines(True) if "~u" not in line)
 
 
 def object_id(text):
@@ -73,6 +76,21 @@ def paste_in_editor(pid, name):
     return retry(lambda: [d.Name for d in xae.Documents if not d.Saved])
 
 
+def add_client(pid):
+    script = pathlib.Path(__file__).resolve().parents[1] / "load" / "xae.ps1"
+    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-ProcessId", str(pid), "-Action", "client",
+                           "-Name", "TIPC^Plc1^Plc1 Project^Visualization Manager"], capture_output=True, text=True)
+    check("client added", done.returncode == 0, done.stdout + done.stderr)
+
+
+def start_with(name):
+    file = PLC / "Visualization Manager.TcVMO"
+    text = file.read_bytes().decode("utf-8")
+    new, count = re.subn(r'<(?:n n="StartVisu" />|v n="StartVisu">[^<]*</v>)(?!\s*<[nv] n="StartVisu33")', f'<v n="StartVisu">"{name}"</v>', text)
+    check("start visualization set", count == 1, count)
+    file.write_bytes(new.encode("utf-8"))
+
+
 async def closed(pid):
     for _ in range(60):
         if pid not in shells():
@@ -80,7 +98,7 @@ async def closed(pid):
         await asyncio.sleep(0.5)
 
 
-async def create(a):
+async def create(a, pid):
     await a.ok("none at first", "list_visualizations", ["No visualizations."])
     text = await a.ok("first visualization", "create_visualization",
                       ["Created and saved Plc1/VISUs/VIS_Page (visualization)", "Visualization Manager", "GlobalTextList", "library System_VisuElems", "library files"],
@@ -94,6 +112,10 @@ async def create(a):
     await a.refused("unknown folder", "create_visualization", ["not found"], path="Plc1/Nothing/VIS_X")
     await a.ok("listed", "list_visualizations", ["Plc1/VISUs/VIS_Page  0 x 0, 0 elements", "Plc1/VIS_Root  0 x 0, 0 elements"])
     await a.ok("empty one read", "get_visualization", ["0 elements", "VAR_IN_OUT", "hash="], path="VIS_Page")
+    for name in ("VIS_Edit", "VIS_Sub"):
+        await a.ok(name, "create_visualization", [name], path=f"Plc1/VISUs/{name}")
+    add_client(pid)
+    await a.ok("save the client", "save_project")
     await a.ok("builds", "compile_project", ['"succeeded"', '"errors": 0'])
     commit("visualizations")
 
@@ -126,6 +148,89 @@ async def read(a, pid):
     commit("edited in XAE")
 
 
+ALL = ["Rectangle", "RoundedRectangle", "Ellipse", "Button", "TextField", "Lamp", "Frame", "Line"]
+FILE = PLC / "VISUs/VIS_Edit.TcVIS"
+
+
+def name_of(kind):
+    return kind if kind == "Line" else f"el{kind}"
+
+
+def hash_of(text):
+    return re.search(r"hash=(\w+)", text)[1]
+
+
+async def edit(a, pid):
+    path = "VIS_Edit"
+    text = await a.ok("start visualization is shown", "get_visualization", ["0 elements"], path=path)
+    await a.ok("it is the start", "list_visualizations", ["Plc1/VISUs/VIS_Edit  0 x 0, 0 elements, start visualization"])
+    stale = hash_of(text)
+    elements = []
+    for i, kind in enumerate(ALL):
+        e = dict(type=kind, x=20 + 200 * (i % 4), y=20 + 120 * (i // 4), width=150, height=60, name=None if kind == "Line" else f"el{kind}")
+        e["props"] = {"State variables.Invisible": "GVL_Visu.bInv1"}
+        if kind != "Lamp":
+            e["text"] = f"űrlap {kind}"
+            e["props"]["Input configuration.Tap.Variable"] = "GVL_Visu.bTap1"
+        if kind == "Frame":
+            e["props"]["Frame reference"] = "VIS_Sub"
+        elements.append(e)
+    content = FILE.read_bytes()
+    await a.ok("dry run", "add_visu_elements", ["Dry run", '(Rectangle "elRectangle") Position.X=20'], path=path, elements=elements, dryRun=True)
+    check("dry run changes nothing", FILE.read_bytes() == content and status() == "", status())
+    text = await a.ok("all types in one call", "add_visu_elements", ["Changed and saved Plc1/VISUs/VIS_Edit", *[f'({k} "{name_of(k)}")' for k in ALL]], path=path, elements=elements, expectedHash=stale)
+    check("no dialog after adding", not modal_windows(pid))
+    check("no trace of the trial import", not any("VIS_MCP_Trial" in f.read_text(encoding="utf-8-sig") for f in (PLC / "Plc1.plcproj", FILE)) and not (PLC / "VISUs/VIS_MCP_Trial.TcVIS").exists())
+    listed = await a.ok("read them back", "get_visualization", ["8 elements, used area 770 x 200", 'Texts.Text = "űrlap Frame"', "Frame reference: VIS_Sub"], path=path)
+    check("the hash is the one of the reply", hash_of(text) == hash_of(listed))
+    await a.ok("builds with all types", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("elements added")
+
+    await a.refused("stale hash", "update_visu_elements", ["has changed since it was read", "Nothing was changed"], path=path, changes=[dict(element="elLamp", props={"Position.X": 1})], expectedHash=stale)
+    await a.refused("unknown property", "update_visu_elements", ["no property", "Position.X"], path=path, changes=[dict(element="elLamp", props={"Position.Q": 1})])
+    await a.refused("all or nothing", "update_visu_elements", ["Nothing was changed"], path=path,
+                    changes=[dict(element="elLamp", props={"Position.X": 1}), dict(element="nothing", props={"Position.X": 1})])
+    await a.refused("frame on one with parameters", "add_visu_elements", ["has parameters"], path=path,
+                    elements=[dict(type="Frame", x=0, y=0, width=9, height=9, props={"Frame reference": "VIS_Part"})])
+    await a.refused("line with a name", "add_visu_elements", ["Leave the name out"], path=path, elements=[dict(type="Line", x=0, y=0, width=9, height=9, name="L1")])
+    await a.refused("empty frame", "add_visu_elements", ["empty frame"], path=path, elements=[dict(type="Frame", x=0, y=0, width=9, height=9)])
+    check("refusals change nothing", status() == "", status())
+
+    changes = [dict(element=name_of(k), props={"Position.X": 30 + 200 * (i % 4), "State variables.Invisible": ""} if k != "Line" else {"Position.Points[1].X": 800, "Position.Points[1].Y": 150})
+               for i, k in enumerate(ALL)]
+    changes[0]["props"] |= {"Colors.Normal state.Fill color": "#FFCC00", "Colors.Normal state.Frame color": "Blue", "Appearance.Line width": 3, "Appearance.Line style": "PS_DASH",
+                            "Text properties.Horizontal alignment": "LEFT", "Texts.Text": 'új "szöveg" <&>', "Color variables.Normal state.Fill color": "GVL_Visu.dwFill",
+                            "Input configuration.Toggle.Variable": "GVL_Visu.bToggle1", "Font variables.Size": "GVL_Visu.nFrame"}
+    changes[5]["props"]["Variable"] = "GVL_Visu.bLamp"
+    changes[5]["props"]["Background.Image"] = "Element-Lamp-Lamp1-Red"
+    await a.ok("every type changed", "update_visu_elements", ["Changed and saved", "Position.X: 20 -> 30", "Position.Points[1].X: ", "(none) -> \"GVL_Visu.dwFill\""], path=path, changes=changes)
+    await a.ok("read the changes", "get_visualization", ['Texts.Text = "új "szöveg" <&>"', "#FF0000FF (Blue)", "Colors.Normal state.Fill color = 4294953984"], path=path, element="elRectangle")
+    await a.ok("builds with the changes", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("elements changed")
+    before = FILE.read_bytes()
+    await a.ok("same values again", "update_visu_elements", ["already had these values"], path=path, changes=changes)
+    check("nothing written", FILE.read_bytes() == before and status() == "", status())
+
+    for prop in ("Text variables.Text variable", "State variables.Invisible", "Color variables.Toggle color", "Color variables.Alarm state.Fill color", "Input configuration.Tap.Variable"):
+        await a.ok(f"wrong variable in {prop}", "update_visu_elements", path=path, changes=[dict(element="elEllipse", props={prop: "MAIN.nNotThere"})])
+        await a.ok("the compiler reports it", "compile_project", ['"failed"', "nNotThere"])
+        await a.ok("removed", "update_visu_elements", path=path, changes=[dict(element="elEllipse", props={prop: ""})])
+    await a.ok("builds again", "compile_project", ['"succeeded"', '"errors": 0'])
+
+    await a.ok("delete two", "delete_visu_elements", ['- GenElemInst_', '(Line "Line")', '(Button "elButton")'], path=path, elements=["Line", "elButton"])
+    await a.ok("six are left", "list_visualizations", ["6 elements, frames: VIS_Sub, start visualization"])
+    await a.ok("one more on top", "add_visu_elements", ['+ GenElemInst_9 (Button "Button")'], path=path, elements=[dict(type="Button", x=400, y=300, width=100, height=40)])
+    await a.ok("builds after deleting", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("elements deleted")
+    print("unsaved:", paste_in_editor(pid, "VIS_Edit"))
+    for tool, args in (("update_visu_elements", dict(changes=[dict(element="elLamp", props={"Position.X": 1})])), ("delete_visu_elements", dict(elements=["elLamp"]))):
+        await a.refused(f"{tool} with an unsaved editor", tool, ["unsaved edits"], path=path, **args)
+    await a.ok("save the edit", "save_project", ["VIS_Edit"])
+    await a.ok("change while the editor is open", "update_visu_elements", ["Changed and saved"], path=path, changes=[dict(element="elFrame", props={"Position.Y": 160})])
+    check("no dialog at the end", not modal_windows(pid))
+    commit("edited")
+
+
 async def change(a):
     await a.refused("rename of a framed one", "rename_object", ["shown in frames of Plc1/VISUs/VIS_Page"], path="VIS_Part", newName="VIS_Other")
     check("nothing changed", status() == "", status())
@@ -154,19 +259,31 @@ async def main():
         lines = "".join(f"\t{n} : {kinds[n[0]]};\n" for n in names)
         await a.ok("variables", "create_gvl", path="Plc1/GVLs/GVL_Visu", declaration=f"{{attribute 'qualified_only'}}\nVAR_GLOBAL\n{lines}END_VAR\n")
         commit("base")
-        await create(a)
         pid = next(iter(set(shells()) - before))
+        await create(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed")
     for name in ("VIS_Page", "VIS_Part"):
         fill(name)
+    start_with("VIS_Edit")
     commit("content of the fixtures")
     before = set(shells())
     async with Server(SERVER) as a:
         await a.ok("open_project", "open_project", solutionPath=str(FOLDER / "Smoke" / "Smoke.sln"))
         pid = next(iter(set(shells()) - before))
         await read(a, pid)
+        await edit(a, pid)
+        await a.ok("shutdown_xae", "shutdown_xae")
+        await closed(pid)
+    commit("closed after editing")
+    before = set(shells())
+    async with Server(SERVER) as a:
+        await a.ok("open_project", "open_project", solutionPath=str(FOLDER / "Smoke" / "Smoke.sln"))
+        pid = next(iter(set(shells()) - before))
+        check("no dialog with the edited elements", not modal_windows(pid))
+        await a.ok("builds after reopening", "compile_project", ['"succeeded"', '"errors": 0'])
+        commit("built after reopening")
         await change(a)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
@@ -176,6 +293,8 @@ async def main():
         await a.ok("opens again", "open_project", solutionPath=str(FOLDER / "Smoke" / "Smoke.sln"))
         pid = next(iter(set(shells()) - before))
         await a.ok("same content", "list_visualizations", ["Plc1/VISUs/VIS_Start"])
+        await a.ok("elements are there", "get_visualization", ["elFrame", "y=160 width=150 height=60"], path="VIS_Edit")
+        check("no dialog after reopening", not modal_windows(pid))
         await a.ok("shutdown_xae", "shutdown_xae", save=False)
         await closed(pid)
     finish()

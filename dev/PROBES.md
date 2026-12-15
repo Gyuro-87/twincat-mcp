@@ -154,3 +154,15 @@ New throwaway project, every step committed. The elements used for V3, V4, V8 an
 - **Deleting a visualization (M16):** works without a dialog. Frames and clients that use it keep the name; the build reports "Unknown type: 'VIS_...__vis'" and "Start visualization <...> does not exist". The project opens again.
 - **`StartVisu33` of the Visualization Manager** is the first visualization that was created, also without any client, and stays at the old name after a rename. Only `StartVisu` belongs to a client.
 - `3729828405` is `m_pStaticTextProperties..Font` (the CRC fits): the font as one value.
+
+### Writing elements (M17)
+
+- **Member `2597686782` marks an element as static.** With `true` the compiler ignores all its variables without a message, also wrong ones; with `false` it reports a wrong one. So write `false` with every variable.
+- **Template page:** one element of each of the 8 types, without variables and inputs, default colours; saved by XAE 4024.78. It imports, opens again and builds with 0 errors. XAE changed one thing: it removes the text id member `823443203` of an empty text. So it must be added when a text is set.
+- **A frame without a reference** can be imported, but at the next opening XAE shows "Internal error while object ... stVisuName null". A frame that shows a visualization without parameters works: the name in the two trees of type nodes and in `ContainedVisualizations33`.
+- **Tap and toggle** can be added to the empty list of the 7 types that have inputs; a wrong variable is reported for each.
+- **Colours:** an unsigned ARGB number (`4279383126U`) works and stays as it is. A named colour works with the names of the style (`Red`, `Green`, `Blue`, `Yellow`, `BasicElement-Frame-Color`); an unknown name gives a compiler warning, an empty or missing one an "Assertion failed" window.
+- **Text:** `"` and `\` are stored as they are, only the XML characters are escaped.
+- **XAE imports a Line only if its `VisualElementName` is `Line`.** Any other name (8 tried) fails without an error; every other difference to the template was tried alone and works. The other types take any name. When a project is opened, a renamed line loads and builds. Several lines named `Line` are fine. So `add_visu_elements` gives a line no other name, and a visualization with a renamed line cannot be changed by the tools: the trial import fails and the reply names the line.
+- **The trial import is worth it:** the failure above left the original untouched.
+- XAE keeps a lock file `<solution>.project.~u`. After a crash it stays, and the next opening reports that projects were not loaded correctly until it is deleted.

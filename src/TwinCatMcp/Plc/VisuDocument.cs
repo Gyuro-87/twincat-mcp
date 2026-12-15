@@ -37,7 +37,7 @@ public sealed partial class VisuDocument
     private const long StaticTooltip = 571893170;
     private const long FrameReferences = 363316305;
     private const long FirstFrameReference = 2473092364;
-    private const long InputVariable = 1186196937;
+    internal const long InputVariable = 1186196937;
     private const long TapFalse = 1329445385;
     private const string ReadOnlyMark = "  [r]";
 
@@ -84,7 +84,7 @@ public sealed partial class VisuDocument
         XElement? root;
         try
         {
-            root = XDocument.Parse(text.TrimStart('﻿')).Root;
+            root = XDocument.Parse(text.TrimStart('\uFEFF')).Root;
         }
         catch (XmlException e)
         {
@@ -241,7 +241,7 @@ public sealed partial class VisuDocument
         var value = Member(member, "Value");
         var plain = Plain(Unquote(value?.Value));
         var isDefault = value?.Name.LocalName == "v" && property is not null
-            && (property.Kind == "expression" ? plain.Length == 0 : plain == property.Default);
+            && (property.Kind == "expression" ? plain is "" or VisuEditor.SameAsInput : plain == property.Default);
         return new VisuMember(id, property, Show(value), isDefault);
     }
 

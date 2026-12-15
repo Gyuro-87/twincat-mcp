@@ -210,3 +210,227 @@ public sealed class VisuMapTests
         return ~crc;
     }
 }
+
+/// <summary>Changes of a .TcVIS file: only the named values, every other byte stays.</summary>
+public sealed class VisuEditorTests
+{
+    private static readonly string Page = Fixture("VIS_Page");
+    private static readonly string Part = Fixture("VIS_Part");
+
+    private static string Fixture(string name) => new UTF8Encoding(false).GetString(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name + ".TcVIS")));
+
+    private static VisuTexts Texts() => VisuTexts.Parse(["<a><o><v n=\"TextID\">\"1\"</v><v n=\"TextDefault\">\"Start\"</v></o><o><v n=\"TextID\">\"3\"</v><v n=\"TextDefault\">\"a &lt; b\"</v></o></a>"]);
+
+    private static string Change(string text, Action<VisuEditor> change)
+    {
+        var editor = new VisuEditor(text, Texts());
+        change(editor);
+        return editor.Result();
+    }
+
+    private static string Update(string element, params (string, string?)[] props) => Change(Page, e => e.Update(element, props.ToDictionary(p => p.Item1, p => p.Item2)));
+
+    private static VisuElement Element(string text, int index) => VisuDocument.Parse(text).Elements[index];
+
+    private static string Uid(int index) => Element(Page, index).Uid;
+
+    private static (List<string> Removed, List<string> Added) Lines(string before, string after)
+    {
+        var (a, b) = (before.Split('\n').ToList(), after.Split('\n').ToList());
+        var removed = new List<string>(a);
+        foreach (var line in b)
+        {
+            removed.Remove(line);
+        }
+
+        foreach (var line in a)
+        {
+            b.Remove(line);
+        }
+
+        return (removed, b);
+    }
+
+    private static string RawMember(string text, int index, long id)
+    {
+        var uid = Element(text, index).Uid;
+        var element = Regex.Match(text, $"(?s)^ {{14}}<o>\r?\n(?:(?!^ {{14}}</o>).)*\"{uid}\".*?^ {{14}}</o>", RegexOptions.Multiline).Value;
+        return Regex.Match(element, $"(?s)<v n=\"Id\">{id}L</v>\\s*(.*?)\\s*</o>").Groups[1].Value;
+    }
+
+    [Fact]
+    public void Nothing_changed_gives_the_same_text() => Assert.Equal(Page, Change(Page, _ => { }));
+
+    [Fact]
+    public void A_moved_element_changes_four_lines_at_most()
+    {
+        var after = Update(Uid(0), ("Position.X", "40"), ("Position.Y", "25"));
+        Assert.Equal(("40", "25"), (Element(after, 0).Value("Position.X"), Element(after, 0).Value("Position.Y")));
+        Assert.Equal(("120", "55"), (Element(after, 0).Value("Center.X"), Element(after, 0).Value("Center.Y")));
+        var (removed, added) = Lines(Page, after);
+        Assert.Equal((4, 4), (removed.Count, added.Count));
+        Assert.Contains("Position.X: 20 -> 40", VisuEditor.Diff(Page, after));
+    }
+
+    [Fact]
+    public void Values_keep_their_form()
+    {
+        Assert.Equal("<v n=\"Value\" t=\"Int16\">7</v>", RawMember(Update(Uid(0), ("Appearance.Line width", "7")), 0, 2678395525));
+        Assert.Equal("<v n=\"Value\">\"LEFT\"</v>", RawMember(Update(Uid(0), ("text properties.horizontal alignment", "left")), 0, 2340015797));
+        var old = Change(Page.Replace("<v n=\"Value\" t=\"Int16\">3</v>", "<v n=\"Value\">1U</v>"), e => e.Update(Uid(0), new Dictionary<string, string?> { ["Appearance.Line width"] = "2" }));
+        Assert.Equal("<v n=\"Value\">2U</v>", RawMember(old, 0, 2678395525));
+    }
+
+    [Fact]
+    public void Colors_by_number_and_name()
+    {
+        const string path = "Colors.Normal state.Fill color";
+        Assert.Equal("<v n=\"Value\">4278255360U</v>", RawMember(Update(Uid(0), (path, "#00FF00")), 0, 2812299069));
+        Assert.Equal("<v n=\"Value\">287454020U</v>", RawMember(Update(Uid(0), (path, "#11223344")), 0, 2812299069));
+        Assert.Equal("#FFFF0000 (Red)", Element(Update(Uid(0), (path, "red")), 0).Value(path));
+        Assert.Throws<ToolException>(() => Update(Uid(0), (path, "MyColor")));
+    }
+
+    [Fact]
+    public void Text_gets_the_id_of_the_same_text_or_a_free_one()
+    {
+        Assert.Equal("<v n=\"Value\">\"1\"</v>", RawMember(Update(Uid(0), ("Texts.Text", "Start")), 0, 823443203));
+        var after = Update(Uid(0), ("Texts.Text", "a & \"b\" <ű>"));
+        Assert.Equal("\"a & \"b\" <ű>\"", Element(after, 0).Value("Texts.Text"));
+        Assert.Equal("<v n=\"Value\">\"a &amp; \"b\" &lt;ű&gt;\"</v>", RawMember(after, 0, 390574330));
+        Assert.Equal("<v n=\"Value\">\"2\"</v>", RawMember(after, 0, 823443203));
+        Assert.Equal("", RawMember(Update(Uid(0), ("Texts.Text", "")), 0, 823443203));
+        Assert.Equal("3", Texts().IdOf("a < b"));
+        Assert.Throws<ToolException>(() => Update(Uid(0), ("Texts.Text", "a\nb")));
+    }
+
+    [Fact]
+    public void New_variable_comes_behind_the_static_flag_and_clears_it()
+    {
+        var editable = Page.Replace("<v n=\"Id\">2597686782L</v>\r\n                      <v n=\"Value\">false</v>", "<v n=\"Id\">2597686782L</v>\r\n                      <v n=\"Value\">true</v>");
+        Assert.NotEqual(Page, editable);
+        var after = Change(editable, e => e.Update(Uid(1), new Dictionary<string, string?> { ["Color variables.Normal state.Fill color"] = "MAIN.dwColor" }));
+        var ids = Element(after, 1).Members.Select(m => m.Id).ToList();
+        Assert.Equal(ids.IndexOf(2597686782) + 1, ids.IndexOf(401380312));
+        Assert.Equal("<v n=\"Value\">false</v>", RawMember(after, 1, 2597686782));
+        Assert.Equal("<v n=\"Value\">true</v>", RawMember(after, 2, 2597686782));
+    }
+
+    [Fact]
+    public void Empty_variable_is_removed_and_the_toggle_color_gets_its_default()
+    {
+        var after = Update(Uid(0), ("State variables.Invisible", ""), ("Color variables.Toggle color", null));
+        Assert.Null(Element(after, 0).Value("State variables.Invisible"));
+        Assert.True(Element(after, 0).Members.Single(m => m.Id == 1999528970).IsDefault);
+    }
+
+    [Fact]
+    public void Inputs_are_replaced_removed_and_added()
+    {
+        Assert.Contains("Input configuration.Tap.Variable = \"MAIN.b\"", Element(Update(Uid(0), ("Input configuration.Tap.Variable", "MAIN.b")), 0).Inputs);
+        var one = Update(Uid(0), ("Input configuration.Tap.Variable", ""));
+        Assert.Equal(["Input configuration.Toggle.Variable = \"GVL_Visu.bToggle1\""], Element(one, 0).Inputs);
+        var none = Change(one, e => e.Update(Uid(0), new Dictionary<string, string?> { ["Input configuration.Toggle.Variable"] = null }));
+        Assert.Empty(Element(none, 0).Inputs);
+        Assert.Contains("<a n=\"ConfiguredComplexInputs\" et=\"ComplexInput\" />", none);
+        var both = Change(none, e => e.Update(Uid(0), new Dictionary<string, string?> { ["Input configuration.Toggle.Variable"] = "MAIN.t", ["Input configuration.Tap.Variable"] = "MAIN.b" }));
+        Assert.Equal(["Input configuration.Tap.Variable = \"MAIN.b\"", "Input configuration.Toggle.Variable = \"MAIN.t\""], Element(both, 0).Inputs);
+        Assert.Throws<ToolException>(() => Update(Uid(5), ("Input configuration.Tap.Variable", "MAIN.b")));
+    }
+
+    [Fact]
+    public void Points_of_a_line_move_its_box()
+    {
+        var line = Element(Update(Uid(7), ("Position.Points[1].X", "300"), ("Position.Points[1].Y", "400")), 7);
+        Assert.Equal(["260", "400", "40", "-170", "280", "315"], new[] { "Position.X", "Position.Y", "Position.Width", "Position.Height", "Center.X", "Center.Y" }.Select(line.Value));
+    }
+
+    [Theory]
+    [InlineData("Texts.Tooltip", "a", "not verified")]
+    [InlineData("Position.Z", "1", "'Position.X'")]
+    [InlineData("Position.X", "1.5", "whole number")]
+    [InlineData("Position.X", "40000", "32767")]
+    [InlineData("Position.Width", "0", "at least 1")]
+    [InlineData("Text properties.Horizontal alignment", "MIDDLE", "HCENTER")]
+    [InlineData("Font variables.Alarm color", "MAIN.n", "no property")]
+    public void Wrong_input_is_refused(string path, string value, string expected) =>
+        Assert.Contains(expected, Assert.Throws<ToolException>(() => Update(Uid(0), (path, value))).Message);
+
+    [Fact]
+    public void Names_must_be_unique_to_address_an_element()
+    {
+        Assert.Contains(Uid(1), Assert.Throws<ToolException>(() => Update("Rectangle", ("Position.X", "1"))).Message);
+        Assert.Equal("1", Element(Update("Uj_elem", ("Position.X", "1")), 8).Value("Position.X"));
+        Assert.Throws<ToolException>(() => Update("nothing", ("Position.X", "1")));
+        Assert.Throws<ToolException>(() => Update("Uj_elem"));
+    }
+
+    [Fact]
+    public void Deleted_elements_leave_the_others_unchanged()
+    {
+        var after = Change(Page, e => e.Delete(["Uj_elem", Uid(0)]));
+        Assert.Equal(Enumerable.Range(1, 7).Select(Uid), VisuDocument.Parse(after).Elements.Select(e => e.Uid));
+        var back = Change(Page, e => e.Delete(Enumerable.Range(0, 9).Select(Uid).ToList()));
+        Assert.Empty(VisuDocument.Parse(back).Elements);
+        Assert.Contains("<l n=\"VisualElementList\" t=\"VisualElemCollection\" />", back);
+        Assert.Contains("- " + Uid(0), VisuEditor.Diff(Page, after));
+    }
+
+    [Fact]
+    public void Every_type_can_be_added_to_an_empty_visualization()
+    {
+        var uids = new List<string>();
+        var after = Change(Part, e => uids.AddRange(VisuMap.Types.Select((t, i) => e.Add(new NewVisuElement(
+            t.Type, 10, 20 * i, 100, 50, Text: t.Type == "Lamp" ? null : "Start", Props: t.Type == "Frame" ? new Dictionary<string, string?> { ["Frame reference"] = "VIS_Other" } : null)))));
+        var document = VisuDocument.Parse(after);
+        Assert.Equal(VisuMap.Types.Select(t => t.Type), document.Elements.Select(e => e.Type));
+        Assert.Equal(uids, document.Elements.Select(e => e.Uid));
+        Assert.Equal(uids.Count, uids.Distinct().Count());
+        Assert.Equal((110, 190), (document.Width, document.Height));
+        Assert.Equal(["VIS_Other"], document.Elements.SelectMany(e => e.References).Select(r => r.Name));
+        Assert.DoesNotContain("VIS_Reference", after);
+        Assert.Equal("VAR_IN_OUT\n\tiVal : INT;\nEND_VAR\n", document.Interface);
+        var own = Regex.Match(after, "<Visu Name=\"VIS_Part\" Id=\"([^\"]+)\"").Groups[1].Value;
+        Assert.All(Regex.Matches(after, "VisualElementOwningObjectGuid\">([^<]+)<").Select(m => m.Groups[1].Value), id => Assert.Equal(own, id));
+        Assert.Equal(8, Regex.Matches(after, "VisualElementIdentification\">([^<]+)<").Select(m => m.Groups[1].Value).Distinct().Count());
+
+        // Both types with the same name are there, each with its own name in this file.
+        var types = Regex.Matches(after, "<Type n=\"([^\"]+)\">([^<]+)</Type>").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        Assert.Equal("{7df88604-7ac5-4e36-91c4-55e4fdad3e68}", types["CaseInsensitiveHashtable"]);
+        Assert.Equal("{02a85e84-ef2d-46fc-93f2-acb0bbff3eda}", types["CaseInsensitiveHashtable_1"]);
+        Assert.All(Regex.Matches(after[..after.IndexOf("<TypeList>", StringComparison.Ordinal)], " (?:t|cet|et|ckt|cvt)=\"([^\"]+)\"").Select(m => m.Groups[1].Value).Distinct(), t => Assert.Contains(t, types.Keys));
+        Assert.Equal(types.Count, types.Values.Distinct().Count());
+    }
+
+    [Fact]
+    public void Added_elements_get_names_counters_and_values()
+    {
+        var after = Change(Page, e =>
+        {
+            e.Add(new NewVisuElement("rectangle", 1, 2, 30, 40, Text: "Start", Props: new Dictionary<string, string?> { ["Input configuration.Tap.Variable"] = "MAIN.b", ["Appearance.Line width"] = "4" }));
+            e.Add(new NewVisuElement("Line", 5, 6, 10, -4));
+        });
+        var elements = VisuDocument.Parse(after).Elements;
+        Assert.Equal(("Rectangle_1", "GenElemInst_19", "16"), (elements[9].Name, elements[9].Uid, elements[9].Value("Center.X")));
+        Assert.Equal(["Input configuration.Tap.Variable = \"MAIN.b\""], elements[9].Inputs);
+        Assert.Equal(["5", "6", "15", "2"], new[] { "Position.Points[0].X", "Position.Points[0].Y", "Position.Points[1].X", "Position.Points[1].Y" }.Select(elements[10].Value));
+        Assert.Equal("Line", elements[10].Name);
+        Assert.Empty(VisuEditor.NamedLines(after));
+        Assert.Equal(["GenElemInst_20 (L1)"], VisuEditor.NamedLines(after[..after.LastIndexOf("\"Line\"", StringComparison.Ordinal)] + "\"L1\"" + after[(after.LastIndexOf("\"Line\"", StringComparison.Ordinal) + 6)..]));
+        Assert.Contains("uid", Assert.Throws<ToolException>(() => Change(Page, e => e.Add(new NewVisuElement("Line", 5, 6, 10, 4, "L1")))).Message);
+        Assert.Contains("<v n=\"UniqueIdGenerator\">\"503\"</v>", after);
+        Assert.Contains("<v n=\"LastUsedIdForIdentifier\">20</v>", after);
+        Assert.Throws<ToolException>(() => Change(Page, e => e.Add(new NewVisuElement("Rectangle", 0, 0, 9, 9, "Uj_elem"))));
+        Assert.Throws<ToolException>(() => Change(Page, e => e.Add(new NewVisuElement("Rectangle", 0, 0, 0, 9))));
+        Assert.Contains("empty frame", Assert.Throws<ToolException>(() => Change(Page, e => e.Add(new NewVisuElement("Frame", 0, 0, 9, 9)))).Message);
+    }
+
+    [Fact]
+    public void Comparison_ignores_what_belongs_to_XAE()
+    {
+        var planned = Update(Uid(0), ("Texts.Text", "new"));
+        Assert.True(VisuEditor.SameContent(planned, planned.Replace("<v n=\"Value\">\"2\"</v>", "<v n=\"Value\">\"815\"</v>").Replace("\r\n", "\n")));
+        Assert.True(VisuEditor.SameContent(planned, planned.Replace("\"CaseInsensitiveHashtable_1\"", "\"X\"")));
+        Assert.False(VisuEditor.SameContent(planned, Page));
+    }
+}

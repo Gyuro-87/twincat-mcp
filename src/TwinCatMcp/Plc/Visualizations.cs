@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using EnvDTE;
@@ -8,6 +9,12 @@ namespace TwinCatMcp.Plc;
 /// <summary>Visualizations of the open PLC projects, read from their saved files. STA thread only.</summary>
 public sealed partial class Visualizations(XaeSession session)
 {
+    /// <summary>Sub type of CreateChild: import a file of XAE.</summary>
+    private const int ImportFile = 58;
+
+    /// <summary>Every new content is imported under this name first: an import that fails must not cost the original.</summary>
+    private const string TrialName = "VIS_MCP_Trial";
+
     private readonly PlcReader _reader = new(session);
 
     [GeneratedRegex("""n="StartVisu">"([^"]+)"<""")]
@@ -63,18 +70,121 @@ public sealed partial class Visualizations(XaeSession session)
     /// True when a client starts with it. StartVisu33 does not count: XAE puts the first visualization there without any client
     /// and leaves it unchanged when that is renamed.
     /// </summary>
-    public static bool IsStart(PlcNode node)
-    {
-        // The folders on the disk are those of the tree.
-        var folder = Path.GetDirectoryName(FileOf(node));
-        for (var i = 1; i < node.Depth; i++)
-        {
-            folder = Path.GetDirectoryName(folder);
-        }
-
-        return Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.TcVMO")
+    public static bool IsStart(PlcNode node) => ProjectFolder(node) is var folder && Directory.Exists(folder)
+        && Directory.EnumerateFiles(folder, "*.TcVMO")
             .SelectMany(f => StartVisu().Matches(File.ReadAllText(f)))
             .Any(m => m.Groups[1].Value.Equals(node.Name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Texts of the PLC project of the visualization.</summary>
+    public static VisuTexts Texts(PlcNode node) => VisuTexts.Parse(
+        Directory.EnumerateFiles(ProjectFolder(node), "*.TcGTLO", SearchOption.AllDirectories).Select(File.ReadAllText));
+
+    public static string ReadText(PlcNode node) => File.ReadAllText(FileOf(node));
+
+    /// <summary>
+    /// Replaces the content: DeleteChild and import of a file, the only way XAE offers (PROBES V3, route R2). The caller has
+    /// checked that nothing is unsaved. Saves everything. On failure the old content is imported again.
+    /// </summary>
+    public PlcNode Replace(PlcNode node, string content)
+    {
+        var old = ReadText(node);
+        var parent = _reader.Resolve(node.Path[..node.Path.LastIndexOf('/')]);
+        var folder = Directory.CreateTempSubdirectory("twincat-mcp").FullName;
+        try
+        {
+            Remove(parent, TrialName);
+            if (!Import(parent, folder, TrialName, Trial(content, node.Name)))
+            {
+                var lines = VisuEditor.NamedLines(content);
+                throw new ToolException($"XAE cannot load the new content of {node.Path}. Nothing was changed."
+                    + (lines.Count > 0 ? $" The reason is probably {string.Join(", ", lines)}: XAE imports a Line only with the name Line. Ask the user to rename it in XAE." : ""));
+            }
+
+            Remove(parent, TrialName);
+            PlcWriter.Delete(node);
+            var imported = Import(parent, folder, node.Name, content);
+            if (imported)
+            {
+                session.SaveAll();
+                if (VisuEditor.SameContent(content, ReadText(node = PlcWriter.Child(parent, node.Name)!)))
+                {
+                    return node;
+                }
+
+                PlcWriter.Delete(node);
+            }
+
+            if (!Import(parent, folder, node.Name, old))
+            {
+                throw new ToolException($"XAE did not take the new content of {node.Path} and also not the old one: the visualization is missing now, also in the saved project. "
+                    + "Ask the user to close XAE and to restore the files from git.");
+            }
+
+            session.SaveAll();
+            throw new ToolException($"XAE {(imported ? "stored another content than was written for" : "did not load the new content of")} {node.Path}. The old content is back.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>A failed import leaves an entry without an object, which crashes XAE at the next opening once it is saved. So it is always removed.</summary>
+    private static bool Import(PlcNode parent, string folder, string name, string content)
+    {
+        var file = Path.Combine(folder, name + ".TcVIS");
+        File.WriteAllText(file, content.StartsWith('\uFEFF') ? content : "\uFEFF" + content, new UTF8Encoding(false));
+        try
+        {
+            parent.Item.CreateChild("", ImportFile, null, file);
+        }
+        catch (Exception e) when (!XaeGateway.IsGone(e))
+        {
+            // Content that is not readable gives an exception, other errors give none.
+        }
+
+        if (PlcWriter.Child(parent, name) is not null)
+        {
+            return true;
+        }
+
+        Remove(parent, name);
+        return false;
+    }
+
+    /// <summary>Removes the object and the entry of a failed import, if there is one.</summary>
+    private static void Remove(PlcNode parent, string name)
+    {
+        foreach (var child in PlcWriter.Child(parent, name) is null ? new[] { name + ".TcVIS" } : [name])
+        {
+            try
+            {
+                parent.Item.DeleteChild(child);
+            }
+            catch (Exception e) when (!XaeGateway.IsGone(e) && child != name)
+            {
+                // There was no such entry.
+            }
+        }
+    }
+
+    /// <summary>The same content as another object.</summary>
+    private static string Trial(string content, string name)
+    {
+        var id = Regex.Match(content, "<Visu Name=\"[^\"]+\" Id=\"\\{([^}]+)\\}\"").Groups[1].Value;
+        return content.Replace(id, Guid.NewGuid().ToString()).Replace($"<Visu Name=\"{name}\"", $"<Visu Name=\"{TrialName}\"");
+    }
+
+    private static string ProjectFolder(PlcNode node)
+    {
+        // The folders on the disk are those of the tree.
+        var folder = Path.GetDirectoryName(FileOf(node))!;
+        for (var i = 1; i < node.Depth; i++)
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        return folder;
     }
 
     private static string FileOf(PlcNode node) => PathIn(node.Item.ProduceXml(false)) ?? throw new ToolException($"XAE reports no file for {node.Path}.");

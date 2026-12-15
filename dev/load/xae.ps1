@@ -1,6 +1,6 @@
 # Builds the parts of a load test project that the server has no tool for: a second PLC project, offline terminals, bulk links.
 # Only for throwaway projects of dev/load. Nothing is scanned, activated or downloaded.
-#   xae.ps1 -ProcessId <TcXaeShell pid> -Action plc|terminals|kbus|devices|links|children|xml -File <json or text file>
+#   xae.ps1 -ProcessId <TcXaeShell pid> -Action plc|client|terminals|kbus|devices|links|children|xml -File <json or text file>
 param([Parameter(Mandatory)][int]$ProcessId, [Parameter(Mandatory)][string]$Action, [string]$File, [string]$Name)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -57,6 +57,7 @@ public static class Xae
             case "links": Links(system, file); break;
             case "devices": Devices(system, file); break;
             case "kbus": KBus(system, file); break;
+            case "client": system.LookupTreeItem(name).CreateChild("TargetVisualization", 624, "", null); break;
             case "children": Children(system.LookupTreeItem(name), 0, 3); break;
             case "xml": Console.WriteLine(system.LookupTreeItem(name).ProduceXml(false)); break;
             default: throw new ArgumentException("Unknown action " + action);
