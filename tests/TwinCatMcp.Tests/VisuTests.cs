@@ -287,6 +287,9 @@ public sealed class VisuEditorTests
         const string path = "Colors.Normal state.Fill color";
         Assert.Equal("<v n=\"Value\">4278255360U</v>", RawMember(Update(Uid(0), (path, "#00FF00")), 0, 2812299069));
         Assert.Equal("<v n=\"Value\">287454020U</v>", RawMember(Update(Uid(0), (path, "#11223344")), 0, 2812299069));
+        Assert.Equal("#FF00B050", Element(Update(Uid(0), (path, "#00B050")), 0).Value(path));
+        Assert.Equal("#11223344", Element(Update(Uid(0), (path, "#11223344")), 0).Value(path));
+        Assert.Contains("-> #FF00B050", VisuEditor.Diff(Page, Update(Uid(0), (path, "#00B050"))));
         Assert.Equal("#FFFF0000 (Red)", Element(Update(Uid(0), (path, "red")), 0).Value(path));
         Assert.Throws<ToolException>(() => Update(Uid(0), (path, "MyColor")));
     }

@@ -242,7 +242,12 @@ public sealed partial class VisuDocument
         var plain = Plain(Unquote(value?.Value));
         var isDefault = value?.Name.LocalName == "v" && property is not null
             && (property.Kind == "expression" ? plain is "" or VisuEditor.SameAsInput : plain == property.Default);
-        return new VisuMember(id, property, Show(value), isDefault);
+        // A colour of its own is stored as a plain number, one of the style with its name.
+        var shown = property?.Path?.StartsWith("Colors.", StringComparison.Ordinal) == true && value?.Name.LocalName == "v"
+            && long.TryParse(plain, CultureInfo.InvariantCulture, out var argb)
+                ? $"#{unchecked((uint)argb):X8}"
+                : Show(value);
+        return new VisuMember(id, property, shown, isDefault);
     }
 
     /// <summary>The value as a person reads it: numbers without their type letter, texts in quotes, colours with their name.</summary>

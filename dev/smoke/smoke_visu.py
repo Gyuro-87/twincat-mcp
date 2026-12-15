@@ -204,7 +204,7 @@ async def edit(a, pid):
     changes[5]["props"]["Variable"] = "GVL_Visu.bLamp"
     changes[5]["props"]["Background.Image"] = "Element-Lamp-Lamp1-Red"
     await a.ok("every type changed", "update_visu_elements", ["Changed and saved", "Position.X: 20 -> 30", "Position.Points[1].X: ", "(none) -> \"GVL_Visu.dwFill\""], path=path, changes=changes)
-    await a.ok("read the changes", "get_visualization", ['Texts.Text = "új "szöveg" <&>"', "#FF0000FF (Blue)", "Colors.Normal state.Fill color = 4294953984"], path=path, element="elRectangle")
+    await a.ok("read the changes", "get_visualization", ['Texts.Text = "új "szöveg" <&>"', "#FF0000FF (Blue)", "Colors.Normal state.Fill color = #FFFFCC00"], path=path, element="elRectangle")
     await a.ok("builds with the changes", "compile_project", ['"succeeded"', '"errors": 0'])
     commit("elements changed")
     before = FILE.read_bytes()
