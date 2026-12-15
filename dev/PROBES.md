@@ -91,3 +91,13 @@ Throwaway project with an offline EtherCAT master, EK1100, EL1008, EL2008 and EL
 - PLCopen round trip of POUs with members, a GVL, struct, enum, union, alias and interface: code, comments and attributes are the same. Only ids and `LineId` entries change, and the accessor of an interface property loses its empty `VAR` block.
 - `PlcOpenImport` merges a folder that exists already. A refused import leaves the new, empty folders behind.
 - `ST` is an IL operator: a variable named `st` does not compile.
+
+## PLCopen from CODESYS (2026-12-15, CODESYS V3.5 SP20 Patch 5 to TwinCAT 3.1.4024.78)
+
+Throwaway CODESYS project, exported by script (`export_xml`) with and without `declarations_as_plaintext` and `export_folder_structure`, imported with `import_plcopen`. Enum, struct, union, alias, GVL, interface, function, and an FB with method, action and property.
+
+- All four variants import and build without errors. With declarations as plain text the code, comments and attributes are the same.
+- Without plain text XAE writes the declarations anew: `//` comments become `///` above the line, `T#1S500MS` becomes `TIME#1s500ms`, `{attribute 'x'}` becomes `{attribute 'x' := ''}`.
+- Without plain text a GVL with different kinds of blocks (`VAR_GLOBAL` and `VAR_GLOBAL CONSTANT` or `RETAIN`) **loses its attributes**, e.g. `qualified_only`, without a message. The file has them, next to a `mixedattrsvarlist`. Other GVLs keep them. `import_plcopen` warns.
+- Without a folder structure the objects go to the root of the PLC project; `folder` is refused.
+- Not tested: graphical bodies, code that needs CODESYS libraries, other CODESYS versions, an export from the menu.

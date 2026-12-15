@@ -183,6 +183,7 @@ A build message:
 - **`rename_symbol` and `find_references` are textual**: two variables with the same name in different blocks are one word to them. Limit `scope`, read the dry run, build after. A named argument `F(nSpeed := 1)` of another function is renamed too if it is in scope.
 - **Task settings** reach the target only after activation, which stays with the engineer. Deleting a task stays in XAE.
 - `add_library` makes XAE copy the library into `<plc>/_Libraries`, which is usually ignored by git. It also writes a `PlaceholderResolution` entry with the same `*`, which the XAE dialog does not; the Automation Interface leaves no way around it, and it changes no version.
+- **PLCopen files from CODESYS**: export with declarations as plain text. Otherwise XAE reformats the declarations and drops the attributes of a GVL that mixes `VAR_GLOBAL` with `CONSTANT` or `RETAIN` blocks; `import_plcopen` warns about those.
 - Not verified live: a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
 
 ## Development

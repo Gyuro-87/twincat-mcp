@@ -19,6 +19,19 @@ public sealed class PlcOpenXml
     /// <summary>Names of the POUs, data types, variable lists and interfaces. They are unique in a PLC project.</summary>
     public IReadOnlyList<string> Objects { get; }
 
+    /// <summary>
+    /// Variable lists whose attributes XAE drops without a message, as "GVL_A (qualified_only)": lists with different kinds of
+    /// VAR_GLOBAL blocks, exported without the declaration as plain text (PROBES, PLCopen from CODESYS).
+    /// </summary>
+    public IReadOnlyList<string> LostAttributes => Named(_document, "globalVars")
+        .Select(list => (Name: (string?)list.Attribute("name"), Data: DataOf(list)))
+        .Where(l => l.Data.ContainsKey("mixedattrsvarlist") && !l.Data.ContainsKey("interfaceasplaintext") && l.Data.ContainsKey("attributes"))
+        .Select(l => (l.Name, Attributes: l.Data["attributes"].Descendants()
+            .Where(e => e.Name.LocalName == "Attribute").Select(e => (string?)e.Attribute("Name")).OfType<string>().ToList()))
+        .Where(l => l.Attributes.Count > 0)
+        .Select(l => $"{l.Name} ({string.Join(", ", l.Attributes)})")
+        .ToList();
+
     public static PlcOpenXml Load(string path)
     {
         try
@@ -105,6 +118,13 @@ public sealed class PlcOpenXml
     }
 
     public void Save(string path) => _document.Save(path, SaveOptions.DisableFormatting);
+
+    /// <summary>The data elements of this object itself by the last part of their name, not those of objects below it.</summary>
+    private static Dictionary<string, XElement> DataOf(XElement item) => item.Elements()
+        .Where(e => e.Name.LocalName == "addData")
+        .Elements()
+        .GroupBy(e => ((string?)e.Attribute("name") ?? "").Split('/')[^1], StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
     private static IEnumerable<XElement> Named(XDocument document, string name) => document.Descendants().Where(e => e.Name.LocalName == name);
 

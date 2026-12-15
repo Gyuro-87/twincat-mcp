@@ -66,3 +66,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-15 | same, new folder | 449 checks, ALL PASSED |
 | 2026-12-15 | 0.3.0 with the process image check, TwinCAT 3.1.4024.78 | 459 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 459 checks, ALL PASSED |
+| 2026-12-15 | 0.3.1, TwinCAT 3.1.4024.78 | 459 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 459 checks, ALL PASSED |

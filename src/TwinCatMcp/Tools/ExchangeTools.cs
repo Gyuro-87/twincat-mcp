@@ -84,9 +84,10 @@ public sealed class ExchangeTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             content.MoveBelow(target.Path.Split('/')[1..]);
+            var warning = Warning(content.LostAttributes);
             if (dryRun)
             {
-                return $"Dry run, nothing was changed. Would import into {target.Path}: {string.Join(", ", content.Objects)}";
+                return $"Dry run, nothing was changed. Would import into {target.Path}: {string.Join(", ", content.Objects)}{warning}";
             }
 
             var known = before.Select(n => n.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -117,7 +118,8 @@ public sealed class ExchangeTools(XaeGateway gateway, ChangeRunner runner)
                     }
 
                     return $"Imported and saved {objects.Count} objects. Build to check them.\n"
-                        + string.Concat(objects.Select(n => $"{n.Path} ({PlcKinds.NameOf(n.Kind)})\n"));
+                        + string.Concat(objects.Select(n => $"{n.Path} ({PlcKinds.NameOf(n.Kind)})\n"))
+                        + warning;
                 });
             }
             finally
@@ -125,6 +127,11 @@ public sealed class ExchangeTools(XaeGateway gateway, ChangeRunner runner)
                 File.Delete(temporary);
             }
         }, cancellationToken, ProjectTools.ConnectTimeout);
+
+    internal static string Warning(IReadOnlyList<string> lostAttributes) => lostAttributes.Count == 0
+        ? ""
+        : $"\nWarning: XAE drops the attributes of these variable lists: {string.Join(", ", lostAttributes)}. "
+            + "Export them again with declarations as plain text, or add the attributes with set_pou_code after the import.";
 
     /// <summary>The nodes to export; for a whole PLC project its folders and objects. What lies in a selected folder is not named again.</summary>
     private static List<PlcNode> Selected(PlcReader reader, string[] paths)

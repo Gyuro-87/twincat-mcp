@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - 2026-12-15
+
+### Added
+
+- `import_plcopen` warns, also in a dry run, when XAE will drop the attributes of a variable list. Found with files from CODESYS (`dev/PROBES.md`).
+
 ## 0.3.0 - 2026-12-15
 
 Scope and probes: `dev/SPEC_0_3.md`.

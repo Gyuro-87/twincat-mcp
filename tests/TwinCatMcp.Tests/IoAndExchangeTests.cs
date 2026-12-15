@@ -155,6 +155,22 @@ public sealed class PlcOpenTests
     public void Other_files_are_refused(string xml, string reason) =>
         Assert.Contains(reason, Assert.Throws<ToolException>(() => PlcOpenXml.Parse(XDocument.Parse(xml))).Message);
 
+    private const string Attributes = """<data name="http://x/attributes"><Attributes><Attribute Name="qualified_only" Value="" /><Attribute Name="strict" Value="" /></Attributes></data>""";
+    private const string Mixed = """<data name="http://x/mixedattrsvarlist"><MixedAttrsVarList><globalVars name="GVL_A" /><globalVars name="GVL_A" constant="true" /></MixedAttrsVarList></data>""";
+    private const string PlainText = """<data name="http://x/interfaceasplaintext"><InterfaceAsPlainText /></data>""";
+
+    [Theory]
+    [InlineData(Attributes + Mixed, "GVL_A (qualified_only, strict)")]
+    [InlineData(Attributes + PlainText + Mixed, "")]
+    [InlineData(Attributes, "")]
+    [InlineData(Mixed, "")]
+    public void Lists_that_lose_their_attributes_are_named(string data, string expected)
+    {
+        var lost = PlcOpenXml.Parse(XDocument.Parse(File("", $"""<data name="http://x/globalvars"><globalVars name="GVL_A"><addData>{data}</addData></globalVars></data>"""))).LostAttributes;
+        Assert.Equal(expected, string.Join(';', lost));
+        Assert.Equal(expected.Length > 0, ExchangeTools.Warning(lost).Contains("GVL_A (qualified_only, strict)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Selection_has_no_plc_project() => Assert.Equal("POUs.Sub.FB_A;DUTs", ExchangeTools.Selection(["Plc1/POUs/Sub/FB_A", "Plc1/DUTs"]));
 }
