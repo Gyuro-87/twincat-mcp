@@ -1,0 +1,70 @@
+# Architecture
+
+## Problem
+
+TwinCAT 3 has no scripting host of its own. Automation goes through the Visual Studio DTE of the XAE shell (`TcXaeShell.DTE.15.0` on 4024) and the TwinCAT Automation Interface (`ITcSysManager`, `ITcSmTreeItem`, `ITcPlcDeclaration`, `ITcPlcImplementation`). Both are out-of-process COM servers in a 32-bit shell that a person uses at the same time. The server has to:
+
+1. work in the engineer's own XAE window, not in a hidden copy that locks the project;
+2. never hang when a person opens a dialog, and never answer one;
+3. tell exactly what it changed on disk, and where a compiler message belongs in the code.
+
+## Overview
+
+```
++---------------------------+
+|  MCP client (Claude Code) |
++-------------+-------------+
+              | MCP over stdio (JSON-RPC)
++-------------v-------------------------------------------+
+|  twincat-mcp.exe (.NET 10, x64)                          |
+|                                                          |
+|  Tools/     MCP tools and guide resources                |
+|  Safety/    ChangeGuard (git, login), VersionGuard       |
+|  Plc/       PlcReader, PlcWriter, TextEdits, Builder,    |
+|             BuildOutputParser, Declarations              |
+|  Session/   XaeGateway, XaeSession, DialogProbe,         |
+|             DesktopLauncher, SolutionFiles               |
+|  Com/       StaThread, MessageFilter, RunningObjectTable,|
+|             ProgIds, TwinCatInstallation                 |
++-------------+-------------------------------------------+
+              | out-of-process COM (DTE + Automation Interface)
++-------------v-------------+
+|  TcXaeShell.exe (32-bit)  |  the engineer's window
++---------------------------+
+```
+
+## Calls
+
+- **One STA thread** (`StaThread`) owns every COM object and has an `IOleMessageFilter` that retries calls the shell rejects while busy (`RPC_E_CALL_REJECTED`) until the timeout.
+- **`XaeGateway.CallAsync`** runs one tool at a time on that thread. While it waits it asks `DialogProbe` every few seconds whether the main window is disabled by a visible window of its own process (this covers `#32770` and WPF dialogs). Then the tool fails at once with the title, text and buttons of the dialog. The COM call itself stays pending; until it returns, other tools fail fast with "XAE is blocked by ...". `get_xae_status` keeps working.
+- **`ChangeRunner.RunAsync`** wraps every tool that changes a project: open project, `ChangeGuard` (git work tree unless `--allow-no-git`, not logged in to a PLC), facts for the model once per solution (a work tree with uncommitted changes, a project saved with another TwinCAT version). A change tool that ends early reports "outcome unknown".
+
+## Session
+
+- **Adopt first:** `RunningObjectTable` finds a shell (`!TcXaeShell.DTE.15.0:<pid>`) that has the solution open. Otherwise `DesktopLauncher` starts `TcXaeShell.exe <solution>` with Explorer as parent and the user's environment, so the window belongs to the user and survives the server.
+- **Ownership:** only an instance this server started may be closed (`shutdown_xae`: `Solution.Close`, `DTE.Quit`). An adopted one is left as it was.
+- **Version guard:** `SolutionFiles` reads `TcVersion` and `TcVersionFixed` from the `.tsproj` before opening, so XAE never silently moves a project to another TwinCAT version.
+
+## Code
+
+- **Paths** (`PlcPath`): `Plc1/POUs/FB_Motor/Reset` maps to the tree item `TIPC^Plc1^Plc1 Project^POUs^FB_Motor^Reset`. An ambiguous short path is an error with the candidates.
+- **Read** (`PlcReader`): declaration and implementation through the Automation Interface, line ends normalised to `\n`, a content hash per object for `expectedHash`.
+- **Write** (`PlcWriter`): checks the header and name (`Declarations`), writes, reads back, compares, and saves. A POU gets an unsaved document that is saved per object; GVL, DUT and interface text reaches the disk at once and is checked there. Creating, renaming and deleting change the `.plcproj` and need a save of everything: refused while other items are unsaved, created nodes are removed again on failure.
+- **Edits** (`TextEdits`): ordered exact-text replacements, all or nothing, with a diff in the reply.
+
+## Build
+
+`Builder` runs `SolutionBuild.Build` and reads the Build pane by its GUID, because the pane name is translated.
+
+- The pane is unreadable before the first build of a new XAE, and sometimes loses the compiler text after a build: the server builds again, up to three times, until a compiler summary is there.
+- `BuildOutputParser` reads messages (4024 form, 4026 codes, German levels), joins a message whose quoted code continues on the next line, and sums the summary lines per PLC project.
+- Success needs both a zero failed-project count and a compiler summary without errors; otherwise the outcome is `unknown` and the raw output is returned.
+- A message number counts the declaration lines, then the implementation lines. `BuildMessage.Locate` maps it to section and line only when the object is certain.
+- "The application is up to date" reports 0 warnings. The warnings of the last successful build are repeated if the code fingerprint is the same; otherwise the reply says that they are unknown.
+- The last result is kept with a fingerprint of all code, so `get_compile_messages` can say `stale`.
+
+## Safety
+
+- No tool can activate, restart, log in, download, write variables or change the target. Unit tests keep the tool list exact and the source free of such calls.
+- Command-line options (`--solution`, `--no-launch`, `--allow-no-git`) are the limits a model cannot change.
+- No telemetry, no network access.

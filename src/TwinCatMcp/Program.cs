@@ -51,7 +51,8 @@ builder.Services
         o.ServerInstructions = ServerInfo.Instructions;
     })
     .WithStdioServerTransport()
-    .WithToolsFromAssembly();
+    .WithToolsFromAssembly()
+    .WithResourcesFromAssembly();
 
 await builder.Build().RunAsync();
 return 0;

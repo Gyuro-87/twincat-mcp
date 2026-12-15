@@ -1,0 +1,54 @@
+# Live smoke test
+
+Scripted over real MCP stdio against TwinCAT XAE. Every script makes its own throwaway project in an empty folder; nothing is activated, downloaded or logged in.
+
+## Setup
+
+- Windows, TwinCAT 3.1.4024 XAE, git.
+- Python 3 with `mcp` and `pywin32` (`.venv` in the repo root).
+- A published exe: `dotnet publish src/TwinCatMcp -c Release --self-contained -p:PublishSingleFile=true -o <folder>`.
+
+## Run
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+.venv\Scripts\python.exe dev/smoke/smoke_all.py <twincat-mcp.exe> <empty folder>
+```
+
+**No XAE may run** for `smoke_all.py`, because the read test checks that the server starts XAE and that it ends. It runs, in this order:
+
+1. a fixture: a new project `read/Testbed` with `FB_Pump` (method `Reset`, property `Level`, Hungarian text) and `FB_Motor` (method `Reset`), built and committed;
+2. `smoke_read.py` on that fixture;
+3. `smoke_write.py` in `write/`;
+4. `smoke_build.py` in `build/`.
+
+Exit code 0 and `ALL PASSED` only if every check passes. The scripts can also be run alone; `smoke_write.py` and `smoke_build.py` tolerate another open XAE and leave it alone.
+
+Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**, each time in a new empty folder.
+
+## What is checked
+
+| Requirement (`SPEC_CORE.md` section 11) | Script |
+|---|---|
+| Tool list, guides as resources | read |
+| Start XAE from the desktop, adopt it from a second server, leave it running when the server ends, close only an own instance | read |
+| Version guard: older, pinned and newer project refused before XAE starts | read |
+| Read: browse, glob, members, line ranges, ambiguous and unknown paths, paging, search | read |
+| `// őrző űrlap árvíztűrő` and `// ŐRZŐ ŰRLAP ÁRVÍZTŰRŐ °µ€`: in the API and on disk, CRLF kept | read, write |
+| Dialogs (`#32770` and WPF) reported within 15 s, nothing clicked, works again after closing | read |
+| `--solution` and `--no-launch` | read |
+| Create project; struct, enum, GVL, FB with method and property, interface | write, build |
+| `expectedHash` refuses after an edit made like by the engineer | write |
+| Saving: one object only; structure changes refuse while others are unsaved; a build saves everything and says so | write |
+| Rename with references, delete, rollback of a failed change | write |
+| Solution outside git refused | write |
+| Build clean; one error per object kind at the right object, section and line | build |
+| Repeated builds never lose the messages; `get_compile_messages`, scope, `stale` | build |
+| Warnings with place, `hiddenWarnings`; "up to date" keeps warnings; an undone error after a failed build; a change elsewhere is compiled | build |
+
+## Results
+
+| Date | Exe | Result |
+|---|---|---|
+| 2026-12-15 | 0.1.0 (M4), TwinCAT 3.1.4024.78 | 204 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 204 checks, ALL PASSED |

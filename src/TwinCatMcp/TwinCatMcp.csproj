@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>TwinCatMcp</RootNamespace>
     <AssemblyName>twincat-mcp</AssemblyName>
-    <Version>0.1.0-dev</Version>
+    <Version>0.1.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -18,6 +18,10 @@
     <PackageReference Include="envdte80" Version="17.14.40260" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\*.md" LogicalName="TwinCatMcp.Resources.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -35,6 +35,10 @@ async def main():
     async with Server(SERVER) as a:
         tools = (await a.session.list_tools()).tools
         print(f"{len(tools)} tools")
+        resources = sorted(str(r.uri) for r in (await a.session.list_resources()).resources)
+        check("two guides", resources == ["twincat://guide/st-dialect", "twincat://guide/workflow"], resources)
+        guide = await a.session.read_resource("twincat://guide/st-dialect")
+        check("guide is readable", "DINT_TO_INT" in guide.contents[0].text)
         await a.ok("status without XAE", "get_xae_status", ['"connected": false'])
         await a.refused("read without XAE", "get_pou_code", ["open_project"], path="MAIN")
         with tempfile.TemporaryDirectory() as temp:

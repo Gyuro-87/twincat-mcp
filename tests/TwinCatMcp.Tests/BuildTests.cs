@@ -44,6 +44,18 @@ public sealed class BuildTests
             output.Messages);
     }
 
+    [Fact]
+    public void Quoted_code_with_a_line_end_continues_on_the_next_line()
+    {
+        var output = BuildOutputParser.Parse("""
+            C:\p\Plc1\POUs\MAIN.TcPOU(19) : error: '(nSmall = 1);
+            ' is no valid statement
+            Compile complete -- 1 errors, 0 warnings
+            """);
+        Assert.Equal("'(nSmall = 1);' is no valid statement", Assert.Single(output.Messages).Text);
+        Assert.Equal(1, output.Errors);
+    }
+
     [Theory]
     [InlineData(@"C:\a\FB_A.TcPOU(8) : error: C0007: Expression expected", "error", "C0007", 8)]
     [InlineData(@"C:\a\FB_A.TcPOU(3) : warning SA0033: Unused", "warning", "SA0033", 3)]

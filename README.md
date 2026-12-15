@@ -1,25 +1,154 @@
 # twincat-mcp
 
-MCP server that lets an AI model edit and build TwinCAT 3 PLC projects in the engineer's own XAE session. Counterpart of [codesys-mcp](https://github.com/Gyuro-87/codesys-mcp).
+MCP server that lets an AI model read, change and build TwinCAT 3 PLC projects in the engineer's own XAE window. Counterpart of [codesys-mcp](https://github.com/Gyuro-87/codesys-mcp). Parts of the code come from [janwillner/TwincatMCP](https://github.com/janwillner/TwincatMCP); see [dev/ORIGIN.md](dev/ORIGIN.md).
 
-> **Status: in development.** The server can open, read, change and build projects. Documentation and release 0.1.0 follow. Scope: [dev/SPEC_CORE.md](dev/SPEC_CORE.md).
+The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables.
 
 ## Requirements
 
-- Windows x64
-- TwinCAT 3.1.4024 XAE with TcXaeShell 15.0 (target: 4024.78). 4026 is planned, not verified.
-- .NET 10 SDK for building only
+- Windows x64.
+- TwinCAT 3.1.4024 XAE with TcXaeShell 15.0. Verified on 4024.78. 4026 (`TcXaeShell.DTE.17.0`) is planned, not verified.
+- git: changes are only made to projects in a git work tree.
+- .NET 10 SDK, for building only. The published exe is self-contained.
 
-## Build
+## Install
 
 ```powershell
-dotnet test
 dotnet publish src/TwinCatMcp -c Release --self-contained -p:PublishSingleFile=true -o publish
 .\publish\twincat-mcp.exe --detect
 ```
 
-`--detect` lists the installed shells and prints a ready-to-paste MCP configuration. `--help` lists the options.
+`--detect` lists the installed shells and TwinCAT versions and prints a ready-to-paste MCP configuration.
+
+## Configure
+
+Claude Code, `.mcp.json` of the project or `claude mcp add`:
+
+```json
+{
+  "mcpServers": {
+    "twincat": {
+      "command": "C:\\tools\\TwinCAT-MCP\\publish\\twincat-mcp.exe",
+      "args": ["--progid", "TcXaeShell.DTE.15.0"]
+    }
+  }
+}
+```
+
+## Command line
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--progid <id>` | DTE ProgID | `$TWINCAT_MCP_PROGID`, else the newest registered `TcXaeShell.DTE.*` |
+| `--solution <path>` | Bind the server to this `.sln` or `.tsproj`; every other solution is refused | none |
+| `--no-launch` | Only adopt a running XAE, never start one | off |
+| `--allow-no-git` | Allow changes to a solution outside a git work tree | off |
+| `--timeout <ms>` | COM call timeout | `60000` |
+| `--build-timeout <ms>` | Build timeout | `300000` |
+| `--detect` | Print installed shells, TwinCAT version and an MCP configuration, then exit | |
+| `--verbose`, `--debug` | More logging on stderr | off |
+| `--version`, `--help` | | |
+
+These options are the limits a model cannot change.
+
+## How it works with the engineer
+
+- The server **adopts** the XAE that has the solution open, or starts one from the desktop. That window belongs to the user: it stays open when the server ends, and the server closes only an XAE it started itself.
+- The engineer may keep working in the same window. A change tool takes `expectedHash` from `get_pou_code` and refuses when the object was changed in between.
+- **A modal dialog in XAE** (save prompt, reload prompt, error box) blocks every COM call. The server notices it within about 15 s and returns its title, text and buttons. It never clicks: answer the dialog in XAE.
+- Every change is **saved at once** and read back. There is no undo through the server; the git work tree is the safety net. Commit between larger changes; the server never commits.
+- Changes and builds are refused while XAE is **logged in** to a PLC.
+- `open_project` refuses a project saved with another TwinCAT version, so XAE cannot silently move it to the installed version (`acceptVersionChange` for an older, unpinned project).
+
+## Tools
+
+### Session
+
+| Tool | Description |
+|---|---|
+| `launch_xae` | Adopt the running XAE that has the solution open, or start one |
+| `shutdown_xae` | Close an XAE that this server started; refused for one started by the user |
+| `get_xae_status` | Connection, solution, login state, unsaved items, pending call, open dialog. Works while XAE is blocked |
+
+### Project
+
+| Tool | Description |
+|---|---|
+| `open_project` | Open a `.sln` or `.tsproj` after the version check |
+| `create_project` | New solution with one TwinCAT and one PLC project; the folder must be in a git work tree |
+| `save_project` | Save everything, including unsaved edits of the user |
+| `close_project` | Close the solution in an XAE that this server started |
+| `get_project_info` | TwinCAT version of project and XAE, pinned or not, target, PLC projects, libraries, git state |
+| `list_project_libraries` | Library references with placeholder, requested and resolved version |
+
+### Code
+
+| Tool | Description |
+|---|---|
+| `browse_project` | Object tree with kinds; `glob` for a flat list |
+| `get_pou_code` | Declaration and implementation with a content hash; line ranges, members |
+| `get_all_pou_code` | All code below a path, in pages |
+| `search_code` | Text or regex search; hits as object, section, line |
+| `replace_in_pou` | Exact-text edits, all or nothing, with a diff. Preferred for small changes |
+| `set_pou_code` | Replace a whole declaration and/or implementation |
+| `create_or_replace_pou` | One ST POU or interface with its methods, properties and actions in one call |
+| `create_pou`, `create_method`, `create_property`, `create_action` | One new object or member |
+| `create_dut`, `create_gvl`, `create_folder` | Data type, global variable list, folder |
+| `rename_object` | Rename; XAE rewrites the references, the reply lists the changed objects |
+| `delete_object` | Delete; the reply lists where the name is still used |
+
+### Build
+
+| Tool | Description |
+|---|---|
+| `compile_project` | Build; errors and warnings with object, section, line and source line. Saves everything, downloads nothing |
+| `get_compile_messages` | Messages of the last build, optionally for one object; `stale` after a change |
+
+Paths look like `Plc1/POUs/FB_Motor/Reset`; the PLC project name may be left out when there is only one. An omitted section stays unchanged, an empty string clears it.
+
+A build message:
+
+```json
+{
+  "severity": "error",
+  "message": "Cannot convert type 'DINT' to type 'INT'",
+  "object": "Plc1/POUs/FB_Valve/Open",
+  "section": "implementation",
+  "line": 2,
+  "sourceLine": "nSmall := nBig;",
+  "xaeLine": 4
+}
+```
+
+`line` counts within the section; `xaeLine` is the number in the XAE error list, which counts the declaration lines first.
+
+## Resources
+
+- `twincat://guide/workflow`: which tool for which change, the build loop, what to do when XAE blocks.
+- `twincat://guide/st-dialect`: TwinCAT ST facts that models often get wrong, frequent compiler messages.
+
+## Known limitations
+
+- **4024 only.** 4026 is not verified.
+- **Structured Text only.** Graphical bodies (FBD, LD, SFC, CFC) are reported, never written.
+- **A build saves everything** in XAE, also unsaved edits of the engineer, as a build in the IDE does. The reply lists them.
+- **"Up to date":** when the code is that of XAE's last successful compile, XAE does not compile and reports 0 warnings. The server repeats the warnings of its own last successful build of the same code, or says that they are unknown.
+- **The compiler stops after syntax errors.** Type errors elsewhere appear only in the next build.
+- **Interfaces that nothing implements are not checked** by the compiler.
+- **Rename** leaves `Plc1.tmcRefac`, which the next build consumes and which updates the `.tsproj`: build before committing a rename. Do not ignore or delete that file.
+- **The first build of a new project** changes `.plcproj` and `.tsproj`, and XAE renumbers `LineId` entries when code is written. A git diff may show these next to the intended change.
+- **Reserved words** (`Do`, `ST`, ...) cannot be object names; XAE answers "Name mismatch".
+- Not verified live: a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
+
+## Development
+
+```powershell
+dotnet test                      # unit tests, no TwinCAT needed (CI)
+python dev/smoke/smoke_all.py publish\twincat-mcp.exe <empty folder>   # live tests, see dev/SMOKE_TEST.md
+```
+
+`ARCHITECTURE.md` explains the design, `dev/SPEC_CORE.md` is the specification, `dev/PROBES.md` lists what was measured on XAE, `CHANGELOG.md` the history.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Parts of the code come from [janwillner/TwincatMCP](https://github.com/janwillner/TwincatMCP); see [dev/ORIGIN.md](dev/ORIGIN.md).
+MIT, see [LICENSE](LICENSE).

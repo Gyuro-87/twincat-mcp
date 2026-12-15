@@ -188,7 +188,7 @@ Phase 1 output on 4024.78:
   "section": "implementation",
   "line": 2,
   "sourceLine": "n := nincsIlyen;",
-  "rawLine": 4
+  "xaeLine": 4
 }
 ```
 
@@ -219,7 +219,7 @@ Phase 1 output on 4024.78:
 |---|---|---|
 | P1 | Can one changed object be saved without saving unrelated editor changes? | Save All, only if no other document is dirty; otherwise leave unsaved and say so |
 | P2 | Does a COM read return unsaved text of an open editor, and does a COM write reach that editor without a reload prompt? | Refuse to write objects with a dirty editor |
-| P3 | Line numbering for property accessors, actions, transitions, interfaces, GVLs, `VAR CONSTANT` blocks | Return `rawLine` only for the affected kinds |
+| P3 | Line numbering for property accessors, actions, transitions, interfaces, GVLs, `VAR CONSTANT` blocks | Return `xaeLine` only for the affected kinds |
 | P4 | Is "logged in" readable on 4024 without side effects? | Report unknown and warn |
 | P5 | Does rename through the tree item keep the file name, GUID and `.plcproj` entry consistent? | Leave `rename_object` out of 0.1.0 |
 | P6 | Real `RPC_E_CALL_REJECTED`: provoke it and confirm the retry. Phase 1 did not reproduce it | Keep the filter, list it as not live-verified |

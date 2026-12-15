@@ -33,15 +33,24 @@ public static partial class BuildOutputParser
     {
         var messages = new List<RawMessage>();
         var summaries = new List<(string What, int Errors, int Warnings)>();
+        var continued = 0;
         foreach (var line in Lines(text))
         {
             if (Summary().Match(line) is { Success: true } summary)
             {
                 summaries.Add((summary.Groups["what"].Value, Number(summary.Groups["errors"]), Number(summary.Groups["warnings"])));
+                continued = MaxContinued;
             }
             else if (Message().Match(line) is { Success: true } match)
             {
                 messages.Add(Message(match));
+                continued = 0;
+            }
+            else if (messages.Count > 0 && continued < MaxContinued && IsOpen(messages[^1].Text))
+            {
+                // A quoted piece of code may end with a line end: "'(n = 1);" + "' is no valid statement".
+                messages[^1] = messages[^1] with { Text = messages[^1].Text + line };
+                continued++;
             }
         }
 
@@ -58,6 +67,10 @@ public static partial class BuildOutputParser
             ? new BuildOutput(messages, null, null)
             : new BuildOutput(messages, totals.Max(t => t.Errors), totals.Max(t => t.Warnings));
     }
+
+    private const int MaxContinued = 5;
+
+    private static bool IsOpen(string text) => text.Count(c => c == '\'') % 2 == 1;
 
     private static bool IsGeneric(RawMessage message) => message.Text.StartsWith(BuildOutput.GenericError, StringComparison.OrdinalIgnoreCase);
 

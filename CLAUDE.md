@@ -1,70 +1,54 @@
-# CLAUDE.md - twincat-mcp (kickoff brief)
+# CLAUDE.md - twincat-mcp
 
-Orientation for a Claude Code session running on the maintainer's Windows engineering PC. Read first.
+Orientation for a Claude Code session working on this repo on the maintainer's Windows engineering PC. Read first.
 
-## Goal
+## What this is
 
-Build a standalone MCP server that speeds up TwinCAT 3 PLC project development on the engineering PC, modelled on the maintainer's CODESYS MCP: [Gyuro-87/codesys-mcp](https://github.com/Gyuro-87/codesys-mcp) (read its `CLAUDE.md`, `README.md` "Known limitations" and `CHANGELOG.md` 0.7.0-0.9.0 for the lessons learned).
+`twincat-mcp` is a stdio MCP server, C# on .NET 10, that lets a model read, change and build TwinCAT 3 PLC projects in the engineer's own XAE (TcXaeShell) over out-of-process COM. It is the TwinCAT counterpart of [Gyuro-87/codesys-mcp](https://github.com/Gyuro-87/codesys-mcp): same working method, same tool names where the meaning is the same. Repo: [Gyuro-87/twincat-mcp](https://github.com/Gyuro-87/twincat-mcp), remote `origin`, branch `main`.
 
-Primary use: edit existing and new TwinCAT projects faster (read / create / modify POUs, GVLs, DUTs, methods, properties; build; read the error list with object + line). Runtime features (ADS, activation, download) come later.
+- **Target:** TwinCAT 3.1.4024.78, `TcXaeShell.DTE.15.0` (VS 2017 based, 32-bit shell). 4026 (`DTE.17.0`) is planned, not verified; the ProgID is never hard-coded.
+- **Scope of 0.1.x:** `dev/SPEC_CORE.md` (approved). A rule that a live probe contradicts is changed there first, then in code. Probe results: `dev/PROBES.md`.
+- **Origin:** parts come from MIT-licensed janwillner/TwincatMCP; `dev/ORIGIN.md` lists them and the notice in `LICENSE` must stay.
+- **Docs:** `README.md` (users), `ARCHITECTURE.md` (how it works), `CHANGELOG.md`, `dev/SMOKE_TEST.md` (live tests).
 
-## Target environment (first round)
+## Build and test
 
-- **TwinCAT 3.1.4024.78** (XAE). Existing 4024 projects are expected to be the first real work, so 4024 is the first target.
-- **TcXaeShell 15.0** (Visual Studio 2017 based, 32-bit shell). COM ProgID expected: `TcXaeShell.DTE.15.0`. Out-of-process COM, so a 64-bit client can drive it.
-- Later: 4026 (`TcXaeShell.DTE.17.0`, 64-bit shell, User Mode Runtime). Keep the ProgID and version handling configurable from day one; do not hard-code 15.0.
-- No spare Beckhoff hardware. Hyper-V / Docker believed to be off - verify, don't assume.
+```bash
+export DOTNET_ROOT=C:/tools/TwinCAT-MCP/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+.dotnet/dotnet.exe test -c Release
+.dotnet/dotnet.exe publish src/TwinCatMcp -c Release --self-contained -p:PublishSingleFile=true -o <folder>
+```
 
-## Phase 0 - environment check (report only, change nothing)
+- `.dotnet/` is a portable SDK, `.venv/` the Python for the smoke tests (`mcp`, `pywin32`). Both are ignored by git.
+- Unit tests need no TwinCAT and run in CI. Live tests: `dev/SMOKE_TEST.md`. They make their own throwaway projects in an empty folder.
+- `publish/` holds the exe the maintainer's MCP client runs. A running exe is locked: rename it, copy the new one in, and ask the maintainer to reconnect (`/mcp`).
+- `testbed/` is the maintainer's throwaway solution with its own git repo. Do not change it unless asked.
+- Warnings are errors (`Directory.Build.props`).
 
-Collect and report:
+## Hard architectural facts (don't fight these)
 
-1. Windows version, CPU cores.
-2. Virtualization state: `Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard` (VBS / HVCI), `bcdedit /enum | findstr /i hypervisorlaunchtype`, `Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All`, WSL2 presence. (The 4024 real-time runtime does not coexist with Hyper-V / VBS / memory integrity.)
-3. TwinCAT: install path, version, registered ProgIDs (`reg query HKCR\TcXaeShell.DTE.15.0`, also check `.DTE.17.0` and `VisualStudio.DTE.*`), whether `TCatSysManagerLib` type library is registered, TwinCAT system service state (Config / Run / Stop).
-4. Toolchain: git, Node (version), Python (version, 32/64-bit), .NET Framework 4.8 dev pack, MSBuild / VS Build Tools, PowerShell `TcXaeMgmt` module.
-
-Do NOT enable/disable Hyper-V, VBS, BIOS settings or install the TwinCAT runtime. Report what is missing and ask before installing anything.
-
-## Phase 1 - evaluate existing servers on 4024.78
-
-Candidates that claim 4024 support:
-
-- [Disectron/twincat-mcp-server](https://github.com/Disectron/twincat-mcp-server) - Python + pywin32 + pyads, tries `TcXaeShell.DTE.15.0`; author states XAE paths were mostly tested against fake COM objects.
-- [idomp/twincat-mcp-public](https://github.com/idomp/twincat-mcp-public) - fork of [eponce00/twincat-mcp](https://github.com/eponce00/twincat-mcp) (Python + C# worker), states 4024+.
-
-Reference only (4026, `DTE.17.0`): Edge-JB/TwinCAT-XAE-MCP, Pneutronic/ptc-xae-mcp, janwillner/TwincatMCP, georgeturneruk/tckit.
-
-Test each on a **throwaway test solution** (new, or a copy under git - never an original project). Checklist:
-
-1. Attach to an already running TcXaeShell / open the solution.
-2. Read a POU (declaration + implementation); create FB, GVL, DUT; write code back.
-3. Non-ASCII round trip: a comment `// őrző űrlap árvíztűrő` comes back unchanged.
-4. Build: errors come back with object name + line number.
-5. Behaviour when a modal dialog appears (hang vs. clear error).
-6. Activate / restart / download are blocked without explicit confirmation.
-7. COM robustness: busy XAE (`RPC_E_CALL_REJECTED`) handled (IOleMessageFilter)?
-
-Report a pass/fail table per candidate with evidence (actual output). Result: a standalone server of our own.
-
-## Phase 2 - own server (current)
-
-Standalone project in [Gyuro-87/twincat-mcp](https://github.com/Gyuro-87/twincat-mcp), C# on .NET 10. `dev/SPEC_CORE.md` is the approved specification: follow its milestones, each ends with a live test by the maintainer. `dev/ORIGIN.md` lists code adopted from an MIT project; its copyright notice in `LICENSE` must stay. Progress is in `CHANGELOG.md`.
-
-Build and test: `dotnet test` (portable SDK: `.dotnet/dotnet.exe`). Live tests only on the throwaway solution in `testbed/`.
+1. **One STA thread** owns every COM object (`Com/StaThread`, `IOleMessageFilter`). Tools go through `XaeGateway.CallAsync`; change tools through `ChangeRunner.RunAsync` (git guard, login guard, "outcome unknown" on early end).
+2. **A modal XAE dialog blocks the shell.** The gateway detects it by Win32 (`DialogProbe`) and fails fast. The server never clicks a dialog.
+3. **XAE is started from the desktop** (Explorer as parent, `DesktopLauncher`), never as a child of the server: as a child it dies with the client and loses its environment.
+4. **Never send `WM_CLOSE` to the hidden "TwinCAT XAE" window**: it deletes `PlcTask.TcTTO`. Close with `Solution.Close` and `DTE.Quit`.
+5. **Saving:** POU text writes give an unsaved document that is saved per object; GVL, DUT and interface text reaches the disk at once. Structure changes need a save of everything and refuse when other items are unsaved. A build saves everything.
+6. **Build pane quirks:** unreadable before the first build of a new XAE; sometimes loses the compiler text (retry); "up to date" reports 0 warnings (repeat those of the last successful build). Message numbers count declaration lines, then implementation lines (`dev/PROBES.md` P3).
+7. **Rename** writes `Plc1.tmcRefac`, which the next build consumes: build before committing a rename.
 
 ## Hard rules
 
 - Never modify an original customer / production project. Work on copies under git; commit before every MCP write.
 - Never upgrade project TwinCAT version, library versions or pinned versions unless explicitly asked. Report the project's TwinCAT version and pinned libraries first.
-- No activate configuration, TwinCAT restart, PLC download / login or variable writes without explicit confirmation from the maintainer.
-- Don't change system settings (Hyper-V, VBS, BIOS, services) - report and ask.
-- Ask before installing software.
+- No activate configuration, TwinCAT restart, PLC download / login or variable writes without explicit confirmation from the maintainer. The server has no tool for them; a unit test keeps the tool list exact and the source free of such calls.
+- Don't change system settings (Hyper-V, VBS, BIOS, services) - report and ask. Ask before installing software.
+- Live tests only on throwaway projects. Close or stop only XAE instances you started, by process id.
+- Never put names or data of a real PLC project into code, tests or docs.
 
-## Working preferences
+## Working method
 
+- Each change of scope: short spec, maintainer approval, implement, unit tests, live smoke test, maintainer's live test, then commit and push only when the maintainer says so.
 - Converse in Hungarian; code, comments, commits and docs in English.
-- Honest engineering review over papering over rough edges.
-- Audit-then-implement; live tests catch what static analysis can't.
-- Tool descriptions are model-facing: keep them ~150 chars.
+- Honest engineering review over papering over rough edges. Report what is not verified.
+- Audit-then-implement; live tests catch what static analysis can't. Put each new XAE fact into `dev/PROBES.md`.
+- Tool descriptions are model-facing: keep them ~150 chars (a unit test allows 30-160).
 - Ready-to-use outputs (complete files, scripts) over abstract guidance.

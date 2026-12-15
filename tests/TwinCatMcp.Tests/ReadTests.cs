@@ -205,6 +205,16 @@ public sealed class ToolSurfaceTests
         Assert.All(Tools, m => Assert.InRange(m.GetCustomAttribute<DescriptionAttribute>()!.Description.Length, 30, 160));
 
     [Fact]
+    public void Guides_are_compiled_in()
+    {
+        var uris = typeof(Cli).Assembly.GetTypes().SelectMany(t => t.GetMethods())
+            .Select(m => m.GetCustomAttribute<McpServerResourceAttribute>()?.UriTemplate).OfType<string>().Order(StringComparer.Ordinal);
+        Assert.Equal(["twincat://guide/st-dialect", "twincat://guide/workflow"], uris);
+        Assert.Contains("DINT_TO_INT", TwinCatMcp.Tools.GuideResources.StDialect());
+        Assert.Contains("expectedHash", TwinCatMcp.Tools.GuideResources.Workflow());
+    }
+
+    [Fact]
     public void Source_contains_no_runtime_call()
     {
         var root = AppContext.BaseDirectory;
