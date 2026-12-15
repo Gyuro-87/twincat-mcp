@@ -19,6 +19,9 @@ public sealed class PlcOpenXml
     /// <summary>Names of the POUs, data types, variable lists and interfaces. They are unique in a PLC project.</summary>
     public IReadOnlyList<string> Objects { get; }
 
+    /// <summary>Programs, function blocks and functions.</summary>
+    public int PouCount => _document.Descendants().Count(e => e.Name.LocalName == "pou");
+
     /// <summary>
     /// Variable lists whose attributes XAE drops without a message, as "GVL_A (qualified_only)": lists with different kinds of
     /// VAR_GLOBAL blocks, exported without the declaration as plain text (PROBES, PLCopen from CODESYS).

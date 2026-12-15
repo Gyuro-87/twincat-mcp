@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using EnvDTE;
@@ -76,6 +77,41 @@ public static class IoPath
     /// <summary>Same variable, or one is a part (array element, structure member, bit) of the other.</summary>
     public static bool Overlaps(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase) || IsPart(a, b) || IsPart(b, a);
 
+    /// <summary>The wholes a path is a part of: "a^b.c[1]" gives "a", "a^b" and "a^b.c".</summary>
+    public static IEnumerable<string> Wholes(string path)
+    {
+        for (var i = 1; i < path.Length; i++)
+        {
+            if (path[i] is '^' or '.' or '[')
+            {
+                yield return path[..i];
+            }
+        }
+    }
+
+    /// <summary>
+    /// The text names this device or terminal, or something below it: "Term 2 (EL1008)" and "Term 2 (EL1008)^Channel 1^Input"
+    /// both name "TIID^Device 1 (EtherCAT)^Term 2 (EL1008)".
+    /// </summary>
+    public static bool NamesItem(string itemPath, string text)
+    {
+        text = text.Trim().Trim('^');
+        if (text.Length == 0 || itemPath.Contains(text, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        for (var i = text.IndexOf('^'); i > 0; i = text.IndexOf('^', i + 1))
+        {
+            if (itemPath.EndsWith(text[..i], StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsPart(string whole, string part) =>
         part.Length > whole.Length && part[whole.Length] is '^' or '.' or '[' && part.StartsWith(whole, StringComparison.OrdinalIgnoreCase);
 
@@ -86,6 +122,24 @@ public static class IoPath
         var segments = path.Split('^');
         return segments.Any(s => s is "WcState" or "InfoData" or "SyncUnits") || (segments.Length == 4 && segments[2] is "Inputs" or "Outputs");
     }
+}
+
+/// <summary>Answers <see cref="IoLink.Touches"/> for all links at once. A large project has thousands of variables and links.</summary>
+public sealed class LinkIndex
+{
+    private readonly HashSet<string> _ends = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _wholes = new(StringComparer.OrdinalIgnoreCase);
+
+    public LinkIndex(IEnumerable<IoLink> links)
+    {
+        foreach (var end in links.SelectMany(l => new[] { l.A, l.B }).Where(_ends.Add))
+        {
+            _wholes.UnionWith(IoPath.Wholes(end));
+        }
+    }
+
+    /// <summary>The variable, a part of it or the whole it belongs to is linked.</summary>
+    public bool Touches(string path) => _ends.Contains(path) || _wholes.Contains(path) || IoPath.Wholes(path).Any(_ends.Contains);
 }
 
 /// <summary>Type data of a process variable, from its ProduceXml.</summary>
@@ -166,9 +220,22 @@ public sealed record MissingVariable(string Name, string Object, bool InProgram)
         + (InProgram ? " The program must also be called by a task or by other code." : "");
 }
 
-/// <summary>A process variable. Path is the XAE path, the same as in the mapping.</summary>
-public sealed record IoVariable(ITcSmTreeItem Item, string Path)
+/// <summary>A process variable. Path is the XAE path, the same as in the mapping. The tree item is only looked up when it is needed.</summary>
+public sealed class IoVariable(string path, Func<ITcSmTreeItem> find)
 {
+    private ITcSmTreeItem? _item;
+
+    public string Path => path;
+
+    public ITcSmTreeItem Item => _item ??= find();
+
+    /// <summary>Paths of the input and output variables in the ProduceXml of a PLC instance. Other areas are not process data.</summary>
+    internal static List<string> PathsOf(string instancePath, string xml) => XElement.Parse(xml).Descendants("DataArea")
+        .Where(a => (string?)a.Element("AreaNo")?.Attribute("AreaType") is { } type
+            && (type.StartsWith("Input", StringComparison.Ordinal) || type.StartsWith("Output", StringComparison.Ordinal)))
+        .SelectMany(a => a.Elements("Symbol").Select(s => $"{instancePath}^{(string?)a.Element("Name")}^{(string?)s.Element("Name")}"))
+        .ToList();
+
     public IoType ReadType() => IoType.Parse(Item.ProduceXml(false));
 }
 
@@ -190,32 +257,63 @@ public sealed class IoLinks(XaeSession session, Project project)
         XaeSession.Children(_system.LookupTreeItem("TIPC"))
             .SelectMany(XaeSession.Children)
             .Where(i => i.ItemType == InstanceKind)
-            .SelectMany(VariablesOf);
+            .SelectMany(OfInstance);
 
-    /// <summary>Process variables of all I/O devices and terminals.</summary>
-    public IEnumerable<IoVariable> Channels()
+    /// <summary>One XML instead of two calls per variable: 50 ms instead of 2 s for 2,400 variables (SPEC_0_4 M13).</summary>
+    private IEnumerable<IoVariable> OfInstance(ITcSmTreeItem instance)
     {
+        var paths = IoVariable.PathsOf(instance.PathName, instance.ProduceXml(false));
+        return paths.Count == instance.VarCount[0] + instance.VarCount[1]
+            ? paths.Select(p => new IoVariable(p, () => _system.LookupTreeItem(p)))
+            : VariablesOf(instance);
+    }
+
+    /// <summary>
+    /// Process variables of the I/O devices and terminals. Every variable costs two calls, so a text that names devices or
+    /// terminals gives only theirs.
+    /// </summary>
+    public IEnumerable<IoVariable> Channels(string? text = null)
+    {
+        var items = Items();
+        var named = string.IsNullOrWhiteSpace(text) ? [] : items.Where(i => IoPath.NamesItem(i.Path, text)).ToList();
+        return VariablesOf(named.Count > 0 ? named : items, items);
+    }
+
+    /// <summary>
+    /// Variables of these items, each once. A device also lists the variables of everything below it, some boxes do too, so
+    /// what lies below a device is skipped if the device has at least as many variables.
+    /// </summary>
+    private IEnumerable<IoVariable> VariablesOf(List<(ITcSmTreeItem Item, string Path)> items, List<(ITcSmTreeItem Item, string Path)> all)
+    {
+        var devices = items.Where(i => IoPath.DeviceOf(i.Path) == i.Path).Where(d =>
+            Count(d.Item) >= all.Where(i => i.Item.ChildCount == 0 && i.Path.StartsWith(d.Path + "^", StringComparison.OrdinalIgnoreCase)).Sum(i => Count(i.Item))).ToList();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return items.Where(i => !devices.Any(d => i.Path.StartsWith(d.Path + "^", StringComparison.OrdinalIgnoreCase)))
+            .SelectMany(i => VariablesOf(i.Item))
+            .Where(v => seen.Add(v.Path));
+
+        static int Count(ITcSmTreeItem item) => item.VarCount[0] + item.VarCount[1];
+    }
+
+    /// <summary>Devices, boxes and terminals.</summary>
+    private List<(ITcSmTreeItem Item, string Path)> Items()
+    {
+        var items = new List<(ITcSmTreeItem, string)>();
+
         // XAE lists a terminal below its coupler and again below the device.
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        return Walk(_system.LookupTreeItem("TIID"));
+        Walk(_system.LookupTreeItem("TIID"));
+        return items;
 
-        IEnumerable<IoVariable> Walk(ITcSmTreeItem parent)
+        void Walk(ITcSmTreeItem parent)
         {
             foreach (var item in XaeSession.Children(parent))
             {
-                if (item.ItemType == VariableKind || !seen.Add(item.PathName))
+                session.Abandoned.ThrowIfCancellationRequested();
+                if (item.ItemType != VariableKind && item.PathName is var path && seen.Add(path))
                 {
-                    continue;
-                }
-
-                foreach (var variable in VariablesOf(item).Where(v => seen.Add(v.Path)))
-                {
-                    yield return variable;
-                }
-
-                foreach (var variable in Walk(item))
-                {
-                    yield return variable;
+                    items.Add((item, path));
+                    Walk(item);
                 }
             }
         }
@@ -248,7 +346,7 @@ public sealed class IoLinks(XaeSession session, Project project)
         var known = PlcVariables().Select(v => IoPath.VariableOf(v.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var reader = new PlcReader(session);
         return XaeSession.PlcProjectsOf(project)
-            .SelectMany(p => reader.Walk(PlcReader.Root(p)))
+            .SelectMany(p => reader.Walk(PlcReader.Root(p), foldersOnly: true))
             .Where(n => n.Kind == PlcKinds.Gvl || (programs && n.Kind == PlcKinds.Program))
             .SelectMany(n => AtVariables.Parse(((ITcPlcDeclaration)n.Item).DeclarationText ?? "")
                 .Select(v => new MissingVariable($"{n.Name}.{v}", n.Path, n.Kind == PlcKinds.Program)))
@@ -256,11 +354,50 @@ public sealed class IoLinks(XaeSession session, Project project)
             .ToList();
     }
 
-    public IoVariable Channel(string path) => One(
-        Find(Channels(), path, v => path.Contains(v.Path[(v.Path.LastIndexOf('^') + 1)..], StringComparison.OrdinalIgnoreCase)),
-        path,
-        "I/O channel",
-        "Give the path down to the channel value, e.g. ...^Channel 1^Input.");
+    public IoVariable Channel(string path)
+    {
+        path = path.Trim().Trim('^');
+
+        // The full path, with or without TIID as list_io_links shows it.
+        if (Lookup(IoPath.IsIo(path) ? path : $"TIID^{path}") is { } exact && exact.ItemType == VariableKind)
+        {
+            return new IoVariable(exact.PathName, () => exact);
+        }
+
+        var items = Items();
+        var named = items.Where(i => IoPath.NamesItem(i.Path, path)).ToList();
+        var found = In(named);
+        if (found.Count == 1)
+        {
+            // The name of a terminal may also be that of a group of channels in another one.
+            found.AddRange(items.Except(named).Select(i => Lookup($"{i.Path}^{path}")).OfType<ITcSmTreeItem>()
+                .Where(i => i.ItemType == VariableKind).Select(i => new IoVariable(i.PathName, () => i))
+                .Where(v => !v.Path.Equals(found[0].Path, StringComparison.OrdinalIgnoreCase)).ToList());
+        }
+
+        return One(
+            found.Count > 0 || named.Count == items.Count ? found : In(items),
+            path,
+            "I/O channel",
+            "Give the path down to the channel value, e.g. ...^Channel 1^Input.");
+
+        List<IoVariable> In(List<(ITcSmTreeItem Item, string Path)> where) => Find(
+            VariablesOf(where, items),
+            path,
+            v => path.Contains(v.Path[(v.Path.LastIndexOf('^') + 1)..], StringComparison.OrdinalIgnoreCase));
+    }
+
+    private ITcSmTreeItem? Lookup(string path)
+    {
+        try
+        {
+            return _system.LookupTreeItem(path);
+        }
+        catch (Exception e) when (e is (COMException or ArgumentException) && !XaeGateway.IsGone(e))
+        {
+            return null;
+        }
+    }
 
     /// <summary>Links and checks with the mapping of XAE that exactly this link was added.</summary>
     public IoLink Link(IoVariable plc, IoVariable io)
@@ -303,7 +440,7 @@ public sealed class IoLinks(XaeSession session, Project project)
         foreach (var child in XaeSession.Children(variable.Item))
         {
             session.Abandoned.ThrowIfCancellationRequested();
-            var part = new IoVariable(child, child.PathName);
+            var part = new IoVariable(child.PathName, () => child);
             yield return part;
             foreach (var below in Parts(part))
             {
@@ -321,7 +458,7 @@ public sealed class IoLinks(XaeSession session, Project project)
             {
                 session.Abandoned.ThrowIfCancellationRequested();
                 var variable = item.Var[direction, i];
-                yield return new IoVariable(variable, variable.PathName);
+                yield return new IoVariable(variable.PathName, () => variable);
             }
         }
     }

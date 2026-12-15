@@ -22,7 +22,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | Where is X used | `find_references` (textual: also finds other symbols with the same name) |
 | Libraries | `search_libraries`, `get_library_info` (inputs and outputs of an FB), `add_library`, `remove_library` |
 | Tasks | `list_tasks`, `configure_task` (cycle time, priority, program calls) |
-| I/O links | `list_io_links` (`unlinked` shows what is free), `link_io`, `unlink_io` |
+| I/O links | `list_io_links` (`unlinked` shows what is free; in a large project with `side` or a terminal name as `filter`), `link_io`, `unlink_io` |
 | Move objects between projects | `export_plcopen`, then `import_plcopen` in the other project |
 | Delete | `delete_object`: read the uses it lists first |
 

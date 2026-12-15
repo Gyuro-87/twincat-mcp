@@ -12,6 +12,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 import uuid
 
 import pythoncom
@@ -22,6 +23,7 @@ from smoke_common import Server, check, finish, git, shells
 SERVER, FOLDER = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 LOWER, UPPER = "// őrző űrlap árvíztűrő", "// ŐRZŐ ŰRLAP ÁRVÍZTŰRŐ °µ€"
 PLC = FOLDER / "Smoke" / "Smoke" / "Plc1"
+RPC_E_CALL_REJECTED = -2147418111
 
 
 def dte():
@@ -35,6 +37,18 @@ def dte():
 
 
 def engineer_edits(path, text):
+    """A busy XAE rejects calls from outside; the change can simply be repeated."""
+    for attempt in range(60):
+        try:
+            return write_unsaved(path, text)
+        except (pythoncom.com_error, OSError) as e:
+            code = e.hresult if isinstance(e, pythoncom.com_error) else e.winerror
+            if code != RPC_E_CALL_REJECTED or attempt == 59:
+                raise
+            time.sleep(0.5)
+
+
+def write_unsaved(path, text):
     """An unsaved change made outside the server, like by the engineer. The interface has no IDispatch, hence ctypes."""
     item = dte().Solution.Projects.Item(1).Object.LookupTreeItem("TIPC^Plc1^Plc1 Project^" + path.replace("/", "^"))
     unknown = item._oleobj_.QueryInterface(pythoncom.IID_IUnknown)

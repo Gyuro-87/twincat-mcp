@@ -87,7 +87,7 @@ public sealed class ExchangeTools(XaeGateway gateway, ChangeRunner runner)
             var warning = Warning(content.LostAttributes);
             if (dryRun)
             {
-                return $"Dry run, nothing was changed. Would import into {target.Path}: {string.Join(", ", content.Objects)}{warning}";
+                return $"Dry run, nothing was changed. Would import into {target.Path}: {string.Join(", ", content.Objects)}{warning}{Duration(content.PouCount)}";
             }
 
             var known = before.Select(n => n.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -132,6 +132,24 @@ public sealed class ExchangeTools(XaeGateway gateway, ChangeRunner runner)
         ? ""
         : $"\nWarning: XAE drops the attributes of these variable lists: {string.Join(", ", lostAttributes)}. "
             + "Export them again with declarations as plain text, or add the attributes with set_pou_code after the import.";
+
+    /// <summary>
+    /// XAE needs time with the square of the number of POUs in one file: 5 s for 50, 50 s for 200, 190 s for 400, but 24 s for
+    /// 200 in five files (SPEC_0_4 M14).
+    /// </summary>
+    internal static string Duration(int pous)
+    {
+        const int Many = 100;
+        if (pous <= Many)
+        {
+            return "";
+        }
+
+        var seconds = pous * pous / 800;
+        return $"\nWarning: {pous} POUs in one file. XAE needs roughly {(seconds < 120 ? $"{seconds} s" : $"{seconds / 60} min")} and is blocked meanwhile"
+            + (seconds > ProjectTools.ConnectTimeout.TotalSeconds * 0.8 ? $"; this server gives up after {ProjectTools.ConnectTimeout.TotalMinutes} min" : "")
+            + $". The time grows with the square: files with at most {Many / 2} POUs, for example one per folder, are much faster.";
+    }
 
     /// <summary>The nodes to export; for a whole PLC project its folders and objects. What lies in a selected folder is not named again.</summary>
     private static List<PlcNode> Selected(PlcReader reader, string[] paths)

@@ -141,6 +141,9 @@ async def measure(plan):
         await m("list_io_links filter", "list_io_links", filter="Term 7 (")
         await m("list_io_links unlinked, default", "list_io_links", unlinked=True)
         await m("list_io_links unlinked filter", "list_io_links", unlinked=True, filter="GVL_IO_000")
+        side = await m("list_io_links unlinked, plc", "list_io_links", unlinked=True, side="plc", maxResults=ALL)
+        check("only the PLC side", "I/O channels" not in side and "PLC variables without a link" in side, side[:300])
+        await m("list_io_links unlinked, one terminal", "list_io_links", unlinked=True, filter=plan.terminal_name(plan.terminals - 1))
         outcome(await m("compile_project, unchanged", "compile_project"), "unchanged build")
         await m("get_compile_messages", "get_compile_messages")
 
@@ -164,6 +167,9 @@ async def measure(plan):
         free_channel = next((k, c) for k in range(plan.terminals) for c in range(8) if plan.kind(k) == "EL1008" and (k + c) % 9 >= 5)
         channel = f"{plan.terminal_name(free_channel[0])}^Channel {free_channel[1] + 1}^Input"
         await m("link_io dry run", "link_io", variable="PRG_Axis.fbAxis_000.bSensor", channel=channel, dryRun=True)
+        full = f"{ecat[plan.terminal_name(free_channel[0])].removeprefix('TIID^')}^Channel {free_channel[1] + 1}^Input"
+        await m("link_io dry run, full path", "link_io", variable="PRG_Axis.fbAxis_000.bSensor", channel=full, dryRun=True)
+        await m("link_io, ambiguous channel", "link_io", expect_error=True, variable="PRG_Axis.fbAxis_000.bSensor", channel="Channel 1^Input")
         await step("link_io", ["Load.tsproj"], "link_io", variable="PRG_Axis.fbAxis_000.bSensor", channel=channel)
         await step("unlink_io", ["Load.tsproj"], "unlink_io", variable="PRG_Axis.fbAxis_000.bSensor")
         await m("link_io, unknown variable", "link_io", expect_error=True, variable="GVL_IO_000.nope", channel=channel)

@@ -132,7 +132,7 @@ These options are the limits a model cannot change.
 
 | Tool | Description |
 |---|---|
-| `list_io_links` | Links between PLC variables and I/O channels, or with `unlinked` what has no link, with type and size |
+| `list_io_links` | Links between PLC variables and I/O channels, or with `unlinked` what has no link, with type and size. In a large project give `side` (`plc`, `io`) or the name of a terminal as `filter` |
 | `link_io` | Link one PLC variable to one channel. Refused when direction or size differ or a side is already linked; `dryRun` |
 | `unlink_io` | Remove one link; `dryRun` |
 

@@ -109,3 +109,10 @@ Throwaway CODESYS project, exported by script (`export_xml`) with and without `d
 - `ConsumeXml` with a new `CycleTime` changes the system task, not the `.TcTTO` file. A changed `Priority` writes both values to the file, as they are at that moment; the same priority again does nothing, and neither does the same `LinkedTask`. Another `LinkedTask` writes the values of that task.
 - On opening a solution XAE finds the system task by priority and cycle time of the `.TcTTO` file. If none fits, `LinkedTask` is empty and the build fails with "No Task below System->Tasks exists with Priority 20 and CycleTime 10ms". Giving the system task these values and reopening restores the link.
 - Build pane: the summary line of each PLC project has the running total of the build, also when the project is up to date. A `{warning}` pragma alone may not count as a change (seen when the body was otherwise empty).
+
+## 0.4 probes: cost of I/O access (2026-12-15, 400 terminals, 2,356 PLC variables)
+
+- `Var[direction, i]` costs 0.5 ms and `PathName` 0.2 ms. A device lists the variables of everything below it, a K-bus coupler too, an EtherCAT coupler only its own.
+- `ProduceXml` of the PLC instance has all process variables in `DataAreas` (2 MB in 50 ms). The names of the `Input...` and `Output...` areas with their symbols are exactly the paths of the tree.
+- `LookupTreeItem` of a full path takes 1 ms, also for an array element or a structure member. Below a terminal it is case-sensitive, in the process image it is not.
+- `ProduceXml` of `TIID` itself takes 14 s and gives nothing of use.

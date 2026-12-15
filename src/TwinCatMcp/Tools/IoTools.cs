@@ -17,15 +17,17 @@ public sealed class IoTools(XaeGateway gateway, ChangeRunner runner)
     [McpServerTool(Name = "list_io_links", ReadOnly = true, OpenWorld = false)]
     [Description("Links between PLC variables and I/O channels. With unlinked: the variables and channels without a link, with type and size.")]
     public Task<string> ListIoLinks(
-        [Description("Text in either side, case ignored.")] string? filter = null,
+        [Description("Text in either side, case ignored. With unlinked, the name of a device or terminal lists only its channels, which is much faster.")] string? filter = null,
         [Description("List what has no link, also not in part. Diagnostic values such as WcState only with a filter.")] bool unlinked = false,
         [Description("Most lines per list.")] int maxResults = 200,
+        [Description("With unlinked: plc or io lists only that side. plc is fast, all io takes seconds in a large project.")] string? side = null,
         CancellationToken cancellationToken = default)
         => gateway.CallAsync("list_io_links", s =>
         {
             s.EnsureProject();
+            var (plc, channels) = Sides(side, unlinked);
             return string.Concat(s.TwinCatProjects().ToList().Select(p => new IoLinks(s, p))
-                .Select(io => unlinked ? Unlinked(io, filter, maxResults) : Links(io, filter, maxResults)));
+                .Select(io => unlinked ? Unlinked(io, filter, maxResults, plc, channels) : Links(io, filter, maxResults)));
         }, cancellationToken, ProjectTools.ConnectTimeout);
 
     [McpServerTool(Name = "link_io", Destructive = false, OpenWorld = false)]
@@ -119,6 +121,15 @@ public sealed class IoTools(XaeGateway gateway, ChangeRunner runner)
             : throw new ToolException($"{(found.Count == 0 ? $"TwinCAT project '{name}' not found" : "Give project")}: {string.Join(", ", projects.Select(p => p.Name))}.");
     }
 
+    internal static (bool Plc, bool Io) Sides(string? side, bool unlinked) => side?.Trim().ToLowerInvariant() switch
+    {
+        null or "" => (true, true),
+        _ when !unlinked => throw new ToolException("side works only with unlinked; a link has both sides."),
+        "plc" => (true, false),
+        "io" => (false, true),
+        _ => throw new ToolException($"side must be plc or io, got '{side}'."),
+    };
+
     private static bool Contains(string path, string? filter) => string.IsNullOrWhiteSpace(filter)
         || path.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
         || IoPath.Show(path).Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -131,20 +142,20 @@ public sealed class IoTools(XaeGateway gateway, ChangeRunner runner)
             + (other.Count > 0 ? Section($"{io.ProjectName}: other links", other, maxResults, l => l.ToString()) : "");
     }
 
-    private static string Unlinked(IoLinks io, string? filter, int maxResults)
+    private static string Unlinked(IoLinks io, string? filter, int maxResults, bool plc, bool channels)
     {
-        var links = io.Read();
+        var links = new LinkIndex(io.Read());
         var diagnostics = !string.IsNullOrWhiteSpace(filter);
-        var missing = io.Missing(programs: false).Where(m => Contains(m.Name, filter)).ToList();
-        return Free("PLC variables", io.PlcVariables())
+        var missing = plc ? io.Missing(programs: false).Where(m => Contains(m.Name, filter)).ToList() : [];
+        return (plc ? Free("PLC variables", io.PlcVariables()) : "")
             + (missing.Count == 0 ? "" : Section(
                 $"{io.ProjectName}: PLC variables in the code but not in the process image. {MissingVariable.Remedy} Count", missing, maxResults, m => $"{m.Name} ({m.Object})"))
-            + Free("I/O channels", io.Channels().Where(c => diagnostics || !IoPath.IsDiagnostic(c.Path)));
+            + (channels ? Free("I/O channels", io.Channels(filter).Where(c => diagnostics || !IoPath.IsDiagnostic(c.Path))) : "");
 
         // Reading a type costs a call per variable, so Section does it only for the lines it shows.
         string Free(string title, IEnumerable<IoVariable> variables) => Section(
             $"{io.ProjectName}: {title} without a link",
-            variables.Where(v => Contains(v.Path, filter) && !links.Any(l => l.Touches(v.Path))).ToList(),
+            variables.Where(v => Contains(v.Path, filter) && !links.Touches(v.Path)).ToList(),
             maxResults,
             v => $"{IoPath.Show(v.Path)} ({v.ReadType()})");
     }

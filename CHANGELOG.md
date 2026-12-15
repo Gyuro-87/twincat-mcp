@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 - 2026-12-15
+
+Second part of `dev/SPEC_0_4.md` (M13, M14).
+
+### Changed
+
+- `link_io` and `list_io_links` with `unlinked` are faster in large projects. With 400 terminals: a link check 3 s -> 1 s, with the full path of the channel 0.1 s; the free channels of one terminal 8 s -> 2 s; everything 12 s -> 7 s.
+- `list_io_links` with `unlinked`: the name of a device or terminal as `filter` lists only its channels.
+
+### Added
+
+- `side` (`plc` or `io`) for `list_io_links` with `unlinked`.
+- `import_plcopen` warns in a dry run when a file has more than 100 POUs: XAE needs time with the square of their number, so several smaller files are much faster.
+
 ## 0.3.2 - 2026-12-15
 
 First part of `dev/SPEC_0_4.md` (M11, M12), released early because of the first fix.

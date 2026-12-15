@@ -19,14 +19,35 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using TCatSysManagerLib;
 
+[ComImport, Guid("00000016-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IOleMessageFilter
+{
+    [PreserveSig] int HandleInComingCall(int callType, IntPtr task, int ticks, IntPtr info);
+    [PreserveSig] int RetryRejectedCall(IntPtr task, int ticks, int reject);
+    [PreserveSig] int MessagePending(IntPtr task, int ticks, int pending);
+}
+
+/// <summary>A busy XAE rejects calls; they are repeated for up to 30 s.</summary>
+public sealed class RetryFilter : IOleMessageFilter
+{
+    public int HandleInComingCall(int callType, IntPtr task, int ticks, IntPtr info) { return 0; }
+    public int RetryRejectedCall(IntPtr task, int ticks, int reject) { return ticks < 30000 ? 150 : -1; }
+    public int MessagePending(IntPtr task, int ticks, int pending) { return 2; }
+}
+
 public static class Xae
 {
     [DllImport("ole32.dll", PreserveSig = false)]
     private static extern void CreateBindCtx(int reserved, out IBindCtx context);
 
+    [DllImport("ole32.dll")]
+    private static extern int CoRegisterMessageFilter(IOleMessageFilter filter, out IOleMessageFilter old);
+
     // PowerShell cannot pass a COM object on as ITcSysManager, so everything happens in here.
     public static void Run(int processId, string action, string file, string name)
     {
+        IOleMessageFilter old;
+        Marshal.ThrowExceptionForHR(CoRegisterMessageFilter(new RetryFilter(), out old)); // needs STA, the default of powershell.exe
         dynamic dte = Find(processId);
         var system = (ITcSysManager)dte.Solution.Projects.Item(1).Object;
         switch (action)

@@ -1,4 +1,4 @@
-# SPEC 0.4 - several PLC projects, large projects (approved 2026-12-15; M11 and M12 released in 0.3.2, M13 and M14 open)
+# SPEC 0.4 - several PLC projects, large projects (approved 2026-12-15; M11 and M12 released in 0.3.2, M13 and M14 in 0.4.0)
 
 Based on a load test on 2026-12-15 with 0.3.1 and TwinCAT 3.1.4024.78 (`dev/load/load_test.py`). The project is generated: two PLC projects, EtherCAT terminals and a K-bus device offline. All functional checks passed at every size: expected numbers of variables and links, builds, and only the intended files in `git diff`.
 
@@ -40,8 +40,8 @@ Found while fixing D3 (details in `PROBES.md`):
 |---|---|
 | M11 | D1, D2: parse the Build pane per PLC project, totals from the last summary, warnings kept per PLC project. D4: `maxErrors`, default 50, with the number left out |
 | M12 | D3: first a probe how to read the link between PLC task reference and system task; then `list_tasks` and `configure_task` use it. Probe: `LinkedTask` in the XML of the reference. D5: refuse a reference whose name is taken. D6: the priority is changed and set back, which makes XAE write the file |
-| M13 | `list_io_links` with `unlinked`, `link_io`: first measure where the time goes, then read only what the filter or the named channel needs. Goal: `link_io` and a filtered list below 2 s at 400 terminals |
-| M14 | `import_plcopen`: XAE itself needs most of the time (43 of 51 s for 200 blocks) and it grows with the square. The limit is 6 minutes, reached at about 550 blocks (extrapolated). Warn in the dry run and advise importing in parts |
+| M13 | `list_io_links` with `unlinked`, `link_io`: first measure where the time goes, then read only what the filter or the named channel needs. Goal: `link_io` and a filtered list below 2 s at 400 terminals. Reached for `link_io` checks, for the name of a terminal and with the new `side=plc`; a filter that names no device or terminal still reads all channels (6 s) |
+| M14 | `import_plcopen`: XAE itself needs most of the time (43 of 51 s for 200 blocks) and it grows with the square. The limit is 6 minutes, reached at about 550 blocks (extrapolated). Warn in the dry run and advise importing in parts: 200 blocks in five files took 24 s instead of 51 s |
 
 Smoke tests get a solution with two PLC projects. `dev/load` stays as a tool and is not part of `smoke_all.py`.
 

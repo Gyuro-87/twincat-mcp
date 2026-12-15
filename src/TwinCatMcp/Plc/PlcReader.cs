@@ -63,7 +63,8 @@ public sealed class PlcReader(XaeSession session)
     }
 
     /// <summary>All nodes below the start node in tree order. Hidden nodes are left out.</summary>
-    public IEnumerable<PlcNode> Walk(PlcNode start, int maxDepth = int.MaxValue)
+    /// <param name="foldersOnly">Do not enter objects: their members are left out, which saves most of the time in a large project.</param>
+    public IEnumerable<PlcNode> Walk(PlcNode start, int maxDepth = int.MaxValue, bool foldersOnly = false)
     {
         foreach (var child in XaeSession.Children(start.Item))
         {
@@ -75,9 +76,9 @@ public sealed class PlcReader(XaeSession session)
             }
 
             yield return node;
-            if (node.Depth < maxDepth)
+            if (node.Depth < maxDepth && (!foldersOnly || node.Kind == PlcKinds.Folder))
             {
-                foreach (var descendant in Walk(node, maxDepth))
+                foreach (var descendant in Walk(node, maxDepth, foldersOnly))
                 {
                     yield return descendant;
                 }
