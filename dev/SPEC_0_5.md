@@ -1,6 +1,6 @@
 # SPEC 0.5 - PLC visualizations
 
-Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 is next. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-15; M15 done, gates G1 - G5 accepted by the maintainer on 2026-12-15. M16 (reading and creating) done, M17 is next. Base: 0.4.0, TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: read, create and change the visualizations of a PLC project (`.TcVIS`, the integrated visualization), with the tool names and property paths of `codesys-mcp`. Function before design.
 
@@ -110,6 +110,9 @@ After M15: stop, show the results and the gates to the maintainer.
 
 - Unknown types and members are never hidden: an unknown member is listed as `#<id>` with its raw value, and the reply counts them.
 - By default only properties that differ from the default are listed, where the default is known. `includeAll` lists all.
+- `uid` is the identifier of XAE (`GenElemInst_2`), or the GUID if that is not unique. The two points of a line are `Position.Points[0].X` to `Position.Points[1].Y`.
+- The size is calculated from the elements; the one in the file can be old.
+- `rename_object` and `delete_object` accept visualizations (M16). Renaming is refused while a frame shows the visualization: XAE would drop the parameters of the frame. `delete_object` lists the visualizations that mention a deleted object, for every kind of object.
 
 ### 4.2 Changing (M17)
 
@@ -120,7 +123,7 @@ After M15: stop, show the results and the gates to the maintainer.
 | `delete_visu_elements` | Delete elements by `uid` or name |
 
 - Each takes `expectedHash` and `dryRun` (a diff by property path), works all or nothing, and saves.
-- Deleting a whole visualization, renaming and moving: `delete_object` and `rename_object` as for other objects. Check in M16 that they work for 619 and report references from frames; otherwise refuse with a clear message.
+- Deleting and renaming a whole visualization: `delete_object` and `rename_object`, see 4.1.
 
 ### 4.3 First element types
 

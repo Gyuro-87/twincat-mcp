@@ -81,7 +81,7 @@ public sealed class EditTools(ChangeRunner runner)
         => runner.RunAsync("rename_object", w =>
         {
             var node = w.Reader.Resolve(path);
-            if (node.Kind != PlcKinds.Folder && (!PlcKinds.HasCode(node.Kind) || PlcKinds.IsAccessor(node.Kind)))
+            if (node.Kind is not (PlcKinds.Folder or PlcKinds.Visualization) && (!PlcKinds.HasCode(node.Kind) || PlcKinds.IsAccessor(node.Kind)))
             {
                 throw new ToolException($"{node.Path} ({PlcKinds.NameOf(node.Kind)}) cannot be renamed.");
             }
@@ -91,6 +91,13 @@ public sealed class EditTools(ChangeRunner runner)
             if (siblings.Any(s => s.Equals(newName, StringComparison.OrdinalIgnoreCase)) && !newName.Equals(node.Name, StringComparison.OrdinalIgnoreCase))
             {
                 throw new ToolException($"'{newName}' already exists next to {node.Path}. Nothing was changed.");
+            }
+
+            // XAE renames the reference in a frame but drops the variables passed to it, and the build fails (PROBES, 0.5).
+            if (node.Kind == PlcKinds.Visualization && w.Visualizations.ShownIn(node) is { Count: > 0 } frames)
+            {
+                throw new ToolException($"{node.Path} is shown in frames of {string.Join(", ", frames)}. XAE would drop the parameters of these frames. "
+                    + "Nothing was changed. Ask the user to rename it in XAE and to set the frames again.");
             }
 
             return w.ChangeStructure(_ =>
@@ -121,12 +128,17 @@ public sealed class EditTools(ChangeRunner runner)
                     throw new ToolException($"{node.Path} is not empty. Delete its objects first.");
                 }
             }
-            else if (!PlcKinds.HasCode(node.Kind) && !PlcKinds.IsMember(node.Kind))
+            else if (node.Kind != PlcKinds.Visualization && !PlcKinds.HasCode(node.Kind) && !PlcKinds.IsMember(node.Kind))
             {
                 throw new ToolException($"{node.Path} ({(node.Depth == 0 ? "PLC project" : PlcKinds.NameOf(node.Kind))}) cannot be deleted with this tool.");
             }
 
             var uses = node.Kind == PlcKinds.Folder || PlcKinds.IsAccessor(node.Kind) ? "" : w.DescribeUses(node);
+            if (node.Kind == PlcKinds.Visualization && Visualizations.IsStart(node))
+            {
+                uses = $"It was the start visualization; the user must choose another one in XAE. {uses}";
+            }
+
             return w.ChangeStructure(_ =>
             {
                 PlcWriter.Delete(node);

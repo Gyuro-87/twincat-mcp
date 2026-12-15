@@ -16,6 +16,8 @@ public sealed class PlcWriter(XaeSession session)
 
     public PlcReader Reader { get; } = new(session);
 
+    public Visualizations Visualizations { get; } = new(session);
+
     // ---- text
 
     /// <summary>Writes the given sections (null = unchanged), reads them back and saves the file.</summary>
@@ -209,7 +211,7 @@ public sealed class PlcWriter(XaeSession session)
 
     // ---- uses
 
-    /// <summary>Objects whose code contains the name as a whole word, without the object itself.</summary>
+    /// <summary>Objects and visualizations that contain the name as a whole word, without the object itself.</summary>
     public string DescribeUses(PlcNode node)
     {
         var word = new Regex($@"(?<!\w){Regex.Escape(node.Name)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -217,9 +219,14 @@ public sealed class PlcWriter(XaeSession session)
             .Where(n => n.Path != node.Path && !n.Path.StartsWith(node.Path + "/", StringComparison.Ordinal))
             .SelectMany(n => PlcReader.Read(n).Search(word))
             .ToList();
-        return hits.Count == 0
-            ? "No other object mentions the name."
-            : $"The name is mentioned {hits.Count} times elsewhere:\n{string.Join('\n', hits.Take(MaxUses))}{(hits.Count > MaxUses ? "\n..." : "")}";
+        var visualizations = Visualizations.Uses(node).ToList();
+        if (hits.Count == 0 && visualizations.Count == 0)
+        {
+            return "No other object mentions the name.";
+        }
+
+        return (hits.Count == 0 ? "" : $"The name is mentioned {hits.Count} times elsewhere:\n{string.Join('\n', hits.Take(MaxUses))}{(hits.Count > MaxUses ? "\n..." : "")}\n")
+            + (visualizations.Count == 0 ? "" : $"Visualizations that mention it:\n{string.Join('\n', visualizations)}\n");
     }
 
     // ---- saving

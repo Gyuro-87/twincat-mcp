@@ -23,6 +23,7 @@ public static class PlcKinds
     public const int Transition = 616;
     public const int References = 617;
     public const int Interface = 618;
+    public const int Visualization = 619;
     public const int Alias = 623;
     public const int ParameterList = 629;
     public const int ProgramCall = 650;
@@ -54,7 +55,7 @@ public static class PlcKinds
         [ParameterList] = "parameter_list",
         [Transition] = "transition",
         [Interface] = "interface",
-        [619] = "visualization",
+        [Visualization] = "visualization",
         [621] = "task",
         [625] = "global_text_list",
         [626] = "text_list",

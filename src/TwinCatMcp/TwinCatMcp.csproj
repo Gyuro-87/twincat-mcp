@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\*.md" LogicalName="TwinCatMcp.Resources.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources\*.md;Resources\*.json" LogicalName="TwinCatMcp.Resources.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

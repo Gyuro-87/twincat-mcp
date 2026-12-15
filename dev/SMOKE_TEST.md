@@ -24,6 +24,7 @@ $env:PYTHONIOENCODING = "utf-8"
 5. `smoke_library.py`, `smoke_tasks.py` and `smoke_refs.py` (0.2) in their own folders;
 6. `smoke_checks.py` and `smoke_io.py` (0.3) in their own folders. The I/O test makes an EtherCAT master with three terminals offline (`create_terminals.ps1`, needs the interop package that a build of the server downloads).
 7. `smoke_multi.py` (0.4): a solution with two PLC projects, the second made with `dev/load/xae.ps1`.
+8. `smoke_visu.py` (0.5): create, list, read, rename and delete visualizations; the elements come from the unit test fixtures.
 
 Exit code 0 and `ALL PASSED` only if every check passes. The scripts can also be run alone; `smoke_write.py` and `smoke_build.py` tolerate another open XAE and leave it alone.
 
