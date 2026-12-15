@@ -17,7 +17,11 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | A new block with methods, properties and actions | `create_or_replace_pou` (try `dryRun` first) |
 | One new member | `create_method`, `create_property`, `create_action` |
 | Types, globals, folders | `create_dut`, `create_gvl`, `create_folder` |
-| Rename | `rename_object`: XAE rewrites the references; build before the commit |
+| Rename an object | `rename_object`: XAE rewrites the references; build before the commit |
+| Rename a variable or other identifier | `rename_symbol`: dry run first, limit `scope` to the objects that use that one symbol, build after |
+| Where is X used | `find_references` (textual: also finds other symbols with the same name) |
+| Libraries | `search_libraries`, `get_library_info` (inputs and outputs of an FB), `add_library`, `remove_library` |
+| Tasks | `list_tasks`, `configure_task` (cycle time, priority, program calls) |
 | Delete | `delete_object`: read the uses it lists first |
 
 - Paths look like `Plc1/POUs/FB_Motor/Reset`; the PLC project name may be left out when there is only one.
@@ -35,4 +39,5 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 - "XAE dialog is open": ask the user to answer the dialog in XAE. The server never clicks.
 - "XAE is logged in": changes and builds are refused until the user logs out in XAE.
 - "The outcome of ... is unknown": read the object before trying again.
-- There is no tool to activate, restart, log in, download or write variables. Ask the user to do it in XAE.
+- There is no tool to activate, restart, log in, download or write variables. Ask the user to do it in XAE. Task settings reach the target only after activation.
+- Never change library versions or add libraries unless the user asked; `add_library` without `version` uses the newest installed (`*`), like the template.

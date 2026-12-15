@@ -1,4 +1,4 @@
-"""Full live smoke test: a fresh throwaway project for the read test, then the read, write and build tests.
+"""Full live smoke test: a fresh throwaway project for the read test, then every other live test in its own folder.
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. No XAE may run: the read test checks that XAE is started
 and ended by the server.
@@ -64,7 +64,7 @@ async def main():
     solution = await fixture(FOLDER / "read")
     if solution.exists():
         run("smoke_read.py", solution)
-    for name in ("write", "build"):
+    for name in ("write", "build", "library", "tasks", "refs"):
         (FOLDER / name).mkdir()
         run(f"smoke_{name}.py", FOLDER / name)
     finish()

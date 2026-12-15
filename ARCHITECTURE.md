@@ -52,6 +52,12 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 - **Write** (`PlcWriter`): checks the header and name (`Declarations`), writes, reads back, compares, and saves. A POU gets an unsaved document that is saved per object; GVL, DUT and interface text reaches the disk at once and is checked there. Creating, renaming and deleting change the `.plcproj` and need a save of everything: refused while other items are unsaved, created nodes are removed again on failure.
 - **Edits** (`TextEdits`): ordered exact-text replacements, all or nothing, with a diff in the reply.
 
+## Libraries, tasks, references
+
+- `Libraries` wraps the library manager of a PLC project (`ITcPlcLibraryManager2`): references, `ScanLibraries` for installed ones, `ProduceLibrarySignatures` for contents, `AddPlaceholder` and `RemoveReference`.
+- `Tasks` reads `TIRT` task definitions and the PLC task references with their program calls. Settings change through `ConsumeXml` with XML built from checked numbers; besides the namespace of a new library placeholder this is the only use of `ConsumeXml`, and a unit test keeps it so. XAE ignores the insert position of a program call, so later calls are taken off and appended again.
+- `StLexer` finds identifiers outside comments, strings, pragmas and typed literals. `SymbolSearch`, `find_references`, `rename_symbol` and the use list of `remove_library` build on it. It is not a parser: it does not know which declaration a word belongs to.
+
 ## Build
 
 `Builder` runs `SolutionBuild.Build` and reads the Build pane by its GUID, because the pane name is translated.

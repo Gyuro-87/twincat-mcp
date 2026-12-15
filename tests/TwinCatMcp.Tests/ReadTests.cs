@@ -185,10 +185,10 @@ public sealed class ToolSurfaceTests
 {
     private static readonly string[] Expected =
     [
-        "browse_project", "close_project", "compile_project", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
-        "create_or_replace_pou", "create_pou", "create_project", "create_property", "delete_object", "get_all_pou_code", "get_compile_messages", "get_pou_code",
-        "get_project_info", "get_xae_status", "launch_xae", "list_project_libraries", "open_project", "rename_object", "replace_in_pou",
-        "save_project", "search_code", "set_pou_code", "shutdown_xae",
+        "add_library", "browse_project", "close_project", "compile_project", "configure_task", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
+        "create_or_replace_pou", "create_pou", "create_project", "create_property", "delete_object", "find_references", "get_all_pou_code", "get_compile_messages", "get_library_info", "get_pou_code",
+        "get_project_info", "get_xae_status", "launch_xae", "list_project_libraries", "list_tasks", "open_project", "remove_library", "rename_object", "rename_symbol", "replace_in_pou",
+        "save_project", "search_code", "search_libraries", "set_pou_code", "shutdown_xae",
     ];
 
     private static readonly List<MethodInfo> Tools = typeof(Cli).Assembly.GetTypes()
@@ -223,10 +223,16 @@ public sealed class ToolSurfaceTests
             root = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar))!;
         }
 
-        var forbidden = new Regex(@"ActivateConfiguration|StartRestartTwinCAT|SetTargetNetId|GenerateBootProject|\.Log(in|off)\s*\(|LoginCmd|ConsumeXml");
-        Assert.All(
-            Directory.EnumerateFiles(Path.Combine(root, "src", "TwinCatMcp"), "*.cs", SearchOption.AllDirectories)
-                .Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\")),
-            f => Assert.DoesNotMatch(forbidden, File.ReadAllText(f)));
+        var forbidden = new Regex(@"ActivateConfiguration|StartRestartTwinCAT|SetTargetNetId|GenerateBootProject|\.Log(in|off)\s*\(|LoginCmd");
+        var files = Directory.EnumerateFiles(Path.Combine(root, "src", "TwinCatMcp"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\")).ToList();
+        Assert.All(files, f => Assert.DoesNotMatch(forbidden, File.ReadAllText(f)));
+
+        // Raw XML reaches XAE only at two places, built from checked values (SPEC_0_2): task settings and a library namespace.
+        Assert.Equal(["Libraries.cs", "Tasks.cs"], files.Where(f => File.ReadAllText(f).Contains("ConsumeXml(", StringComparison.Ordinal)).Select(Path.GetFileName).Order());
+        foreach (var name in new[] { "Libraries.cs", "Tasks.cs" })
+        {
+            Assert.Single(Regex.Matches(File.ReadAllText(files.Single(f => f.EndsWith(@"\" + name, StringComparison.Ordinal))), @"\.ConsumeXml\("));
+        }
     }
 }

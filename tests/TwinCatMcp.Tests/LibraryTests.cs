@@ -1,0 +1,101 @@
+using TwinCatMcp.Plc;
+
+namespace TwinCatMcp.Tests;
+
+public sealed class StLexerTests
+{
+    [Fact]
+    public void Comments_strings_pragmas_and_literals_are_skipped()
+    {
+        const string text = """
+            {attribute 'qualified_only'}
+            // nOld in a comment
+            (* nOld (* nested nOld *) still a comment nOld *)
+            s := 'nOld $' nOld';
+            w := "nOld";
+            t := T#1S; h := 16#FF; i := INT#5;
+            nOld := nOld + fb.nOld; e := E_Mode#nOld;
+            """;
+        var hits = StLexer.Find(text, "NOLD").Select(w => (w.Line, w.Column)).ToList();
+        Assert.Equal([(7, 1), (7, 9), (7, 19), (7, 37)], hits);
+        Assert.DoesNotContain(StLexer.Words(text), w => w.Text is "FF" or "S" or "T");
+    }
+
+    [Fact]
+    public void Replace_changes_only_words()
+    {
+        const string text = "nOld := nOldX + nOld; // nOld\ns := 'nOld';\n";
+        Assert.Equal("nNew := nOldX + nNew; // nOld\ns := 'nOld';\n", StLexer.Replace(text, "nold", "nNew"));
+    }
+
+    [Fact]
+    public void Lines_are_counted_through_block_comments() =>
+        Assert.Equal(5, StLexer.Find("(* a\nb *)\nx := 1;\n\nx := 2;", "x").Last().Line);
+}
+
+public sealed class LibraryTests
+{
+    // Shortened output of ProduceLibrarySignatures on 4024.78.
+    private const string Xml = """
+        <Library><LibraryName>Tc2_MC2</LibraryName><Version>3.3.74.0</Version><Distributor>Beckhoff Automation GmbH</Distributor><TypeSignatures>
+        <TypeSignature type="FunctionBlock"><Name>MC_MoveAbsolute</Name><Inputs><Input><Name>Execute</Name><DataType>BOOL</DataType><Comment> Start the motion at rising edge </Comment></Input></Inputs><Outputs><Output><Name>Done</Name><DataType>BOOL</DataType></Output></Outputs><InOuts><InOut><Name>Axis</Name><DataType>AXIS_REF</DataType><Comment>Reference to an axis</Comment></InOut></InOuts></TypeSignature>
+        <TypeSignature type="Function"><Name>F_AxisCamDataQueued</Name><Inputs><Input><Name>StateDWord</Name><DataType>DWORD</DataType></Input></Inputs><Outputs><Output><Name>F_AxisCamDataQueued</Name><DataType>BOOL</DataType></Output></Outputs></TypeSignature>
+        <TypeSignature type="Type"><Name>MC_Direction</Name></TypeSignature>
+        <TypeSignature type="VarGlobal"><Name>GVL</Name><Comment>
+        	Constants.
+        </Comment><Constants><Constant><Name>S_OK</Name><DataType>HRESULT</DataType><Comment> SUCCESS</Comment></Constant></Constants></TypeSignature>
+        </TypeSignatures></Library>
+        """;
+
+    [Fact]
+    public void Signatures_are_parsed()
+    {
+        var library = LibrarySignatures.Parse(Xml);
+        Assert.Equal(("Tc2_MC2", "3.3.74.0", "Beckhoff Automation GmbH"), (library.Name, library.Version, library.Company));
+        Assert.Equal(["FunctionBlock", "Function", "Type", "VarGlobal"], library.Elements.Select(e => e.Kind));
+        Assert.Equal("Constants.", library.Elements[3].Summary);
+    }
+
+    [Fact]
+    public void Elements_read_like_declarations()
+    {
+        var elements = LibrarySignatures.Parse(Xml).Elements;
+        Assert.Equal(
+            "FUNCTION_BLOCK MC_MoveAbsolute\nVAR_INPUT\n\tExecute : BOOL; // Start the motion at rising edge\nEND_VAR\n"
+            + "VAR_OUTPUT\n\tDone : BOOL;\nEND_VAR\nVAR_IN_OUT\n\tAxis : AXIS_REF; // Reference to an axis\nEND_VAR\n",
+            elements[0].Declaration());
+        Assert.Equal("FUNCTION F_AxisCamDataQueued : BOOL\nVAR_INPUT\n\tStateDWord : DWORD;\nEND_VAR\n", elements[1].Declaration());
+    }
+
+    [Theory]
+    [InlineData("Tc2_Standard, 3.4.7.0 (Beckhoff Automation GmbH)", "Tc2_Standard")]
+    [InlineData("Tc2_MC2, * (Beckhoff Automation GmbH)", "Tc2_MC2")]
+    [InlineData("nonsense", null)]
+    public void Name_of_a_display_name(string display, string? name) => Assert.Equal(name, Libraries.NameOf(display));
+}
+
+public sealed class TaskTimeTests
+{
+    [Theory]
+    [InlineData("T#10MS", 100_000)]
+    [InlineData("t#1s500ms", 15_000_000)]
+    [InlineData("TIME#250US", 2_500)]
+    [InlineData("LTIME#1M", 600_000_000)]
+    [InlineData("2ms", 20_000)]
+    [InlineData("T#1.5MS", 15_000)]
+    [InlineData("T#1_000MS", 10_000_000)]
+    public void Time_literals_in_100_ns(string text, long ticks) => Assert.Equal(ticks, Tasks.ParseTime(text));
+
+    [Theory]
+    [InlineData("10")]
+    [InlineData("T#")]
+    [InlineData("T#10XS")]
+    [InlineData("T#50NS")]
+    public void Bad_time_literals_are_refused(string text) => Assert.Throws<ToolException>(() => Tasks.ParseTime(text));
+
+    [Theory]
+    [InlineData(100_000, "T#10MS")]
+    [InlineData(2_500, "T#250US")]
+    [InlineData(5, "T#500NS")]
+    public void Times_are_written_as_literals(long ticks, string text) => Assert.Equal(text, Tasks.Format(ticks));
+}

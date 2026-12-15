@@ -2,7 +2,7 @@
 
 MCP server that lets an AI model read, change and build TwinCAT 3 PLC projects in the engineer's own XAE window. Counterpart of [codesys-mcp](https://github.com/Gyuro-87/codesys-mcp). Parts of the code come from [janwillner/TwincatMCP](https://github.com/janwillner/TwincatMCP); see [dev/ORIGIN.md](dev/ORIGIN.md).
 
-The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables.
+The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables. Version 0.2 adds libraries, tasks and reference search.
 
 ## Requirements
 
@@ -97,6 +97,29 @@ These options are the limits a model cannot change.
 | `rename_object` | Rename; XAE rewrites the references, the reply lists the changed objects |
 | `delete_object` | Delete; the reply lists where the name is still used |
 
+### References
+
+| Tool | Description |
+|---|---|
+| `find_references` | Whole-word occurrences outside comments and strings, plus task calls of a program |
+| `rename_symbol` | Rename an identifier within a `scope`; dry run by default, `expectedCount` guards the apply |
+
+### Libraries
+
+| Tool | Description |
+|---|---|
+| `search_libraries` | Installed libraries by name, or elements of the referenced ones by name or comment |
+| `get_library_info` | Elements of a referenced library, or one function or function block as a declaration with inputs, outputs and comments |
+| `add_library` | Reference an installed library as a placeholder (`*` = newest installed, like the template) or with a fixed version |
+| `remove_library` | Remove a reference; the reply lists code that still uses its names |
+
+### Tasks
+
+| Tool | Description |
+|---|---|
+| `list_tasks` | Cycle time, priority, AMS port, auto start and program calls in order |
+| `configure_task` | Create a task, change cycle time and priority, add (also before another) or remove program calls; `dryRun` |
+
 ### Build
 
 | Tool | Description |
@@ -138,6 +161,10 @@ A build message:
 - **Rename** leaves `Plc1.tmcRefac`, which the next build consumes and which updates the `.tsproj`: build before committing a rename. Do not ignore or delete that file.
 - **The first build of a new project** changes `.plcproj` and `.tsproj`, and XAE renumbers `LineId` entries when code is written. A git diff may show these next to the intended change.
 - **Reserved words** (`Do`, `ST`, ...) cannot be object names; XAE answers "Name mismatch".
+- **Library contents** come from the Automation Interface, which gives functions, function blocks and GVLs with their inputs, outputs and comments, but no methods, properties, interfaces, struct fields or enum values, and only for referenced libraries.
+- **`rename_symbol` and `find_references` are textual**: two variables with the same name in different blocks are one word to them. Limit `scope`, read the dry run, build after. A named argument `F(nSpeed := 1)` of another function is renamed too if it is in scope.
+- **Task settings** reach the target only after activation, which stays with the engineer. Deleting a task stays in XAE.
+- `add_library` makes XAE copy the library into `<plc>/_Libraries`, which is usually ignored by git. It also writes a `PlaceholderResolution` entry with the same `*`, which the XAE dialog does not; the Automation Interface leaves no way around it, and it changes no version.
 - Not verified live: a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
 
 ## Development

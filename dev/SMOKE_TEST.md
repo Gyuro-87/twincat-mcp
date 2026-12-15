@@ -20,7 +20,8 @@ $env:PYTHONIOENCODING = "utf-8"
 1. a fixture: a new project `read/Testbed` with `FB_Pump` (method `Reset`, property `Level`, Hungarian text) and `FB_Motor` (method `Reset`), built and committed;
 2. `smoke_read.py` on that fixture;
 3. `smoke_write.py` in `write/`;
-4. `smoke_build.py` in `build/`.
+4. `smoke_build.py` in `build/`;
+5. `smoke_library.py`, `smoke_tasks.py` and `smoke_refs.py` (0.2) in their own folders.
 
 Exit code 0 and `ALL PASSED` only if every check passes. The scripts can also be run alone; `smoke_write.py` and `smoke_build.py` tolerate another open XAE and leave it alone.
 
@@ -44,6 +45,9 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | Solution outside git refused | write |
 | Build clean; one error per object kind at the right object, section and line | build |
 | Repeated builds never lose the messages; `get_compile_messages`, scope, `stale` | build |
+| Libraries: search installed and referenced, add as placeholder, refuse twice / unknown / missing version, contents, use, remove with uses | library |
+| Tasks: list, cycle time against base time, unique priority, dry run, create, call order also on disk, reopen | tasks |
+| `find_references` outside comments and strings, scope, task calls; `rename_symbol` refusals, dry run, `expectedCount`, rename and build | refs |
 | Warnings with place, `hiddenWarnings`; "up to date" keeps warnings; an undone error after a failed build; a change elsewhere is compiled | build |
 
 ## Results
@@ -52,3 +56,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 |---|---|---|
 | 2026-12-15 | 0.1.0 (M4), TwinCAT 3.1.4024.78 | 204 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 204 checks, ALL PASSED |
+| 2026-12-15 | 0.2.0 (M7), TwinCAT 3.1.4024.78 | 305 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 305 checks, ALL PASSED |

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 - 2026-12-15
+
+Scope and probes: `dev/SPEC_0_2.md`.
+
+### Added
+
+- M5: `search_libraries`, `get_library_info`, `add_library`, `remove_library`. Library contents through `ProduceLibrarySignatures`; references are added as placeholders with the namespace the XAE dialog writes; removal lists code that still uses the library's names. Live test in `dev/smoke/smoke_library.py`.
+- M6: `list_tasks`, `configure_task`: cycle time (checked against the base time), priority (unique), new tasks, program calls in order. Live test in `dev/smoke/smoke_tasks.py`.
+- M7: `find_references` and `rename_symbol` on an ST lexer that skips comments, strings, pragmas and literals; dry run by default. Live test in `dev/smoke/smoke_refs.py`. Guides and docs updated; `smoke_all.py` runs all seven live tests.
+
 ## 0.1.0 - 2026-12-15
 
 Scope and milestones: `dev/SPEC_CORE.md`.

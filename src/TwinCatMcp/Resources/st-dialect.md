@@ -13,7 +13,7 @@ Checked by compiling on TwinCAT 3.1.4024.78.
 - Arrays: `ARRAY[0..9] OF INT := [1, 2, 8(0)];` (`8(0)` repeats 0 eight times).
 - `STRING(80)` uses single quotes `'abc'`; `WSTRING` uses double quotes `"őrző"`. Non-ASCII text belongs in a `WSTRING` or a comment.
 - Literals: `T#1S500MS`, `16#FF`, `INT#5`. Pointers and references: `p := ADR(n); p^ := 3;`, `ref REF= n; ref := 4;`.
-- Reserved words are not names: `Do`, `ST`, `END_IF`, ... (creating such an object fails with "Name mismatch").
+- Reserved words are not names: `Do`, `ST`, `END_IF`, ... (creating such an object fails with "Name mismatch"). Operators are reserved too: a variable `move` or `s` (`MOVE`; `S=` and `R=` set and reset) gives "Type definition expected" or "Unexpected Token".
 
 ## Statements
 

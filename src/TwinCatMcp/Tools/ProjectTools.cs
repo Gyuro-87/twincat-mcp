@@ -221,30 +221,8 @@ public sealed class ProjectTools(XaeGateway gateway, XaeSession session, ChangeR
         public override string ToString() => Requested is null || Requested == Resolved ? Resolved ?? "unresolved" : $"{Requested} -> {Resolved ?? "unresolved"}";
     }
 
-    private static List<Library> Libraries(PlcProject project)
-    {
-        var node = XaeSession.Children(project.Nested).FirstOrDefault(c => c.ItemType == PlcKinds.References);
-        if (node is not ITcPlcLibraryManager manager)
-        {
-            return [];
-        }
-
-        var libraries = new List<Library>();
-        foreach (ITcPlcLibRef reference in manager.References)
-        {
-            libraries.Add(reference switch
-            {
-                ITcPlcPlaceholderRef placeholder => new Library(
-                    placeholder.PlaceholderName,
-                    (placeholder as ITcPlcPlaceholderRef2)?.DefaultResolution?.DisplayName,
-                    placeholder.EffectiveResolution?.DisplayName),
-                ITcPlcLibrary library => new Library(null, null, library.DisplayName),
-                _ => new Library(null, reference.Name, null),
-            });
-        }
-
-        return libraries;
-    }
+    private static List<Library> Libraries(PlcProject project) =>
+        Plc.Libraries.References(project).Select(r => new Library(r.Placeholder, r.Requested, r.Resolved)).ToList();
 
     private static List<object> RunningShells()
     {

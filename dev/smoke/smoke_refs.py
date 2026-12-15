@@ -1,0 +1,74 @@
+"""Live smoke test of milestone M7 over real MCP stdio: find_references and rename_symbol.
+
+Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
+
+    python dev/smoke/smoke_refs.py <twincat-mcp.exe> <empty folder>
+
+Everything happens in a new project below the folder. Nothing is activated or downloaded.
+"""
+import asyncio
+import pathlib
+import subprocess
+import sys
+
+from smoke_common import Server, check, finish, git, shells
+
+SERVER, FOLDER = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
+
+MOTOR_DECL = "FUNCTION_BLOCK FB_Motor\nVAR_OUTPUT\n\tnSpeed : INT; // nSpeed in a comment\nEND_VAR\nVAR\n\tnLocal : INT;\nEND_VAR\n"
+MOTOR_IMPL = "nSpeed := nSpeed + 1;\nnLocal := nSpeed; (* nSpeed *)\n"
+CALC = "FUNCTION F_Calc : INT\nVAR_INPUT\n\tnSpeed : INT;\nEND_VAR\n"
+MAIN_DECL = "PROGRAM MAIN\nVAR\n\tfb : FB_Motor;\n\tn : INT;\n\tsText : STRING := 'nSpeed';\nEND_VAR\n"
+MAIN_IMPL = "fb();\nn := fb.nSpeed + F_Calc(2);\n"
+
+
+async def main():
+    if any(FOLDER.iterdir()):
+        sys.exit("The folder must be empty.")
+    others = shells()
+    subprocess.run(["git", "init", "-q", str(FOLDER)], check=True)
+    (FOLDER / ".gitignore").write_text(".vs/\n*.~u\n_Boot/\n_CompileInfo/\n")
+    async with Server(SERVER) as a:
+        await a.ok("create_project", "create_project", directory=str(FOLDER), name="Smoke")
+        await a.ok("FB_Motor", "create_or_replace_pou", path="Plc1/POUs/FB_Motor", type="function_block", declaration=MOTOR_DECL, implementation=MOTOR_IMPL)
+        await a.ok("F_Calc", "create_or_replace_pou", path="Plc1/POUs/F_Calc", type="function", declaration=CALC, implementation="F_Calc := nSpeed * 2;\n")
+        await a.ok("MAIN", "set_pou_code", path="MAIN", declaration=MAIN_DECL, implementation=MAIN_IMPL)
+        await a.ok("builds", "compile_project", ['"succeeded"', '"errors": 0'])
+
+        text = await a.ok("find_references", "find_references", ["6 lines in 3 objects", "Plc1/POUs/FB_Motor | declaration:3 | nSpeed : INT; // nSpeed in a comment",
+                                                                 "Plc1/POUs/MAIN | implementation:2 |", "Plc1/POUs/F_Calc | implementation:1 |"], name="NSPEED")
+        print(text)
+        check("comments and strings are not hits", "declaration:5" not in text, text)
+        await a.ok("scope", "find_references", ["3 lines in 1 objects"], name="nSpeed", scope=["FB_Motor"])
+        print(await a.ok("a program", "find_references", ["called by task Plc1/PlcTask", "object Plc1/POUs/MAIN (program)"], name="MAIN"))
+        await a.refused("not an identifier", "find_references", ["not a valid IEC identifier"], name="n Speed")
+
+        await a.refused("object name", "rename_symbol", ["Use rename_object"], oldName="FB_Motor", newName="FB_Drive", dryRun=False)
+        await a.refused("keyword", "rename_symbol", ["keyword or operator"], oldName="nSpeed", newName="MOVE")
+        await a.refused("clash", "rename_symbol", ["nLocal already occurs"], oldName="nSpeed", newName="nLocal", scope=["FB_Motor"])
+        await a.refused("object as new name", "rename_symbol", ["already the name of Plc1/POUs/F_Calc"], oldName="nSpeed", newName="F_Calc")
+
+        plan = await a.ok("dry run", "rename_symbol", ["Dry run", "5 occurrences in 2 objects would become nRate", "expectedCount=5"],
+                          oldName="nSpeed", newName="nRate", scope=["FB_Motor", "MAIN"])
+        print(plan)
+        check("F_Calc is not in the plan", "F_Calc |" not in plan, plan)
+        check("dry run is the default", "nRate" not in await a.ok("unchanged", "get_pou_code", path="FB_Motor"))
+        await a.refused("count changed", "rename_symbol", ["Run the dry run again"], oldName="nSpeed", newName="nRate", scope=["FB_Motor", "MAIN"], dryRun=False, expectedCount=4)
+        print(await a.ok("rename", "rename_symbol", ["Renamed and saved: 5 occurrences"], oldName="nSpeed", newName="nRate", scope=["FB_Motor", "MAIN"],
+                         dryRun=False, expectedCount=5))
+        motor = await a.ok("block", "get_pou_code", ["nRate : INT; // nSpeed in a comment", "nRate := nRate + 1;", "nLocal := nRate; (* nSpeed *)"], path="FB_Motor")
+        await a.ok("caller", "get_pou_code", ["n := fb.nRate + F_Calc(2);", "sText : STRING := 'nSpeed';"], path="MAIN")
+        await a.ok("outside the scope unchanged", "get_pou_code", ["nSpeed : INT;", "F_Calc := nSpeed * 2;"], path="F_Calc")
+        await a.ok("builds after the rename", "compile_project", ['"succeeded"', '"errors": 0'])
+        check("nothing unsaved", '"unsaved"' not in await a.ok("status", "get_xae_status"))
+
+        await a.ok("shutdown_xae", "shutdown_xae")
+        for _ in range(60):
+            if shells() == others:
+                break
+            await asyncio.sleep(0.5)
+    check("only the XAE of this test has ended", shells() == others, shells())
+    finish()
+
+
+asyncio.run(main())

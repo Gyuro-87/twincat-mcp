@@ -1,0 +1,145 @@
+using System.ComponentModel;
+using System.Text;
+using ModelContextProtocol.Server;
+using TwinCatMcp.Plc;
+using TwinCatMcp.Session;
+
+namespace TwinCatMcp.Tools;
+
+[McpServerToolType]
+public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
+{
+    private const string ScopeHelp = "Object paths to search, with their members, e.g. [\"FB_Motor\"]; default: the whole project.";
+    private const int MaxHits = 200;
+
+    [McpServerTool(Name = "find_references", ReadOnly = true, OpenWorld = false)]
+    [Description("Where an identifier occurs as a whole word outside comments and strings, case ignored, plus task calls of a program. Textual, not semantic.")]
+    public Task<string> FindReferences(
+        [Description("Identifier, e.g. nSpeed or FB_Motor.")] string name,
+        [Description(ScopeHelp)] string[]? scope = null,
+        CancellationToken cancellationToken = default)
+        => gateway.CallAsync("find_references", s =>
+        {
+            s.EnsureProject();
+            Declarations.CheckName(name);
+            var reader = new PlcReader(s);
+            var codes = SymbolSearch.Codes(reader, scope);
+            var hits = codes.SelectMany(c => SymbolSearch.Find(c, Set(name))).ToList();
+            var text = new StringBuilder();
+            foreach (var node in Objects(reader, name))
+            {
+                text.Append(node.Kind == PlcKinds.ProgramCall ? $"called by task {Parent(node.Path)}\n" : $"object {node.Path} ({PlcKinds.NameOf(node.Kind)})\n");
+            }
+
+            text.Append(hits.Count == 0 ? $"No occurrence of {name} in {codes.Count} objects" : $"{hits.Count} lines in {hits.Select(h => h.Path).Distinct().Count()} objects");
+            text.Append(Graphical(codes)).Append('\n');
+            foreach (var hit in hits.Take(MaxHits))
+            {
+                text.Append(hit).Append('\n');
+            }
+
+            return text.Append(hits.Count > MaxHits ? "...\n" : "").ToString();
+        }, cancellationToken, ProjectTools.ConnectTimeout);
+
+    [McpServerTool(Name = "rename_symbol", Destructive = true, OpenWorld = false)]
+    [Description("Rename an identifier at every whole-word occurrence within scope. dryRun (default true) lists the changes. Textual: limit scope to one symbol's users.")]
+    public Task<string> RenameSymbol(
+        [Description("Current identifier, e.g. nSpeed.")] string oldName,
+        [Description("New identifier.")] string newName,
+        [Description(ScopeHelp)] string[]? scope = null,
+        [Description("Only list the changes. Default true.")] bool dryRun = true,
+        [Description("Occurrences the dry run reported; the rename is refused if the count has changed.")] int? expectedCount = null,
+        CancellationToken cancellationToken = default)
+        => runner.RunAsync("rename_symbol", s =>
+        {
+            Declarations.CheckName(oldName);
+            Declarations.CheckName(newName);
+            if (StLexer.Reserved.Contains(newName))
+            {
+                throw new ToolException($"{newName} is a keyword or operator of ST. Nothing was changed.");
+            }
+
+            var writer = new PlcWriter(s);
+            var reader = writer.Reader;
+            if (Objects(reader, oldName).FirstOrDefault(n => n.Kind != PlcKinds.ProgramCall) is { } named)
+            {
+                throw new ToolException($"{oldName} is the name of {named.Path}. Use rename_object: XAE then rewrites the references itself. Nothing was changed.");
+            }
+
+            if (Objects(reader, newName).FirstOrDefault() is { } taken)
+            {
+                throw new ToolException($"{newName} is already the name of {taken.Path}. Nothing was changed.");
+            }
+
+            var codes = SymbolSearch.Codes(reader, scope);
+            var caseOnly = oldName.Equals(newName, StringComparison.OrdinalIgnoreCase);
+            if (!caseOnly && codes.SelectMany(c => SymbolSearch.Find(c, Set(newName))).FirstOrDefault() is { } clash)
+            {
+                throw new ToolException($"{newName} already occurs in scope: {clash}. Nothing was changed.");
+            }
+
+            var risky = codes.Where(c => c.GraphicalLanguage is not null && c.Declaration is { } d && StLexer.Find(d, oldName).Any()).ToList();
+            if (risky.Count > 0)
+            {
+                throw new ToolException($"{string.Join(", ", risky.Select(c => c.Path))} declare {oldName} and have a graphical body, which cannot be changed. "
+                    + "Rename there in XAE. Nothing was changed.");
+            }
+
+            var changes = codes.Select(c => (Code: c, Hits: SymbolSearch.Find(c, Set(oldName)).ToList(),
+                    Count: SymbolSearch.Sections(c).Sum(x => StLexer.Find(x.Text, oldName).Count())))
+                .Where(x => x.Count > 0).ToList();
+            var count = changes.Sum(x => x.Count);
+            if (count == 0)
+            {
+                return $"No occurrence of {oldName} in {codes.Count} objects. Nothing was changed.";
+            }
+
+            var list = string.Join('\n', changes.SelectMany(x => x.Hits).Take(MaxHits)) + (changes.Sum(x => x.Hits.Count) > MaxHits ? "\n..." : "");
+            if (dryRun)
+            {
+                return $"Dry run, nothing was changed. {count} occurrences in {changes.Count} objects would become {newName}"
+                    + $"{Graphical(codes)}. Check that they are one symbol; then call again with dryRun=false and expectedCount={count}.\n{list}";
+            }
+
+            if (expectedCount is { } expected && expected != count)
+            {
+                throw new ToolException($"The dry run found {expected} occurrences, now there are {count}. Run the dry run again. Nothing was changed.");
+            }
+
+            var done = new List<PlcCode>();
+            try
+            {
+                foreach (var (code, _, _) in changes)
+                {
+                    var node = reader.Resolve(code.Path);
+                    writer.SetText(node,
+                        code.Declaration is { } d && StLexer.Find(d, oldName).Any() ? StLexer.Replace(d, oldName, newName) : null,
+                        code.Implementation is { } i && StLexer.Find(i, oldName).Any() ? StLexer.Replace(i, oldName, newName) : null,
+                        code.Hash);
+                    done.Add(code);
+                }
+            }
+            catch (Exception e) when (!XaeGateway.IsGone(e))
+            {
+                foreach (var code in Enumerable.Reverse(done))
+                {
+                    writer.SetText(reader.Resolve(code.Path), code.Declaration, code.Implementation);
+                }
+
+                throw new ToolException($"Renaming failed at an object; the {done.Count} objects already changed were restored. {e.Message}", e);
+            }
+
+            return $"Renamed and saved: {count} occurrences of {oldName} in {changes.Count} objects are now {newName}. Build to check.\n{list}";
+        }, cancellationToken, ProjectTools.ConnectTimeout);
+
+    private static HashSet<string> Set(string name) => new(StringComparer.OrdinalIgnoreCase) { name };
+
+    /// <summary>Objects, members and task calls with this name.</summary>
+    private static List<PlcNode> Objects(PlcReader reader, string name) =>
+        reader.Roots(null).SelectMany(r => reader.Walk(r)).Where(n => n.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && n.Kind != PlcKinds.Folder).ToList();
+
+    private static string Parent(string path) => path[..path.LastIndexOf('/')];
+
+    private static string Graphical(List<PlcCode> codes) =>
+        codes.Count(c => c.GraphicalLanguage is not null) is var n and > 0 ? $"; {n} graphical bodies were not searched" : "";
+}
