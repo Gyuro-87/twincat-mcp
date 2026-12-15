@@ -21,7 +21,8 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 |  Tools/     MCP tools and guide resources                |
 |  Safety/    ChangeGuard (git, login), VersionGuard       |
 |  Plc/       PlcReader, PlcWriter, TextEdits, Builder,    |
-|             BuildOutputParser, Declarations              |
+|             BuildOutputParser, Declarations, IoLinks,    |
+|             PlcOpenXml                                   |
 |  Session/   XaeGateway, XaeSession, DialogProbe,         |
 |             DesktopLauncher, SolutionFiles               |
 |  Com/       StaThread, MessageFilter, RunningObjectTable,|
@@ -58,6 +59,13 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 - `Tasks` reads `TIRT` task definitions and the PLC task references with their program calls. Settings change through `ConsumeXml` with XML built from checked numbers; besides the namespace of a new library placeholder this is the only use of `ConsumeXml`, and a unit test keeps it so. XAE ignores the insert position of a program call, so later calls are taken off and appended again.
 - `StLexer` finds identifiers outside comments, strings, pragmas and typed literals. `SymbolSearch`, `find_references`, `rename_symbol` and the use list of `remove_library` build on it. It is not a parser: it does not know which declaration a word belongs to.
 
+## I/O links and PLCopen
+
+- `IoLinks` reads every link from `ProduceMappingInfo` and the variables from `Var` of the PLC instances and I/O items. The path of a variable is the same in the tree and in the mapping. `link_io` compares direction and bit size and refuses a side that is linked, also in part: XAE accepts such links silently. After linking and unlinking the mapping is read again, and it must differ by exactly the one link.
+- A build can leave new `AT %I*` variables out of the process image (`dev/PROBES.md`, 0.3). `IoLinks.Missing` compares the GVLs with the process image, for `link_io` also the programs, and names the remedy. It does not cover variables inside function blocks.
+- `ConsumeMappingInfo` and `ClearMappingInfo` would replace or remove every link at once; a unit test keeps them out.
+- `PlcOpenXml` reads the names and the folder structure of a PLCopen file. XAE has no parameter for a target folder, so the structure is wrapped into the folder in a temporary copy. XAE imports what it can and reports the rest: names are checked before, and after an error everything that was added is deleted again. Files with tasks or library references are refused.
+
 ## Build
 
 `Builder` runs `SolutionBuild.Build` and reads the Build pane by its GUID, because the pane name is translated.
@@ -67,6 +75,7 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 - Success needs both a zero failed-project count and a compiler summary without errors; otherwise the outcome is `unknown` and the raw output is returned.
 - A message number counts the declaration lines, then the implementation lines. `BuildMessage.Locate` maps it to section and line only when the object is certain.
 - "The application is up to date" reports 0 warnings. The warnings of the last successful build are repeated if the code fingerprint is the same; otherwise the reply says that they are unknown.
+- `check_all_objects` calls `CheckAllObjects` of the PLC project and reads its messages from the same pane. Some appear twice and are counted once. It saves nothing and does not touch the kept result.
 - The last result is kept with a fingerprint of all code, so `get_compile_messages` can say `stale`.
 
 ## Safety

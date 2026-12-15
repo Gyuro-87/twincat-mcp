@@ -35,6 +35,18 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
             return Report(last, scope, maxWarnings, Builder.Fingerprint(s) != last.Fingerprint);
         }, cancellationToken);
 
+    [McpServerTool(Name = "check_all_objects", ReadOnly = true, OpenWorld = false)]
+    [Description("Compile every object of a PLC project, also unused ones and interfaces that a build skips. Errors as in compile_project. Saves nothing.")]
+    public Task<string> CheckAllObjects(
+        [Description("PLC project; needed only when the solution has several.")] string? plcProject = null,
+        [Description(WarningsHelp)] int maxWarnings = 20,
+        CancellationToken cancellationToken = default)
+        => gateway.CallAsync("check_all_objects", s =>
+        {
+            s.EnsureProject();
+            return Report(Builder.CheckAllObjects(s, Libraries.Project(s, plcProject)), null, maxWarnings, stale: null);
+        }, cancellationToken, cli.BuildTimeout);
+
     internal static string Report(BuildResult result, string? scope, int maxWarnings, bool? stale)
     {
         var messages = scope is null
@@ -56,7 +68,7 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
         }
         else if (result is { Outcome: "succeeded", HasInterfaces: true })
         {
-            notes.Add("The compiler does not check interfaces that nothing implements.");
+            notes.Add("A build does not check interfaces that nothing implements; check_all_objects does.");
         }
 
         if (result.WarningsUnknown)

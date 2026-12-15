@@ -72,3 +72,22 @@ With a modal dialog open the shell rejects calls with `RPC_E_CALL_REJECTED` (0x8
 - Libraries and tasks (0.2): see `SPEC_0_2.md` section 1. In addition: adding a library makes XAE copy it into `<plc>/_Libraries`; the build of a project with a changed task updates the context in the `.tsproj`, but the `CycleTime` comment in the `.TcTTO` file keeps its old value.
 - `MOVE` and `S` are operators: a variable named `move` or `s` does not compile (`S=` / `R=` are set and reset assignments).
 - `AddPlaceholder` writes no `<Namespace>` and always adds a `PlaceholderResolution` entry, unlike the XAE dialog. The namespace can be set afterwards through a `VSProperty`; the resolution entry stays (details in `SPEC_0_2.md` L4).
+
+## 0.3 probes (2026-12-15, TwinCAT 3.1.4024.78)
+
+Throwaway project with an offline EtherCAT master, EK1100, EL1008, EL2008 and EL3064, made with `CreateChild`. Results per question: `SPEC_0_3.md` section 1. In addition:
+
+- The nested PLC project implements `ITcPlcIECProject` to `ITcPlcIECProject3` and `ITcPlcOpenImportExport(2)`; `ITcPlcIECProject4` and newer are missing in 4024.78.
+- `CheckAllObjects` returns false when there are errors. It works on unsaved text, and it reports the errors in unused interfaces that a build does not (P3).
+- `RunStaticAnalysis`: not verified is what happens with a TE1200 license or with Light rules switched on in the project.
+- Names: `TIPC^Plc1^Plc1 Instance^PlcTask Inputs^GVL_IO.bStart`. An array element has its own node below the array (`...^GVL_IO.aIn^GVL_IO.aIn[1]`), but the mapping names it without the array (`PlcTask Inputs^GVL_IO.aIn[1]`).
+- The tree shows a terminal below the coupler and a second time below the device; `PathName` is that of the coupler both times.
+- A PLC `BOOL` has 8 bits, a digital channel is a `BIT` of 1 bit: XAE links them with size 1.
+- `UnlinkVariables` with one argument removes every link of that variable or channel, and does not complain when there is none.
+- Removing or renaming a linked PLC variable makes the next build ask "Unrestored variables links found - Keep link information for possibly later restore". Until a person answers, XAE is blocked.
+- An EtherCAT device without any link makes a build open "Device ... needs sync master (at least one variable linked to a task variable)". So `unlink_io` warns when it removes the last link of a device. A build that compiles nothing new may skip the dialog.
+- A GVL with `AT %I*` that is added after a build and that no code uses: the next build succeeds but does not write `Plc1.tmc` again, so the variable is not in the process image. Repeating the build does not help. `CheckAllObjects` and then a build does, and so does a build after any compiled change, e.g. using the variable in `MAIN`. Same with and without `qualified_only` and with other I/O variables in the project. In a project with an EtherCAT device and links, a plain build did take such a GVL in; why is not known. So the server compares the code with the process image and does not guess.
+- `ITcSmTreeItem` has no dispatch interface: scripts with late binding (pywin32) cannot call `CreateChild`. `create_terminals.ps1` uses the interop package.
+- PLCopen round trip of POUs with members, a GVL, struct, enum, union, alias and interface: code, comments and attributes are the same. Only ids and `LineId` entries change, and the accessor of an interface property loses its empty `VAR` block.
+- `PlcOpenImport` merges a folder that exists already. A refused import leaves the new, empty folders behind.
+- `ST` is an IL operator: a variable named `st` does not compile.

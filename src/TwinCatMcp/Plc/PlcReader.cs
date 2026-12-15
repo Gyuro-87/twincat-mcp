@@ -123,7 +123,7 @@ public sealed class PlcReader(XaeSession session)
 
     private string ProjectNames() => _projects.Count > 0 ? string.Join(", ", _projects.Select(p => p.Name)) : "none";
 
-    private static PlcNode Root(PlcProject project) => new(project.Nested, project.Name, ProjectKind, 0);
+    public static PlcNode Root(PlcProject project) => new(project.Nested, project.Name, ProjectKind, 0);
 
     private static PlcNode? Descend(PlcNode start, string[] segments)
     {

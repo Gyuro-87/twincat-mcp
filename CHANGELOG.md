@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 - 2026-12-15
+
+Scope and probes: `dev/SPEC_0_3.md`.
+
+### Added
+
+- M9: `check_all_objects`: compiles unused objects and interfaces that a build skips, without saving. `export_plcopen` and `import_plcopen`: PLCopen XML with a target folder, all or nothing. Live test in `dev/smoke/smoke_checks.py`.
+- M10: `list_io_links`, `link_io`, `unlink_io`. The server checks direction, size and existing links, because XAE accepts wrong ones and then blocks the next build with a dialog. Live test in `dev/smoke/smoke_io.py`.
+- `link_io` and `list_io_links` with `unlinked` report variables that the code declares but the process image lacks, with the remedy: XAE leaves a new, unused GVL out of it even after a successful build.
+
+### Not included
+
+- Static analysis and the members of library blocks: the Automation Interface of 4024.78 gives no result for either (`dev/SPEC_0_3.md`, C2 and L6).
+
 ## 0.2.0 - 2026-12-15
 
 Scope and probes: `dev/SPEC_0_2.md`.

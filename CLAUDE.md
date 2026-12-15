@@ -7,7 +7,7 @@ Orientation for a Claude Code session working on this repo on the maintainer's W
 `twincat-mcp` is a stdio MCP server, C# on .NET 10, that lets a model read, change and build TwinCAT 3 PLC projects in the engineer's own XAE (TcXaeShell) over out-of-process COM. It is the TwinCAT counterpart of [Gyuro-87/codesys-mcp](https://github.com/Gyuro-87/codesys-mcp): same working method, same tool names where the meaning is the same. Repo: [Gyuro-87/twincat-mcp](https://github.com/Gyuro-87/twincat-mcp), remote `origin`, branch `main`.
 
 - **Target:** TwinCAT 3.1.4024.78, `TcXaeShell.DTE.15.0` (VS 2017 based, 32-bit shell). 4026 (`DTE.17.0`) is planned, not verified; the ProgID is never hard-coded.
-- **Scope:** `dev/SPEC_CORE.md` (0.1, approved) and `dev/SPEC_0_2.md` (0.2: libraries, tasks, references). A rule that a live probe contradicts is changed there first, then in code. Probe results: `dev/PROBES.md`.
+- **Scope:** `dev/SPEC_CORE.md` (0.1, approved), `dev/SPEC_0_2.md` (0.2: libraries, tasks, references) and `dev/SPEC_0_3.md` (0.3: check of all objects, I/O links, PLCopen). A rule that a live probe contradicts is changed there first, then in code. Probe results: `dev/PROBES.md`.
 - **Origin:** parts come from MIT-licensed janwillner/TwincatMCP; `dev/ORIGIN.md` lists them and the notice in `LICENSE` must stay.
 - **Docs:** `README.md` (users), `ARCHITECTURE.md` (how it works), `CHANGELOG.md`, `dev/SMOKE_TEST.md` (live tests).
 
@@ -33,7 +33,8 @@ export DOTNET_ROOT=C:/tools/TwinCAT-MCP/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DO
 4. **Never send `WM_CLOSE` to the hidden "TwinCAT XAE" window**: it deletes `PlcTask.TcTTO`. Close with `Solution.Close` and `DTE.Quit`.
 5. **Saving:** POU text writes give an unsaved document that is saved per object; GVL, DUT and interface text reaches the disk at once. Structure changes need a save of everything and refuse when other items are unsaved. A build saves everything.
 6. **Build pane quirks:** unreadable before the first build of a new XAE; sometimes loses the compiler text (retry); "up to date" reports 0 warnings (repeat those of the last successful build). Message numbers count declaration lines, then implementation lines (`dev/PROBES.md` P3).
-7. **Rename** writes `Plc1.tmcRefac`, which the next build consumes: build before committing a rename.
+7. **I/O links:** XAE accepts double links and wrong sizes silently; a second source for an input, a linked variable that disappears, and an EtherCAT device without any link each open a dialog at the next build.
+8. **Rename** writes `Plc1.tmcRefac`, which the next build consumes: build before committing a rename.
 
 ## Hard rules
 

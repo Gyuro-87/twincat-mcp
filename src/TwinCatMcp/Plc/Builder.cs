@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using EnvDTE;
+using TCatSysManagerLib;
 using TwinCatMcp.Session;
 using Thread = System.Threading.Thread;
 
@@ -43,11 +44,7 @@ public sealed class Builder
 
         var parsed = BuildOutputParser.Parse(output);
         var codes = ReadAll(session);
-        var paths = codes.Keys.ToList();
-        var messages = parsed.Messages
-            .Select(m => BuildMessage.Locate(m, BuildMessage.FindObject(m, paths) is { } path ? codes[path] : null))
-            .OrderBy(m => m.Severity == "error" ? 0 : 1)
-            .ToList();
+        var messages = Locate(parsed.Messages, codes);
         var outcome = Judge(solutionBuild.LastBuildInfo, parsed);
         var fingerprint = Fingerprint(codes);
         var warnings = parsed.Warnings;
@@ -66,10 +63,8 @@ public sealed class Builder
             }
         }
 
-        var configuration = solutionBuild.ActiveConfiguration;
-        var name = configuration is SolutionConfiguration and EnvDTE80.SolutionConfiguration2 full ? $"{full.Name}|{full.PlatformName}" : configuration.Name;
         Last = new BuildResult(
-            session.SolutionPath ?? "", DateTime.Now, name, outcome, parsed.Errors, warnings, messages, saved, fingerprint,
+            session.SolutionPath ?? "", DateTime.Now, ConfigurationOf(solutionBuild), outcome, parsed.Errors, warnings, messages, saved, fingerprint,
             codes.Values.Any(c => c.Kind == PlcKinds.Interface),
             warningsUnknown,
             outcome == "unknown" || (outcome == "failed" && messages.All(m => m.Object is null)) ? Tail(output) : null);
@@ -81,10 +76,63 @@ public sealed class Builder
         return Last;
     }
 
-    private static string RunOnce(XaeSession session, SolutionBuild solutionBuild)
+    /// <summary>
+    /// Compiles every object of a PLC project, also unused ones and interfaces that nothing implements. Saves nothing and
+    /// leaves <see cref="Last"/> alone.
+    /// </summary>
+    public static BuildResult CheckAllObjects(XaeSession session, PlcProject project)
+    {
+        var compiler = project.Nested as ITcPlcIECProject2
+            ?? throw new ToolException("This XAE cannot check all objects (ITcPlcIECProject2 is missing).");
+        var (output, passed) = ("", false);
+        for (var attempt = 0; attempt < Attempts && !BuildOutputParser.HasSummary(output); attempt++)
+        {
+            session.Abandoned.ThrowIfCancellationRequested();
+            output = Capture(session, () => passed = compiler.CheckAllObjects());
+        }
+
+        var parsed = WithoutRepeats(BuildOutputParser.Parse(output));
+        var codes = ReadAll(session);
+        var messages = Locate(parsed.Messages, codes);
+        var outcome = Judge(passed ? 0 : 1, parsed);
+        return new BuildResult(
+            session.SolutionPath ?? "", DateTime.Now, ConfigurationOf(session.Dte.Solution.SolutionBuild), outcome, parsed.Errors, parsed.Warnings,
+            messages, [], Fingerprint(codes), HasInterfaces: false, WarningsUnknown: false,
+            outcome == "unknown" || (outcome == "failed" && messages.All(m => m.Object is null)) ? Tail(output) : null);
+    }
+
+    /// <summary>The check visits some objects twice and prints and counts their messages twice.</summary>
+    internal static BuildOutput WithoutRepeats(BuildOutput output)
+    {
+        var messages = output.Messages.Distinct().ToList();
+        return new BuildOutput(messages, output.Errors - Repeats("error"), output.Warnings - Repeats("warning"));
+
+        int Repeats(string severity) => output.Messages.Count(m => m.Severity == severity) - messages.Count(m => m.Severity == severity);
+    }
+
+    private static List<BuildMessage> Locate(IReadOnlyList<RawMessage> messages, Dictionary<string, PlcCode> codes)
+    {
+        var paths = codes.Keys.ToList();
+        return messages
+            .Select(m => BuildMessage.Locate(m, BuildMessage.FindObject(m, paths) is { } path ? codes[path] : null))
+            .OrderBy(m => m.Severity == "error" ? 0 : 1)
+            .ToList();
+    }
+
+    private static string ConfigurationOf(SolutionBuild solutionBuild)
+    {
+        var configuration = solutionBuild.ActiveConfiguration;
+        return configuration is SolutionConfiguration and EnvDTE80.SolutionConfiguration2 full ? $"{full.Name}|{full.PlatformName}" : configuration.Name;
+    }
+
+    private static string RunOnce(XaeSession session, SolutionBuild solutionBuild) =>
+        Capture(session, () => solutionBuild.Build(WaitForBuildToFinish: true));
+
+    /// <summary>Text that the action adds to the Build pane.</summary>
+    private static string Capture(XaeSession session, Action action)
     {
         var before = ReadPane(session);
-        solutionBuild.Build(WaitForBuildToFinish: true);
+        action();
         var output = ReadPane(session);
 
         // The text may arrive a moment after the call has returned.

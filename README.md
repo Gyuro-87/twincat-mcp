@@ -2,7 +2,7 @@
 
 MCP server that lets an AI model read, change and build TwinCAT 3 PLC projects in the engineer's own XAE window. Counterpart of [codesys-mcp](https://github.com/Gyuro-87/codesys-mcp). Parts of the code come from [janwillner/TwincatMCP](https://github.com/janwillner/TwincatMCP); see [dev/ORIGIN.md](dev/ORIGIN.md).
 
-The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables. Version 0.2 adds libraries, tasks and reference search.
+The server works only in the engineering environment: it cannot activate a configuration, restart TwinCAT, log in, download or write variables. Version 0.3 adds a check of all objects, links between PLC variables and I/O, and PLCopen XML import and export.
 
 ## Requirements
 
@@ -126,6 +126,24 @@ These options are the limits a model cannot change.
 |---|---|
 | `compile_project` | Build; errors and warnings with object, section, line and source line. Saves everything, downloads nothing |
 | `get_compile_messages` | Messages of the last build, optionally for one object; `stale` after a change |
+| `check_all_objects` | Compile every object, also unused ones and interfaces that a build skips. Saves nothing |
+
+### I/O links
+
+| Tool | Description |
+|---|---|
+| `list_io_links` | Links between PLC variables and I/O channels, or with `unlinked` what has no link, with type and size |
+| `link_io` | Link one PLC variable to one channel. Refused when direction or size differ or a side is already linked; `dryRun` |
+| `unlink_io` | Remove one link; `dryRun` |
+
+A PLC variable is written as in the code (`GVL_IO.stIn.aB[1]`), a channel as the end of its XAE path (`Term 2 (EL1008)^Channel 1^Input`). A new `AT %I*` variable can be linked after a build; if no code uses its variable list yet, run `check_all_objects` before that build. `link_io` and `list_io_links` with `unlinked` say when this is needed. Links reach the target only when you activate the configuration in XAE. The server does not scan hardware or create devices.
+
+### PLCopen XML
+
+| Tool | Description |
+|---|---|
+| `export_plcopen` | Export objects or folders with their members to an `.xml` file; the project is not changed |
+| `import_plcopen` | Import such a file, optionally below a folder. All or nothing: refused when one of its names exists; `dryRun` |
 
 Paths look like `Plc1/POUs/FB_Motor/Reset`; the PLC project name may be left out when there is only one. An omitted section stays unchanged, an empty string clears it.
 

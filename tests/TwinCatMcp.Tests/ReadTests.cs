@@ -185,10 +185,10 @@ public sealed class ToolSurfaceTests
 {
     private static readonly string[] Expected =
     [
-        "add_library", "browse_project", "close_project", "compile_project", "configure_task", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
-        "create_or_replace_pou", "create_pou", "create_project", "create_property", "delete_object", "find_references", "get_all_pou_code", "get_compile_messages", "get_library_info", "get_pou_code",
-        "get_project_info", "get_xae_status", "launch_xae", "list_project_libraries", "list_tasks", "open_project", "remove_library", "rename_object", "rename_symbol", "replace_in_pou",
-        "save_project", "search_code", "search_libraries", "set_pou_code", "shutdown_xae",
+        "add_library", "browse_project", "check_all_objects", "close_project", "compile_project", "configure_task", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
+        "create_or_replace_pou", "create_pou", "create_project", "create_property", "delete_object", "export_plcopen", "find_references", "get_all_pou_code", "get_compile_messages", "get_library_info", "get_pou_code",
+        "get_project_info", "get_xae_status", "import_plcopen", "launch_xae", "link_io", "list_io_links", "list_project_libraries", "list_tasks", "open_project", "remove_library", "rename_object", "rename_symbol", "replace_in_pou",
+        "save_project", "search_code", "search_libraries", "set_pou_code", "shutdown_xae", "unlink_io",
     ];
 
     private static readonly List<MethodInfo> Tools = typeof(Cli).Assembly.GetTypes()
@@ -223,7 +223,7 @@ public sealed class ToolSurfaceTests
             root = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar))!;
         }
 
-        var forbidden = new Regex(@"ActivateConfiguration|StartRestartTwinCAT|SetTargetNetId|GenerateBootProject|\.Log(in|off)\s*\(|LoginCmd");
+        var forbidden = new Regex(@"ActivateConfiguration|StartRestartTwinCAT|SetTargetNetId|GenerateBootProject|ScanDevices|AutoSaveProjectToTarget|ConsumeMappingInfo|ClearMappingInfo|\.Log(in|off)\s*\(|LoginCmd");
         var files = Directory.EnumerateFiles(Path.Combine(root, "src", "TwinCatMcp"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\")).ToList();
         Assert.All(files, f => Assert.DoesNotMatch(forbidden, File.ReadAllText(f)));

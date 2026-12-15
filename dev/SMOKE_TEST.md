@@ -21,7 +21,8 @@ $env:PYTHONIOENCODING = "utf-8"
 2. `smoke_read.py` on that fixture;
 3. `smoke_write.py` in `write/`;
 4. `smoke_build.py` in `build/`;
-5. `smoke_library.py`, `smoke_tasks.py` and `smoke_refs.py` (0.2) in their own folders.
+5. `smoke_library.py`, `smoke_tasks.py` and `smoke_refs.py` (0.2) in their own folders;
+6. `smoke_checks.py` and `smoke_io.py` (0.3) in their own folders. The I/O test makes an EtherCAT master with three terminals offline (`create_terminals.ps1`, needs the interop package that a build of the server downloads).
 
 Exit code 0 and `ALL PASSED` only if every check passes. The scripts can also be run alone; `smoke_write.py` and `smoke_build.py` tolerate another open XAE and leave it alone.
 
@@ -47,6 +48,9 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | Repeated builds never lose the messages; `get_compile_messages`, scope, `stale` | build |
 | Libraries: search installed and referenced, add as placeholder, refuse twice / unknown / missing version, contents, use, remove with uses | library |
 | Tasks: list, cycle time against base time, unique priority, dry run, create, call order also on disk, reopen | tasks |
+| `check_all_objects`: errors in an unused block and interface at the right place, each once, nothing saved, last build kept, warnings | checks |
+| PLCopen: export, overwrite rules, refusals, round trip of every object kind with the same code, target folder, failed import taken back | checks |
+| I/O links: what is free, refusals (direction, size, used side, ambiguous, unknown), variables, array elements, structure members and bits, exact `.tsproj` diff, build without a dialog, unlink, reopen | io |
 | `find_references` outside comments and strings, scope, task calls; `rename_symbol` refusals, dry run, `expectedCount`, rename and build | refs |
 | Warnings with place, `hiddenWarnings`; "up to date" keeps warnings; an undone error after a failed build; a change elsewhere is compiled | build |
 
@@ -58,3 +62,7 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-15 | same, new folder | 204 checks, ALL PASSED |
 | 2026-12-15 | 0.2.0 (M7), TwinCAT 3.1.4024.78 | 305 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 305 checks, ALL PASSED |
+| 2026-12-15 | 0.3.0 (M10), TwinCAT 3.1.4024.78 | 449 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 449 checks, ALL PASSED |
+| 2026-12-15 | 0.3.0 with the process image check, TwinCAT 3.1.4024.78 | 459 checks, ALL PASSED |
+| 2026-12-15 | same, new folder | 459 checks, ALL PASSED |
