@@ -1,0 +1,178 @@
+# SPEC 0.6 - visualizations that can be trusted and used for several pages
+
+Status: **approved** 2026-12-16; M19 (0.5.1) is next. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+
+Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
+
+| Release | Content | Needs probes |
+|---|---|---|
+| **0.5.1** | Backup and restore when a visualization is replaced | no |
+| **0.6.0** | References, renames and a variable check that include visualizations | one (R1) |
+| **0.6.1** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.2** | Interfaces, frames with parameters | yes, gate G8 and G9 |
+
+Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
+
+## 1. Findings in 0.5.0
+
+| # | Finding | Evidence |
+|---|---|---|
+| D7 | While a visualization is replaced, the old content is only in memory and in a temporary folder that is always deleted. If XAE ends between `DeleteChild` and the final save, or if both imports fail, uncommitted work is lost | `Visualizations.Replace`: `finally { Directory.Delete(folder, ...) }` |
+| D8 | The old content is put back only when the import or the comparison reports failure. An exception from `SaveAll` or from reading the file after `DeleteChild` leaves the method without a restore | same method, no `catch` around it |
+| D9 | The restore has never run live | README, "Not verified live" |
+| D10 | `rename_symbol` and `find_references` ignore variables in visualizations; for `rename_object` it was not measured | README, "Known limitations" |
+| D11 | Without a client a build gives 0 errors for a visualization with wrong variables. Together with D10 a rename can break pages without any message | `PROBES.md`, 0.5 V3 |
+
+## 2. Release 0.5.1 - backup and restore (M19)
+
+- Before the first `DeleteChild` the old file is written byte for byte to `%LOCALAPPDATA%\twincat-mcp\backup\<time>_<name>.TcVIS`, next to a small text file with the solution and the object path. Not in the project folder, so `git status` stays clean.
+- It is deleted only after the new content is saved, read back and compared. In every other case it stays, and the error names its full path.
+- An exception after `DeleteChild` goes through the same restore as a failed import. If XAE is gone, nothing more is tried: the reply is "outcome unknown" and names the backup.
+- The next change tool on the same solution reports a backup that was left behind, once. The server never restores it by itself and never deletes it.
+- The import step gets an internal seam, so that unit tests can fail each step: trial, import, save, comparison, restore. No switch for this in the released exe.
+
+Done when: unit tests cover every step; `smoke_visu.py` runs the restore once live against a test build that fails the real import, and once with the server's own XAE ended between delete and import (by process id). After both: the project opens, and the backup has the same bytes as the committed file.
+
+## 3. Release 0.6.0 - references and checks
+
+### 3.1 References and renames (M20)
+
+| Tool | Change |
+|---|---|
+| `find_references` | Also reports hits in visualizations: path, element `uid` and name, property path, expression |
+| `rename_symbol` | Also changes them. They count for `expectedCount` and are listed in the dry run |
+| `rename_object` | Corrects what XAE leaves behind in visualizations, see R1 |
+| `delete_object` | Lists uses with the property path, not only the element |
+
+Rules:
+
+- Only expressions are searched: variable properties, tap and toggle variables, frame parameters, the interface. Never labels, tooltips, element names or font names. The words are found with `StLexer`, as in code.
+- `scope` accepts visualizations and folders. Without `scope` everything is searched.
+- **A hit that cannot be written** (unverified property, existing frame parameter, unsupported element, a visualization with a renamed line) stops `rename_symbol` before anything is changed. The reply names each one. No partial rename.
+- **Order:** check for unsaved documents, trial import of every changed visualization, then the code, then the visualizations. If a step fails, code and visualizations are put back. All backups of section 2 are kept until everything is saved.
+- The reply says if the project has no client, because the build cannot confirm the result then.
+
+Probe R1, first: rename an FB, a GVL, a program and a DUT that are used in visualizations, with the visualization closed and open, with and without a client. What does XAE change by itself, on disk and in the editor, and what happens to the visualization with the next build? The server corrects only the rest. If XAE changes the same file later, `rename_object` must wait for it or refuse.
+
+### 3.2 Variable check without a client (M21)
+
+`get_visualization` gets `check` (default false); `add_visu_elements`, `update_visu_elements`, `rename_symbol` and `rename_object` run the check for what they have changed. No new tool.
+
+Each expression is resolved against the declarations of the same PLC project:
+
+| Result | Meaning |
+|---|---|
+| `found` | Every part was found in a declaration |
+| `missing` | A part is certainly not there, for example `GVL_Main` exists but has no `bStrat`. The nearest names are given |
+| `not checked` | Library types, inherited members that are not in the project, function calls, pointers, anything the parser does not know |
+
+- `missing` only when it is certain; otherwise `not checked`. A false alarm is worse than a gap.
+- Resolved are: programs, GVLs, interface variables of the visualization, members of FBs, structures and their base types in the project, array elements.
+- The type of the variable is not checked.
+- The result is a warning. It never blocks a write, because the variable may be created later.
+- The reply keeps saying that only a build with a client is a proof.
+
+Test: the 193 variable properties used for V6 in 0.5 with right and wrong names; the result must never contradict the compiler in a project with a client.
+
+Done when (M20 and M21): unit tests; a new `smoke_visurefs.py` with two visualizations and a client: rename of a variable, an FB and a GVL, build with 0 errors before and after reopening; refusal with a hit that cannot be written leaves `git status` clean; the restore of a rename over two visualizations is tested with the seam of section 2.
+
+## 4. Release 0.6.1 - several pages
+
+### 4.1 Probes (M22)
+
+Throwaway project with a TargetVisualization added as in `smoke_visu.py`. Nothing is activated.
+
+| # | Question | Pass |
+|---|---|---|
+| N1 | How does XAE 4024.78 store "change shown visualization" on a button and on a rectangle? The maintainer makes it by hand: fixed target, target by expression, two actions on one event. Compare with the file before | The form in `VisualElementInputActions` and every other changed place are known |
+| N2 | Can it be added by script to an element without actions, through the import of 0.5? | XAE shows it in the dialog; 0 errors; kept after reopening and after an edit by hand; a wrong target gives an error |
+| N3 | Is the action part of the generated code for **every** position of the element, also the last one? | Same generated parts as after the edit by hand |
+| N4 | Where is the start visualization of a client, and can it be set: through a property of the tree item, or only through the file? | Set without a dialog, kept after reopening, the other settings unchanged |
+
+N3 has a reason: in CODESYS an action on the last element was stored and shown but did nothing at runtime, because the generated input code was not renewed (`codesys-mcp`, CHANGELOG, "Input actions on the last element"). There it was found only at runtime. Without a target the comparison of N3 is the best evidence available; the README must say that it was not verified at runtime.
+
+| Gate | Condition | Otherwise |
+|---|---|---|
+| G6 change of page | N1, N2 and N3 pass | No `actions`; existing ones are shown and kept |
+| G7 start visualization | N4 passes without writing a file in place | No `set_start_visualization`; the reply of `list_visualizations` shows it as today |
+
+### 4.2 Tools (M23)
+
+- `add_visu_elements` and `update_visu_elements` get `actions`, with the names of `codesys-mcp`: `{ "event": "...", "type": "ChangeShownVisualization", "visualization": "VIS_Page2" }`. The target must exist in the same PLC project and must have no interface. `visualizationExpression` only if N1 and N2 cover it.
+- `get_visualization` shows such actions readably. Other action types are named and stay unchanged.
+- `set_start_visualization` (new, tool 49): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
+- `rename_object` and `delete_object` take the targets of these actions into account.
+
+Not in 0.6.1: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+
+Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
+
+## 5. Release 0.6.2 - frames with parameters
+
+This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
+
+### 5.1 Probes (M24)
+
+| # | Question | Pass |
+|---|---|---|
+| I1 | Can the interface of a visualization be written through the import? `VAR_INPUT` and `VAR_IN_OUT`, simple types, a structure, an FB | XAE shows it in the interface editor; 0 errors with a client; kept after reopening |
+| I2 | What does a frame look like with 1, 2 and 5 parameters, made by hand, with every kind of type from I1? | A rule for all places, or a list of kinds that are known |
+| I3 | Can a frame with parameters be built from the interface of the target? | XAE shows reference and values; 0 errors; kept after reopening; a wrong value gives an error |
+| I4 | Can the value of a parameter of an existing frame be changed without touching the trees? | As I3 |
+| I5 | What happens to the frames when the interface of the target changes? | Known. A way without the update dialog, or a clear refusal |
+
+| Gate | Condition | Otherwise |
+|---|---|---|
+| G8 values | I4 passes | Parameter values stay read-only |
+| G9 new frames | I1, I2 and I3 pass at least for `BOOL`, `INT`, `REAL`, `STRING` and FB or structure by `VAR_IN_OUT` | No parameters; the user makes such frames in XAE and, with G8, the server changes the values |
+
+### 5.2 Tools (M25)
+
+- `set_visualization_interface` (new, tool 50): reads or replaces the interface, `dryRun`. The text is checked before writing. Refused while a frame shows the visualization, unless I5 gives a safe way.
+- `update_visu_elements`: values of frame parameters as `References.<visualization>.<parameter>`, the path of `codesys-mcp`.
+- `add_visu_elements`: `Frame reference` may name a visualization with an interface; every `VAR_IN_OUT` parameter must have a value.
+
+Done when: one visualization shown in three frames with different FB instances, 0 errors before and after reopening, and edited by hand in XAE afterwards.
+
+## 6. The maintainer's part
+
+| When | What | Once |
+|---|---|---|
+| M22 and M24 together | Make the elements of N1, I1 and I2 by hand in XAE, from one exact list, and save after each step | yes |
+| Before each release | Look at the pages in XAE and edit one by hand | per release |
+| Pilot, from 0.5.1 on | Use the server on a **copy under git** of a real 4024 project: read, rename, change a page | parallel to 0.6 |
+
+The pilot decides the order of 0.6.1, 0.6.2 and later work. Results are written down without names, code or data of the project: size, what failed, what was missing.
+
+## 7. Safety
+
+- The guards, the trial import and the hash check of 0.5 apply to every new way of writing.
+- Visualization files and client files are never written in place. If N4 needs the import route for a client, the backup of section 2 covers it too.
+- No tool creates a client, a task or a library reference, and nothing is activated.
+- Unit tests for the exact tool list (50 at the end) and the forbidden calls stay.
+- A probe result that contradicts this file is written here first, then the code is changed.
+
+## 8. Milestones
+
+| M | Content | Release |
+|---|---|---|
+| M19 | Backup, restore, seam for tests | **0.5.1** |
+| M20 | R1; references and renames in visualizations | |
+| M21 | Variable check; docs; `smoke_all.py` twice | **0.6.0** |
+| M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
+| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.1** |
+| M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
+| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.2** |
+
+## 9. Not in 0.6
+
+Text lists, image pools, further element types, `WriteVariable` and `ExecuteST` actions, visualization styles, creating clients, 4026, online access.
+
+## 10. Risks
+
+| Risk | Answer |
+|---|---|
+| A rename over code and many visualizations is slow: two imports for each visualization | Only changed ones are imported; measure with 50 visualizations in M20 and report the time in the dry run if it is above 30 s |
+| XAE changes visualizations itself after a rename, and both write the same file | R1 before any code |
+| The variable check reports wrong alarms in real projects | `not checked` is the default for everything unknown; the pilot shows it |
+| An action or a frame looks right in XAE but does nothing at runtime | N3; stated in the README until it was seen on a target |
