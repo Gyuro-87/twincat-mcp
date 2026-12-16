@@ -193,12 +193,21 @@ public sealed class PlcWriter(XaeSession session)
         }
         catch (Exception e) when (!XaeGateway.IsGone(e))
         {
-            foreach (var node in Enumerable.Reverse(created))
+            try
             {
-                Delete(node);
+                foreach (var node in Enumerable.Reverse(created))
+                {
+                    Delete(node);
+                }
+
+                session.SaveAll();
+            }
+            catch (Exception second) when (e is ToolException)
+            {
+                // The first error says what to do, for example where the backup is.
+                throw new ToolException($"{e.Message} Saving after that failed too: {second.Message.Trim()}", second);
             }
 
-            session.SaveAll();
             throw;
         }
 

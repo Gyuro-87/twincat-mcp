@@ -80,6 +80,34 @@ public sealed class GatewayTests : IDisposable
     }
 
     [Fact]
+    public async Task Lost_XAE_behind_an_explained_error_keeps_the_message()
+    {
+        var cause = new COMException("x", unchecked((int)0x800706BE));
+        var error = await Assert.ThrowsAsync<ToolException>(() => Call("t", _ => throw new ToolException("backup is in X", cause)));
+        Assert.Equal("backup is in X", error.Message);
+        Assert.True(XaeGateway.IsGone(error));
+        Assert.False(XaeGateway.IsGone(new ToolException("other", new IOException())));
+    }
+
+    [Fact]
+    public async Task Waiting_that_ends_early_names_the_backup()
+    {
+        using var release = new ManualResetEventSlim();
+        var error = await Assert.ThrowsAsync<ToolException>(() => Call(
+            "update_visu_elements",
+            s =>
+            {
+                s.BackupFile = @"C:\backup\VIS_Page.TcVIS";
+                release.Wait();
+                return 1;
+            },
+            TimeSpan.FromMilliseconds(200),
+            changes: true));
+        release.Set();
+        Assert.Contains(@"C:\backup\VIS_Page.TcVIS", error.Message);
+    }
+
+    [Fact]
     public void Program_starts_outside_our_process_tree_with_the_user_environment()
     {
         var file = Path.Combine(Path.GetTempPath(), $"twincat-mcp {Guid.NewGuid():N}.ps1");

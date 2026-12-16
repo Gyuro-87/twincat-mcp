@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using EnvDTE;
@@ -11,9 +10,6 @@ public sealed partial class Visualizations(XaeSession session)
 {
     /// <summary>Sub type of CreateChild: import a file of XAE.</summary>
     private const int ImportFile = 58;
-
-    /// <summary>Every new content is imported under this name first: an import that fails must not cost the original.</summary>
-    private const string TrialName = "VIS_MCP_Trial";
 
     private readonly PlcReader _reader = new(session);
 
@@ -83,57 +79,66 @@ public sealed partial class Visualizations(XaeSession session)
 
     /// <summary>
     /// Replaces the content: DeleteChild and import of a file, the only way XAE offers (PROBES V3, route R2). The caller has
-    /// checked that nothing is unsaved. Saves everything. On failure the old content is imported again.
+    /// checked that nothing is unsaved. Saves everything. On failure the old content is imported again, see VisuReplacement.
     /// </summary>
     public PlcNode Replace(PlcNode node, string content)
     {
-        var old = ReadText(node);
         var parent = _reader.Resolve(node.Path[..node.Path.LastIndexOf('/')]);
-        var folder = Directory.CreateTempSubdirectory("twincat-mcp").FullName;
+        var file = FileOf(node);
+        using var xae = new XaeTarget(session, parent, node);
+        IVisuTarget target = xae;
+#if VISU_FAULTS
+        target = new VisuFaults(target); // only in the test build of dev/smoke, see the project file
+#endif
         try
         {
-            Remove(parent, TrialName);
-            if (!Import(parent, folder, TrialName, Trial(content, node.Name)))
+            VisuReplacement.Run(target, node.Path, content, Trial(content, node.Name), old =>
             {
-                var lines = VisuEditor.NamedLines(content);
-                throw new ToolException($"XAE cannot load the new content of {node.Path}. Nothing was changed."
-                    + (lines.Count > 0 ? $" The reason is probably {string.Join(", ", lines)}: XAE imports a Line only with the name Line. Ask the user to rename it in XAE." : ""));
-            }
-
-            Remove(parent, TrialName);
-            PlcWriter.Delete(node);
-            var imported = Import(parent, folder, node.Name, content);
-            if (imported)
-            {
-                session.SaveAll();
-                if (VisuEditor.SameContent(content, ReadText(node = PlcWriter.Child(parent, node.Name)!)))
-                {
-                    return node;
-                }
-
-                PlcWriter.Delete(node);
-            }
-
-            if (!Import(parent, folder, node.Name, old))
-            {
-                throw new ToolException($"XAE did not take the new content of {node.Path} and also not the old one: the visualization is missing now, also in the saved project. "
-                    + "Ask the user to close XAE and to restore the files from git.");
-            }
-
-            session.SaveAll();
-            throw new ToolException($"XAE {(imported ? "stored another content than was written for" : "did not load the new content of")} {node.Path}. The old content is back.");
+                var backup = VisuBackup.Create(session.SolutionKey, node.Path, file, old);
+                session.BackupFile = backup.File;
+                return backup;
+            });
         }
         finally
         {
-            Directory.Delete(folder, recursive: true);
+            session.BackupFile = null;
+        }
+
+        return PlcWriter.Child(parent, node.Name)!;
+    }
+
+    private sealed class XaeTarget(XaeSession session, PlcNode parent, PlcNode node) : IVisuTarget, IDisposable
+    {
+        private readonly string _folder = Directory.CreateTempSubdirectory("twincat-mcp").FullName;
+
+        public bool Import(string name, byte[] content) => Visualizations.Import(parent, _folder, name, content);
+
+        public void Remove(string name) => Visualizations.Remove(parent, name);
+
+        public void Delete() => PlcWriter.Delete(node);
+
+        public void Save() => session.SaveAll();
+
+        public byte[] Read() => File.ReadAllBytes(FileOf(PlcWriter.Child(parent, node.Name) ?? throw new ToolException($"{node.Path} is missing in XAE.")));
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(_folder, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // A temporary folder that is still in use must not hide the result.
+            }
         }
     }
 
     /// <summary>A failed import leaves an entry without an object, which crashes XAE at the next opening once it is saved. So it is always removed.</summary>
-    private static bool Import(PlcNode parent, string folder, string name, string content)
+    private static bool Import(PlcNode parent, string folder, string name, byte[] content)
     {
         var file = Path.Combine(folder, name + ".TcVIS");
-        File.WriteAllText(file, content.StartsWith('\uFEFF') ? content : "\uFEFF" + content, new UTF8Encoding(false));
+        File.WriteAllBytes(file, content);
         try
         {
             parent.Item.CreateChild("", ImportFile, null, file);
@@ -172,7 +177,7 @@ public sealed partial class Visualizations(XaeSession session)
     private static string Trial(string content, string name)
     {
         var id = Regex.Match(content, "<Visu Name=\"[^\"]+\" Id=\"\\{([^}]+)\\}\"").Groups[1].Value;
-        return content.Replace(id, Guid.NewGuid().ToString()).Replace($"<Visu Name=\"{name}\"", $"<Visu Name=\"{TrialName}\"");
+        return content.Replace(id, Guid.NewGuid().ToString()).Replace($"<Visu Name=\"{name}\"", $"<Visu Name=\"{VisuReplacement.TrialName}\"");
     }
 
     private static string ProjectFolder(PlcNode node)

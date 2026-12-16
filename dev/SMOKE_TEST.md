@@ -26,6 +26,13 @@ $env:PYTHONIOENCODING = "utf-8"
 7. `smoke_multi.py` (0.4): a solution with two PLC projects, the second made with `dev/load/xae.ps1`.
 8. `smoke_visu.py` (0.5): create, list, read, rename and delete visualizations; the elements to read come from the unit test fixtures. One element of each type is added, changed and partly deleted; wrong variables are reported by the compiler; build with 0 errors before and after reopening. The client is added over COM (`dev/load/xae.ps1 -Action client`).
 
+`smoke_restore.py` (0.5.1) is not part of `smoke_all.py`, because it needs a second exe, a test build in which replacing a visualization fails (`dev/smoke/VisuFaults.cs`). Never release that build; its version ends with `-faults`.
+
+```powershell
+dotnet publish src/TwinCatMcp -c Release --self-contained -p:PublishSingleFile=true -p:VisuFaults=true --artifacts-path <temp folder> -o <faults folder>
+.venv\Scripts\python.exe dev/smoke/smoke_restore.py <twincat-mcp.exe> <faults folder>\twincat-mcp.exe <empty folder>
+```
+
 Exit code 0 and `ALL PASSED` only if every check passes. The scripts can also be run alone; `smoke_write.py` and `smoke_build.py` tolerate another open XAE and leave it alone.
 
 Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**, each time in a new empty folder.
@@ -55,6 +62,7 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | I/O links: what is free, refusals (direction, size, used side, ambiguous, unknown), variables, array elements, structure members and bits, exact `.tsproj` diff, build without a dialog, unlink, reopen | io |
 | `find_references` outside comments and strings, scope, task calls; `rename_symbol` refusals, dry run, `expectedCount`, rename and build | refs |
 | Visualizations: create, read, rename, delete; all 8 element types added, changed, deleted; refusals (stale hash, unknown path, unsaved editor, empty frame); wrong variables reported; build before and after reopening | visu |
+| Replacing a visualization: XAE refuses the real import, XAE ended by process id between delete and import; backup with the committed bytes, reported once; refusal without the file for `.sln` and `.tsproj`, closed and opened by hand (that XAE still runs), and for an empty and a cut file; the same for a POU, missing also for a GVL, data type, interface, task, text list and the visualization manager, but not for the `.tmc`; build after both | restore |
 | Warnings with place, `hiddenWarnings`; "up to date" keeps warnings; an undone error after a failed build; a change elsewhere is compiled | build |
 
 ## Results
@@ -79,4 +87,22 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-15 | 0.5.0 with the line width fix | 653 checks, ALL PASSED |
 | 2026-12-15 | same, new folder | 1 failed: the new fixture project was saved with a pinned TwinCAT version, probably by a stray click in the XAE window; the server never writes that setting |
 | 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1 (M19), `smoke_restore.py` | 85 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 85 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1 (M19), `smoke_all.py` | 653 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1 (M19) with the file check, `smoke_restore.py` | 134 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 134 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1 (M19) with the file check, `smoke_all.py` | 653 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1 (M19) with GVL, data type and interface, `smoke_restore.py` | 139 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 139 checks, ALL PASSED |
+| 2026-12-16 | same, `smoke_all.py` | failed from `smoke_tasks.py` on: XAE showed "Initialize PLC failed !" in `create_project` (`PROBES.md`, M19) |
+| 2026-12-16 | same, new folder, repeated | 653 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1, all object files checked, `smoke_restore.py` | 141 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | stopped: XAE showed "Closing project failed!" when the script closed a damaged project (`PROBES.md`, M19); the script now ends that XAE by process id |
+| 2026-12-16 | same, new folder, changed script | 141 checks, ALL PASSED |
+| 2026-12-16 | 0.5.1, all object files checked, `smoke_all.py` | 653 checks, ALL PASSED |
 | 2026-12-16 | same, new folder | 653 checks, ALL PASSED |

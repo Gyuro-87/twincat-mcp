@@ -32,16 +32,21 @@ public static partial class SolutionFiles
             throw new ToolException($"File not found: {path}");
         }
 
+        return Projects(path).Select(ReadVersion).ToList();
+    }
+
+    /// <summary>Existing .tsproj files of a .sln, or the .tsproj itself.</summary>
+    public static IReadOnlyList<string> Projects(string path)
+    {
         if (!IsSolution(path))
         {
-            return [ReadVersion(path)];
+            return [path];
         }
 
         var directory = Path.GetDirectoryName(path)!;
         return ProjectLine().Matches(File.ReadAllText(path))
             .Select(m => Path.GetFullPath(Path.Combine(directory, m.Groups["path"].Value)))
             .Where(File.Exists)
-            .Select(ReadVersion)
             .ToList();
     }
 

@@ -65,12 +65,13 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
         {
             if (await WatchAsync(task, limit, cancellationToken).ConfigureAwait(false) is { } reason)
             {
-                throw new ToolException(changes ? $"{reason} The outcome of {tool} is unknown: read the object before retrying." : reason);
+                var backup = session.BackupFile is { } file ? $" The old content of the visualization is in {file}." : "";
+                throw new ToolException(changes ? $"{reason} The outcome of {tool} is unknown: read the object before retrying.{backup}" : reason);
             }
 
             return await task.ConfigureAwait(false);
         }
-        catch (Exception e) when (e is not ToolException)
+        catch (Exception e) when (e is not ToolException || IsGone(e))
         {
             logger.LogWarning(e, "{Tool} failed", tool);
             throw await TranslateAsync(e).ConfigureAwait(false);
@@ -154,7 +155,7 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
                     return true;
                 },
                 TimeSpan.Zero).ConfigureAwait(false);
-            return new ToolException("XAE is no longer running (closed or crashed). The session was reset; call open_project to continue.", error);
+            return error as ToolException ?? new ToolException("XAE is no longer running (closed or crashed). The session was reset; call open_project to continue.", error);
         }
 
         return error is COMException com
@@ -164,7 +165,8 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
 
     private static bool IsRejected(COMException error) => unchecked((uint)error.HResult) is 0x80010001 or 0x8001010A;
 
-    /// <summary>RPC_S_SERVER_UNAVAILABLE, RPC_S_CALL_FAILED, RPC_E_DISCONNECTED.</summary>
+    /// <summary>RPC_S_SERVER_UNAVAILABLE, RPC_S_CALL_FAILED, RPC_E_DISCONNECTED, also as the cause of an explained error.</summary>
     public static bool IsGone(Exception error) => error is InvalidComObjectException
-        || (error is COMException com && unchecked((uint)com.HResult) is 0x800706BA or 0x800706BE or 0x80010108);
+        || (error is COMException com && unchecked((uint)com.HResult) is 0x800706BA or 0x800706BE or 0x80010108)
+        || (error is ToolException { InnerException: { } cause } && IsGone(cause));
 }

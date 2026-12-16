@@ -54,6 +54,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 
 - Address an element by `uid` when names repeat, and always for a `Line`: lines cannot have a name of their own.
 - Only the saved file can be read and changed. If the user has unsaved edits in the editor, ask them to save; a change closes the open editor of the visualization.
+- If a change of a visualization fails, the reply names a backup of the old content. Tell the user; never delete it yourself. If a tool refuses to connect because a file of the PLC project is missing, empty or not readable, do not try to open the project another way: XAE would crash. Show the user the files, and ask before you copy a backup back or restore from git. If XAE has the solution open, the user must close it without saving first.
 - A `Frame` needs `Frame reference`, a visualization without parameters. Frames with parameters, and changes to existing references, are for the user.
 - A visualization shown in a frame cannot be renamed: XAE would lose the parameters of the frame.
 - `rename_object`, `rename_symbol` and `find_references` do not look for variables in visualizations. After a rename, check the pages that use the name and correct them with `update_visu_elements`.

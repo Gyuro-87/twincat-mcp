@@ -203,7 +203,9 @@ A build message:
 - **Frames:** a new frame can show only a visualization without parameters; the reference of an existing frame cannot be changed.
 - **Lines:** XAE does not import a `Line` with a name other than `Line`. The server cannot change a visualization that has a renamed line, and says which one it is.
 - **Renames and visualizations:** `rename_symbol` and `find_references` ignore variables in visualizations, and whether `rename_object` updates them was not measured.
-- Not verified live: a visualization running on a target, putting the old content back when XAE takes the trial import but not the real one, a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
+- **Backups of visualizations:** when changing a visualization fails, its old file stays in `%LOCALAPPDATA%\twincat-mcp\backup` with a text file that names the solution, the files and the object. The server reports it but never deletes it: delete it yourself when you do not need it.
+- **Damaged projects:** XAE crashes when a file listed in the `.plcproj` is missing, empty or cut. The server checks this before it connects, for visualizations, POUs, GVLs, data types, interfaces, tasks, the global text list and the visualization manager, but not for other kinds of files.
+- Not verified live: a PLC project in its own `.xti` file for that check, a visualization running on a target, a logged-in XAE (the refusal is tested only in the "not logged in" state), German XAE output, `RPC_E_CALL_REJECTED` retries under real load.
 
 ## Development
 

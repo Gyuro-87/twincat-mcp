@@ -166,4 +166,27 @@ New throwaway project, every step committed. The elements used for V3, V4, V8 an
 - **XAE imports a Line only if its `VisualElementName` is `Line`.** Any other name (8 tried) fails without an error; every other difference to the template was tried alone and works. The other types take any name. When a project is opened, a renamed line loads and builds. Several lines named `Line` are fine. So `add_visu_elements` gives a line no other name, and a visualization with a renamed line cannot be changed by the tools: the trial import fails and the reply names the line.
 - **A line has two members for the line width:** `3107618019` is the one XAE shows, `2678395525` (the line width of the other types) is unused. Found in the maintainer's live test: the diff showed only the unused one, so a change of the width alone was taken for no change.
 - **The trial import is worth it:** the failure above left the original untouched.
-- XAE keeps a lock file `<solution>.project.~u`. After a crash it stays, and the next opening reports that projects were not loaded correctly until it is deleted.
+- XAE keeps a lock file `<solution>.project.~u`. After a crash it stays. **Corrected in M19:** the earlier note said that the next opening reports projects that were not loaded correctly until it is deleted; that could not be reproduced, see "Replacing that fails".
+
+### Replacing that fails (M19, 2026-12-16)
+
+- **`DeleteChild` deletes the `.TcVIS` at once; the `.plcproj` keeps the entry until it is saved.** If XAE is ended in between, the file is missing and listed.
+- **XAE crashes on such a project:** it opens without a dialog, and ends with an access violation (`0xc0000005` in `TwinCAT System Manager.dll`, always the same offset in the Windows event log) when the tree is read. Opening alone, also by hand, does not crash it. With the file copied back it opens and builds with 0 errors.
+- **Not only visualizations, and not only missing files.** Each tried on a fresh copy, read with server 0.5.0, which has no check. All crashed:
+
+| File listed in the `.plcproj` | missing | cut | empty |
+|---|---|---|---|
+| `.TcVIS` | crash (5 of 5) | crash (1 of 1) | crash (1 of 1) |
+| `.TcPOU` of a function block | crash (1 of 1) | crash (1 of 1) | crash (1 of 1) |
+| `.TcPOU` of `MAIN` | crash (1 of 1) | - | - |
+| `.TcGVL`, `.TcDUT`, `.TcIO` | crash (1 of 1 each) | - | - |
+| `.TcTTO` | crash (2 of 2) | crash (1 of 1) | - |
+| `.TcGTLO`, `.TcVMO` | crash (1 of 1 each) | crash (1 of 1 each) | - |
+| `.tmc` | no harm, XAE makes it again, 0 errors | - | - |
+
+  The server checks all kinds of this table except `.tmc` (SPEC_0_6 section 2). Other kinds were not tried. The check of 3,000 POUs took 4.3 s the first time and 0.45 s when Windows had the files in its cache.
+- **The lock file `<solution>.project.~u` does no harm.** It holds four lines: Windows user, computer, process id of the XAE, time. XAE deletes it when the solution is closed. With it left behind, the project opened without a dialog, the tree was complete and the build gave 0 errors in every case: XAE ended by process id, XAE crashed, a process id that is still alive, another user and computer. With the solution already open in one XAE, a second one opened it too, without any warning, and the lock kept the process id of the first. So it protects nothing, and the server need not delete it. The text in the output window of XAE could not be read in these probes; a message there, without a dialog, is possible.
+- **A refused real import after a good trial import:** removing the entry and importing the old file works in the same XAE. The file has the same bytes as before, and no other project file differs except `<project>.tsproj.bak`: XAE copies the previous `.tsproj` there on every save.
+- With the first save after reopening XAE adds `TmcPath` to the `Instance` in the `.tsproj`, also when nothing was changed.
+- **`create_project` failed once in more than 50 live runs (2026-12-16):** while XAE made the PLC project from the standard template, it showed "Initialize PLC failed ! Object reference not set to an instance of an object." and waited for OK. Not reproduced and the cause is not known; the code of `create_project` is the same as in 0.5.0, memory and disk were free. The server reported the dialog and left it open, as intended.
+- **Closing a project with a missing file can fail (2026-12-16):** `Solution.Close(false)` on an XAE opened by hand with a missing `MAIN.TcPOU` showed "Closing project failed! Visual Studio will restart now. Index was outside the bounds of the array." and waited for OK. Once in 20 closings of such projects. Nothing was saved: only the file that was missing before differed from the commit. XAE was gone afterwards and no new one was seen; who closed the dialog is not known. `smoke_restore.py` now ends that XAE by its process id.

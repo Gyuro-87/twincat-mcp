@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>TwinCatMcp</RootNamespace>
     <AssemblyName>twincat-mcp</AssemblyName>
-    <Version>0.5.0</Version>
+    <Version>0.5.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -22,6 +22,16 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\*.md;Resources\*.json;Resources\*.TcVIS" LogicalName="TwinCatMcp.Resources.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Only for the live test of the restore (dev/smoke/smoke_restore.py): a build that makes a replacement fail. Never released. -->
+  <PropertyGroup Condition="'$(VisuFaults)' == 'true'">
+    <Version>0.5.1-faults</Version>
+    <DefineConstants>$(DefineConstants);VISU_FAULTS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(VisuFaults)' == 'true'">
+    <Compile Include="..\..\dev\smoke\VisuFaults.cs" />
   </ItemGroup>
 
   <ItemGroup>

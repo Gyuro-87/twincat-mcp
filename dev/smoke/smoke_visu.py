@@ -18,7 +18,7 @@ import time
 
 import pythoncom
 import win32com.client
-from smoke_common import Server, check, finish, git, modal_windows, shells
+from smoke_common import Server, add_client, check, finish, git, modal_windows, shells, start_with
 
 SERVER, FOLDER = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 PLC = FOLDER / "Smoke" / "Smoke" / "Plc1"
@@ -74,21 +74,6 @@ def paste_in_editor(pid, name):
     for command in ("Edit.SelectAll", "Edit.Copy", "Edit.Paste"):
         retry(lambda: xae.ExecuteCommand(command))
     return retry(lambda: [d.Name for d in xae.Documents if not d.Saved])
-
-
-def add_client(pid):
-    script = pathlib.Path(__file__).resolve().parents[1] / "load" / "xae.ps1"
-    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-ProcessId", str(pid), "-Action", "client",
-                           "-Name", "TIPC^Plc1^Plc1 Project^Visualization Manager"], capture_output=True, text=True)
-    check("client added", done.returncode == 0, done.stdout + done.stderr)
-
-
-def start_with(name):
-    file = PLC / "Visualization Manager.TcVMO"
-    text = file.read_bytes().decode("utf-8")
-    new, count = re.subn(r'<(?:n n="StartVisu" />|v n="StartVisu">[^<]*</v>)(?!\s*<[nv] n="StartVisu33")', f'<v n="StartVisu">"{name}"</v>', text)
-    check("start visualization set", count == 1, count)
-    file.write_bytes(new.encode("utf-8"))
 
 
 async def closed(pid):
@@ -268,7 +253,7 @@ async def main():
     commit("closed")
     for name in ("VIS_Page", "VIS_Part"):
         fill(name)
-    start_with("VIS_Edit")
+    start_with(PLC, "VIS_Edit")
     commit("content of the fixtures")
     before = set(shells())
     async with Server(SERVER) as a:

@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1) is next. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1) is done, M20 is next. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -28,10 +28,15 @@ Each release is complete on its own and is released before the next one starts. 
 - Before the first `DeleteChild` the old file is written byte for byte to `%LOCALAPPDATA%\twincat-mcp\backup\<time>_<name>.TcVIS`, next to a small text file with the solution and the object path. Not in the project folder, so `git status` stays clean.
 - It is deleted only after the new content is saved, read back and compared. In every other case it stays, and the error names its full path.
 - An exception after `DeleteChild` goes through the same restore as a failed import. If XAE is gone, nothing more is tried: the reply is "outcome unknown" and names the backup.
+- **Found in the live test of M19 (2026-12-16):** `DeleteChild` deletes the file at once, but the `.plcproj` keeps the entry until it is saved. If XAE ends in between, XAE crashes after the next opening as soon as the tree is read. Therefore the server checks the files on disk **before it starts XAE, opens a solution in a running XAE or adopts one**, and before any access to the tree:
+  - It refuses if a `.plcproj` of the solution lists a `.TcVIS`, `.TcPOU`, `.TcGVL`, `.TcDUT`, `.TcIO`, `.TcTTO`, `.TcGTLO` or `.TcVMO` that is missing, empty or not readable XML, whether a backup exists or not. The kinds besides `.TcVIS` were added after the live probes of M19 (approved 2026-12-16): XAE crashes on them in the same way, and a failed git merge can leave it. Backups exist only for visualizations. Files of other kinds are not checked; a missing `.tmc` does no harm and must not be refused. This holds for `open_project`, `launch_xae` and the automatic connection, for a `.sln` and a `.tsproj`.
+  - The reply lists every such file, with its backup if there is one and the command that copies it back; otherwise it points to git. It asks the user to close XAE **without saving** first if the solution is open.
+  - A session that is already connected is not checked again.
+- The text file next to a backup holds the full paths of the solution, the `.plcproj` and the `.TcVIS`, and the object path.
 - The next change tool on the same solution reports a backup that was left behind, once. The server never restores it by itself and never deletes it.
 - The import step gets an internal seam, so that unit tests can fail each step: trial, import, save, comparison, restore. No switch for this in the released exe.
 
-Done when: unit tests cover every step; `smoke_visu.py` runs the restore once live against a test build that fails the real import, and once with the server's own XAE ended between delete and import (by process id). After both: the project opens, and the backup has the same bytes as the committed file.
+Done when: unit tests cover every step; `smoke_visu.py` runs the restore once live against a test build that fails the real import, and once with the server's own XAE ended between delete and import (by process id). After both: the project opens (after the second one when the backup was copied back), and the backup has the same bytes as the committed file. The refusal is tested live with the solution closed, and with the solution opened by hand in XAE: that XAE must still run afterwards. Unit tests: `.sln` and `.tsproj`, missing, empty and cut file of every kind, two files at once, with and without a backup, names with spaces and `ő`.
 
 ## 3. Release 0.6.0 - references and checks
 

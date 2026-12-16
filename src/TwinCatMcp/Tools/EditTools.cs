@@ -18,7 +18,14 @@ public sealed class ChangeRunner(XaeGateway gateway, ChangeGuard guard)
         {
             s.EnsureProject();
             var facts = guard.Check(s);
-            return string.Concat(facts.Select(f => $"Note: {f}\n")) + change(s);
+            var left = VisuBackup.Left(s.SolutionKey);
+            var reply = string.Concat(facts.Concat(left.Select(b => b.Describe())).Select(f => $"Note: {f}\n")) + change(s);
+            foreach (var backup in left)
+            {
+                backup.MarkReported(); // not before: an error would have hidden the note
+            }
+
+            return reply;
         }, cancellationToken, timeout, changes: true);
 }
 

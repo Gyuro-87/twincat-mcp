@@ -36,7 +36,7 @@ export DOTNET_ROOT=C:/tools/TwinCAT-MCP/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DO
 7. **I/O links:** XAE accepts double links and wrong sizes silently; a second source for an input, a linked variable that disappears, and an EtherCAT device without any link each open a dialog at the next build.
 8. **Rename** writes `Plc1.tmcRefac`, which the next build consumes: build before committing a rename.
 9. **Tasks:** a PLC task belongs to the system task in its `LinkedTask`, whatever its name. XAE copies a new cycle time into the `.TcTTO` file only when the priority changes; with a stale file the link is gone after reopening.
-10. **Visualizations:** only the saved `.TcVIS` can be read; it is replaced by `DeleteChild` and an import (`CreateChild` 58), never written in place. A failed import reports nothing and leaves an entry that crashes XAE at the next opening once it is saved. The compiler checks a visualization only through a client.
+10. **Visualizations:** only the saved `.TcVIS` can be read; it is replaced by `DeleteChild` and an import (`CreateChild` 58), never written in place. A failed import reports nothing and leaves an entry that crashes XAE at the next opening once it is saved. A listed object file (`.TcVIS`, `.TcPOU`, `.TcGVL`, `.TcDUT`, `.TcIO`, `.TcTTO`, `.TcGTLO`, `.TcVMO`) that is missing, empty or cut crashes it too when the tree is read (`PlcFiles` checks them before connecting), so the old file is kept in `%LOCALAPPDATA%\twincat-mcp\backup` while it is replaced. The compiler checks a visualization only through a client.
 
 ## Hard rules
 

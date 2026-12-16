@@ -167,6 +167,11 @@ public sealed class ProjectTools(XaeGateway gateway, XaeSession session, ChangeR
     private static object Connection(XaeSession s)
     {
         var solution = s.SolutionPath;
+        if (solution is not null)
+        {
+            s.RequireFiles(s.Dte);
+        }
+
         var unsaved = solution is null ? [] : s.UnsavedItems();
         return new
         {

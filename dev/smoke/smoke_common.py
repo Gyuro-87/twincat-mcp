@@ -1,6 +1,7 @@
 """Shared helpers of the live smoke tests."""
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -24,13 +25,14 @@ def check(name, ok, detail=""):
 
 
 class Server:
-    def __init__(self, executable, *args):
+    def __init__(self, executable, *args, env=None):
         self.executable = executable
+        self.env = env  # in addition to the default one
         self.args = list(args)
 
     async def __aenter__(self):
         self.log = open(pathlib.Path(tempfile.gettempdir()) / "twincat-mcp-smoke.log", "a", encoding="utf-8")
-        self.stdio = stdio_client(StdioServerParameters(command=self.executable, args=["--verbose", *self.args]), errlog=self.log)
+        self.stdio = stdio_client(StdioServerParameters(command=self.executable, args=["--verbose", *self.args], env=self.env), errlog=self.log)
         read, write = await self.stdio.__aenter__()
         self.session = ClientSession(read, write)
         await self.session.__aenter__()
@@ -116,6 +118,21 @@ def close_dialog(pid, helper):
         helper.wait(10)
     except subprocess.TimeoutExpired:
         helper.kill()
+
+
+def add_client(pid):
+    script = pathlib.Path(__file__).resolve().parents[1] / "load" / "xae.ps1"
+    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-ProcessId", str(pid), "-Action", "client",
+                           "-Name", "TIPC^Plc1^Plc1 Project^Visualization Manager"], capture_output=True, text=True)
+    check("client added", done.returncode == 0, done.stdout + done.stderr)
+
+
+def start_with(plc, name):
+    file = plc / "Visualization Manager.TcVMO"
+    text = file.read_bytes().decode("utf-8")
+    new, count = re.subn(r'<(?:n n="StartVisu" />|v n="StartVisu">[^<]*</v>)(?!\s*<[nv] n="StartVisu33")', f'<v n="StartVisu">"{name}"</v>', text)
+    check("start visualization set", count == 1, count)
+    file.write_bytes(new.encode("utf-8"))
 
 
 def close_xae():

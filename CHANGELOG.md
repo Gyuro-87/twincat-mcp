@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.1 - 2026-12-16
+
+First part of `dev/SPEC_0_6.md` (M19): a visualization cannot get lost any more while it is replaced.
+
+### Fixed
+
+- If XAE ended between deleting and importing a visualization, or if an import failed, uncommitted content was lost (0.5.0). The old file is now kept in `%LOCALAPPDATA%\twincat-mcp\backup` until the new content is saved, read back and compared. After a failure it stays there and the error names it.
+- An error while saving or reading back left the visualization without the old content. Now every failure after the delete puts it back.
+- XAE crashes when it reads a project that lists a missing, empty or cut object file (visualization, POU, GVL, data type, interface, task, text list, visualization manager), for example after XAE ended in the middle of a change or after a failed git merge. The server now checks the files before it starts XAE or connects to one, refuses, and names every such file, for a visualization with its backup and the command that copies it back. An XAE that the user has opened with such a project keeps running.
+
+### Added
+
+- The next change tool on the same solution reports a backup that was left behind, once. The server never restores or deletes it by itself.
+- Live test of both cases (`dev/smoke/smoke_restore.py`) with a test build; the released exe has no switch for it.
+
 ## 0.5.0 - 2026-12-16
 
 PLC visualizations (`dev/SPEC_0_5.md`). Verified on TwinCAT 3.1.4024.78.
