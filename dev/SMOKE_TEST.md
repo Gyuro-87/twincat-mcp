@@ -111,5 +111,6 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-16 | 0.6.0-dev (M20), `smoke_visurefs.py` with the test build | 103 checks, ALL PASSED |
 | 2026-12-16 | same, new folder | 103 checks, ALL PASSED |
 | 2026-12-16 | 0.6.0-dev (M20), `smoke_all.py` | 747 checks, ALL PASSED |
-| 2026-12-16 | same, new folder | 28 FAILED in `smoke_tasks.py` and `smoke_refs.py`: the XAE of `shutdown_xae` had not ended yet when the project was opened again; `smoke_tasks.py` and `smoke_multi.py` now wait for that |
+| 2026-12-16 | same, new folder | 28 FAILED in `smoke_tasks.py` and `smoke_refs.py`: the XAE of `shutdown_xae` had not ended yet when the project was opened again; both scripts with that sequence then waited for the end |
 | 2026-12-16 | same, new folder, changed scripts | 747 checks, ALL PASSED |
+| 2026-12-16 | 0.6.0-dev with the wait in `shutdown_xae`, `smoke_tasks.py` three times, `smoke_multi.py` once | 51 checks each and 66 checks, ALL PASSED; the call takes 2 to 5 s |

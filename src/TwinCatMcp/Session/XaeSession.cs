@@ -24,6 +24,8 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
     private static readonly TimeSpan LoadLimit = TimeSpan.FromSeconds(180);
     private static readonly TimeSpan OtherShellLimit = TimeSpan.FromSeconds(3);
 
+    private static readonly TimeSpan QuitLimit = TimeSpan.FromSeconds(15);
+
     private readonly HashSet<int> _launched = [];
     private DTE2? _dte;
     private readonly CheckedOpening _checked = new();
@@ -462,7 +464,8 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
 
     /// <param name="save">True saves everything, false discards it, null refuses when something is unsaved.</param>
     /// <param name="quit">Also ends XAE.</param>
-    public void Close(bool? save, bool quit)
+    /// <returns>The process id of an XAE that was still running QuitLimit after it was told to end, otherwise null.</returns>
+    public int? Close(bool? save, bool quit)
     {
         var dte = Dte;
         if (!Owned)
@@ -486,12 +489,34 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
             dte.Solution.Close(false);
         }
 
-        if (quit)
+        if (!quit)
         {
-            dte.Quit();
-            Reset();
+            return null;
+        }
+
+        // Quit returns before the process has ended, and such an XAE does not answer the next open_project.
+        // The connection is dropped only after that, so that a dialog at the end is still noticed.
+        var processId = _processId;
+        using var process = OpenProcess(processId);
+        dte.Quit();
+        var ended = HasEnded(process, QuitLimit);
+        Reset();
+        return ended ? null : processId;
+    }
+
+    private static Process? OpenProcess(int processId)
+    {
+        try
+        {
+            return Process.GetProcessById(processId);
+        }
+        catch (ArgumentException)
+        {
+            return null;
         }
     }
+
+    internal static bool HasEnded(Process? process, TimeSpan limit) => process is null || process.WaitForExit((int)limit.TotalMilliseconds);
 
     // ---- projects
 

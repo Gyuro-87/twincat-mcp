@@ -136,4 +136,23 @@ public sealed class GatewayTests : IDisposable
             File.Delete(output);
         }
     }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(20, false)]
+    public void End_of_a_process_is_awaited_up_to_the_limit(int seconds, bool ends)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            Path.Combine(Environment.SystemDirectory, "ping.exe"), $"-n {seconds} 127.0.0.1") { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        try
+        {
+            Assert.Equal(ends, XaeSession.HasEnded(process, ends ? TimeSpan.FromSeconds(15) : TimeSpan.FromMilliseconds(300)));
+            Assert.Equal(ends, process.HasExited);
+            Assert.True(XaeSession.HasEnded(null, TimeSpan.Zero));
+        }
+        finally
+        {
+            process.Kill();
+        }
+    }
 }

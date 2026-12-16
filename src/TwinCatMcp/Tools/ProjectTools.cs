@@ -55,8 +55,9 @@ public sealed class ProjectTools(XaeGateway gateway, XaeSession session, ChangeR
         CancellationToken cancellationToken = default)
         => gateway.CallAsync("shutdown_xae", s =>
         {
-            s.Close(save, quit: true);
-            return "XAE was closed.";
+            return s.Close(save, quit: true) is { } left
+                ? $"XAE was told to close, but its process (pid {left}) is still running. Wait until it has ended before you call open_project; if it stays, ask the user to look at it."
+                : "XAE was closed.";
         }, cancellationToken);
 
     [McpServerTool(Name = "get_xae_status", ReadOnly = true, OpenWorld = false)]

@@ -19,6 +19,7 @@ First part (M20) of 0.6.0 in `dev/SPEC_0_6.md`: names in visualizations.
 
 ### Fixed
 
+- `shutdown_xae` returned before XAE had ended, so `open_project` right after it could fail with "is running but does not answer". It now waits for the end, at most 15 s, and says so if XAE is still running.
 - The files were not checked again when the same solution was closed and opened again in the connected XAE (0.5.1).
 - The variable of `Font variables.Size` was shown as "not shown" after XAE had saved the visualization itself. It is now read, and keeps its form and unit when it is written.
 

@@ -87,10 +87,7 @@ async def main():
         await a.ok("builds", "compile_project", ['"succeeded"', '"errors": 0'])
         await a.ok("shutdown_xae", "shutdown_xae")
 
-        for _ in range(60):  # the process lives a little longer than the call
-            if shells() == others:
-                break
-            await asyncio.sleep(0.5)
+        check("XAE has ended when the call returns", shells() == others, shells())
         await a.ok("reopen", "open_project", solutionPath=str(FOLDER / "Smoke" / "Smoke.sln"))
         found = await tasks()
         check("kept after reopening", sorted(found) == ["PlcTask", "PlcTask1"] and found["PlcTask"]["cycleTime"] == "T#10MS" and found["PlcTask1"]["cycleTime"] == "T#20MS"
