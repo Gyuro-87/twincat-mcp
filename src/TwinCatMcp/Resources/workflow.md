@@ -17,9 +17,9 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | A new block with methods, properties and actions | `create_or_replace_pou` (try `dryRun` first) |
 | One new member | `create_method`, `create_property`, `create_action` |
 | Types, globals, folders | `create_dut`, `create_gvl`, `create_folder` |
-| Rename an object | `rename_object`: XAE rewrites the references; build before the commit |
+| Rename an object | `rename_object`: XAE rewrites the references; read what the reply says about visualizations; build before the commit |
 | Rename a variable or other identifier | `rename_symbol`: dry run first, limit `scope` to the objects that use that one symbol, build after |
-| Where is X used | `find_references` (textual: also finds other symbols with the same name) |
+| Where is X used | `find_references`: code and visualizations (textual: also finds other symbols with the same name) |
 | Libraries | `search_libraries`, `get_library_info` (inputs and outputs of an FB), `add_library`, `remove_library` |
 | Tasks | `list_tasks`, `configure_task` (cycle time, priority, program calls) |
 | I/O links | `list_io_links` (`unlinked` shows what is free; in a large project with `side` or a terminal name as `filter`), `link_io`, `unlink_io` |
@@ -57,7 +57,8 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 - If a change of a visualization fails, the reply names a backup of the old content. Tell the user; never delete it yourself. If a tool refuses to connect because a file of the PLC project is missing, empty or not readable, do not try to open the project another way: XAE would crash. Show the user the files, and ask before you copy a backup back or restore from git. If XAE has the solution open, the user must close it without saving first.
 - A `Frame` needs `Frame reference`, a visualization without parameters. Frames with parameters, and changes to existing references, are for the user.
 - A visualization shown in a frame cannot be renamed: XAE would lose the parameters of the frame.
-- `rename_object`, `rename_symbol` and `find_references` do not look for variables in visualizations. After a rename, check the pages that use the name and correct them with `update_visu_elements`.
+- `rename_symbol` also changes visualizations, or nothing at all: if it names places that it cannot change, show them to the user, who can change them in XAE.
+- `rename_object` lists the places in visualizations that keep the old name. After renaming a property or method, check each one and correct it with `update_visu_elements`; it can mean a member of another type. Frames that keep an old type are for the user.
 
 ## When something blocks
 

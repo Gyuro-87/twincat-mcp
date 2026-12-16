@@ -1,0 +1,409 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <Visu Name="VIS_ParFb" Id="{9fb9fe9e-79a8-479e-9018-5dc32ecd5e61}">
+    <XmlArchive>
+      <Data>
+        <o xml:space="preserve" t="VisualObject">
+          <n n="LastVisuLanguageModelEntry" />
+          <v n="UniqueIdGenerator">"4"</v>
+          <o n="VisualElemList" t="VisualElemList">
+            <l n="VisualElementList" t="VisualElemCollection" cet="GenericVisualElem">
+              <o>
+                <a n="ConfiguredComplexInputs" et="ComplexInput" />
+                <l n="Elements" t="ArrayList" />
+                <n n="VisualElementDescription" />
+                <o n="VisualElemMemberList" t="VisualElemMemberList">
+                  <l n="VisualElemMemberList" t="VisualElemMemberCollection" cet="VisualElemMember">
+                    <o>
+                      <v n="Id">571893170L</v>
+                      <v n="Value">""</v>
+                    </o>
+                    <o>
+                      <v n="Id">494569607L</v>
+                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
+                        <o>
+                          <v n="Color">-16777216</v>
+                          <v n="CanonicalName">"BasicElement-Frame-Color"</v>
+                        </o>
+                      </l>
+                    </o>
+                    <o>
+                      <v n="Id">2812299069L</v>
+                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
+                        <o>
+                          <v n="Color">-1</v>
+                          <v n="CanonicalName">"BasicElement-Fill-Color"</v>
+                        </o>
+                      </l>
+                    </o>
+                    <o>
+                      <v n="Id">135947015L</v>
+                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
+                        <o>
+                          <v n="Color">-65536</v>
+                          <v n="CanonicalName">"BasicElement-Alarm-Frame-Color"</v>
+                        </o>
+                      </l>
+                    </o>
+                    <o>
+                      <v n="Id">493260384L</v>
+                      <l n="Value" t="ArrayList" cet="NamedStyleColor">
+                        <o>
+                          <v n="Color">-12337</v>
+                          <v n="CanonicalName">"BasicElement-Alarm-Fill-Color"</v>
+                        </o>
+                      </l>
+                    </o>
+                    <o>
+                      <v n="Id">2340015797L</v>
+                      <v n="Value">"HCENTER"</v>
+                    </o>
+                    <o>
+                      <v n="Id">2565699834L</v>
+                      <v n="Value">"VCENTER"</v>
+                    </o>
+                    <o>
+                      <v n="Id">4134387352L</v>
+                      <v n="Value">"NONE"</v>
+                    </o>
+                    <o>
+                      <v n="Id">1603690730L</v>
+                      <v n="Value">"Arial"</v>
+                    </o>
+                    <o>
+                      <v n="Id">4253639993L</v>
+                      <v n="Value" t="Int16">12</v>
+                    </o>
+                    <o>
+                      <v n="Id">2729990903L</v>
+                      <v n="Value">0U</v>
+                    </o>
+                    <o>
+                      <v n="Id">1213979116L</v>
+                      <v n="Value">0U</v>
+                    </o>
+                    <o>
+                      <v n="Id">3488306084L</v>
+                      <v n="Value">4278190080U</v>
+                    </o>
+                    <o>
+                      <v n="Id">1999528970L</v>
+                      <v n="Value">"&lt;toggle/tap variable&gt;"</v>
+                    </o>
+                    <o>
+                      <v n="Id">3719097617L</v>
+                      <v n="Value">0</v>
+                    </o>
+                    <o>
+                      <v n="Id">1649127785L</v>
+                      <v n="Value">10</v>
+                    </o>
+                    <o>
+                      <v n="Id">357335551L</v>
+                      <v n="Value">10</v>
+                    </o>
+                    <o>
+                      <v n="Id">2422045748L</v>
+                      <v n="Value">80</v>
+                    </o>
+                    <o>
+                      <v n="Id">2134141914L</v>
+                      <v n="Value">40</v>
+                    </o>
+                    <o>
+                      <v n="Id">3729828405L</v>
+                      <l n="Value" t="ArrayList" cet="NamedStyleFont">
+                        <o>
+                          <v n="FontStyle">0</v>
+                          <v n="AdditionalFontStyle" t="UInt16">0</v>
+                          <v n="ExplicitColor">-16777216</v>
+                          <v n="CanonicalName">"Font-Standard"</v>
+                          <v n="FontName">"Arial"</v>
+                          <v n="FontSize">12</v>
+                          <v n="ScriptIdentification">0</v>
+                          <v n="DoubleFontSize" t="Double">0</v>
+                          <o n="NamedColor" t="NamedStyleColor">
+                            <v n="Color">-16777216</v>
+                            <v n="CanonicalName">"Font-Default-Color"</v>
+                          </o>
+                        </o>
+                      </l>
+                    </o>
+                    <o>
+                      <v n="Id">550940142L</v>
+                      <v n="Value">50</v>
+                    </o>
+                    <o>
+                      <v n="Id">1473355128L</v>
+                      <v n="Value">30</v>
+                    </o>
+                    <o>
+                      <v n="Id">2678395525L</v>
+                      <v n="Value" t="Int16">1</v>
+                    </o>
+                    <o>
+                      <v n="Id">564465120L</v>
+                      <v n="Value">"VISU_ST_RECTANGLE"</v>
+                    </o>
+                    <o>
+                      <v n="Id">390574330L</v>
+                      <v n="Value">"FB"</v>
+                    </o>
+                    <o>
+                      <v n="Id">2597686782L</v>
+                      <v n="Value">false</v>
+                    </o>
+                    <o>
+                      <v n="Id">2880254039L</v>
+                      <v n="Value">"fbX.bRun"</v>
+                    </o>
+                    <o>
+                      <v n="Id">823443203L</v>
+                      <v n="Value">"14"</v>
+                    </o>
+                  </l>
+                </o>
+                <v n="VisualElementName">"elRun"</v>
+                <v n="VisualElementTypeName">"VisuFbElemSimple"</v>
+                <v n="VisualElementIsRectangle">true</v>
+                <v n="VisualElementIdentifier">"GenElemInst_1"</v>
+                <n n="VisualElementOfflinePaintCommands" />
+                <n n="VisualElementFrameInformation" />
+                <d n="VisualElementInputActions" t="Hashtable" />
+                <v n="VisualElementIdentification">{eb0de143-d35a-4a49-b3b0-6aeb11aafa49}</v>
+                <v n="VisualElementOwningObjectGuid">{9fb9fe9e-79a8-479e-9018-5dc32ecd5e61}</v>
+                <a n="LMGuids" et="Guid" />
+                <d n="SubElements" t="Hashtable" />
+                <v n="VisualElementId">3</v>
+                <l n="UserManagementAccessRights" t="ArrayList" />
+              </o>
+            </l>
+            <v n="BackgroundBitmapId">""</v>
+            <v n="BackgroundColor">16777215</v>
+            <o n="Background" t="BackgroundSettings">
+              <n n="BgGradient" />
+              <n n="BgNamedColor" />
+              <v n="BgBmpId">""</v>
+              <v n="BgUseBmp">false</v>
+              <v n="BgColor">false</v>
+              <v n="BgUseColor">16777215</v>
+              <v n="BgUseGradient">false</v>
+            </o>
+          </o>
+          <o n="GeneratedLMMDescriptions" t="GeneratedLanguageModelEntriesData">
+            <o n="GeneratedVisuFbDescription" t="GenericFbDescription">
+              <d n="FbMethods" t="CaseInsensitiveHashtable" ckt="String" cvt="Guid">
+                <v>ContainsPoint</v>
+                <v>70634a01-5048-4411-b75a-2f8371e470dd</v>
+                <v>Destruct</v>
+                <v>54623253-58e2-477b-9724-29e42b106f28</v>
+                <v>ElementInfo</v>
+                <v>de71f879-bec7-4ccf-91e0-23d30404e006</v>
+                <v>FB_Exit</v>
+                <v>1ba4ade1-e36f-49cd-ba62-2355105428cd</v>
+                <v>FB_Reinit</v>
+                <v>d25db775-7cb1-42cc-b456-ac34cb287446</v>
+                <v>GetClientData</v>
+                <v>018178e9-2567-499b-8a13-47f26d87b597</v>
+                <v>GetDialogInterface</v>
+                <v>e5a88bf5-b5d2-4bd2-83f9-be1a176e10dd</v>
+                <v>GetDialogInterfaceSize</v>
+                <v>1af79140-9fc4-4be7-9234-15aa8dbd8add</v>
+                <v>GetElementArray</v>
+                <v>a813f4ad-132a-4174-8f6a-d635931399f5</v>
+                <v>GetElementIdArray</v>
+                <v>47e3c38b-fec7-49f9-a023-3c19b7f9c016</v>
+                <v>GetInitializeVersion</v>
+                <v>b2c5ba92-2459-4e83-8803-80afc781fa5c</v>
+                <v>GetInstance</v>
+                <v>d721eda1-7cd3-47b2-a13d-01c7e1767358</v>
+                <v>GetLocalUsergroup</v>
+                <v>9177f854-618f-4870-b5b9-ac00874df85e</v>
+                <v>GetName</v>
+                <v>19e6d680-7aeb-4b8c-82a0-ee70ba98ede7</v>
+                <v>GetNamespace</v>
+                <v>172dcbe1-e73d-42e8-8ac3-dbc7663162dc</v>
+                <v>GetResult</v>
+                <v>ca120e7c-1bcf-49c4-b2da-7db63cc5048d</v>
+                <v>GetSize</v>
+                <v>6cfd7594-7e77-4d24-9101-21731febbbd6</v>
+                <v>GetSurroundingRect</v>
+                <v>7246cb42-4a0e-474f-b8f4-b30c1c8c416a</v>
+                <v>GetText</v>
+                <v>d4b72172-824e-4449-bda7-dc61001af2ef</v>
+                <v>GetTextProperties</v>
+                <v>16dac01c-732b-47a5-8579-9b5a84ef53c5</v>
+                <v>GetTooltip</v>
+                <v>09a8c616-b3e3-4811-8ae9-2c4d42861415</v>
+                <v>GetTranslator</v>
+                <v>616e44f3-5401-4667-b383-be68a728b4da</v>
+                <v>GetUpdateRects</v>
+                <v>4b68af9c-fbd5-4de9-80d5-b1d7ba6b8949</v>
+                <v>HandleInput</v>
+                <v>55d200aa-978b-4d7a-8de6-2cbba4f2f42f</v>
+                <v>HasInputAccess</v>
+                <v>9401953b-9e2c-478f-867a-f8f7acbbe763</v>
+                <v>HasVisibilityAccess</v>
+                <v>37b68215-f632-4822-b9cb-0e267c34b00c</v>
+                <v>Initialize</v>
+                <v>0164510b-8236-4ba1-aa4d-9120065ac647</v>
+                <v>IsAntialiasingInactive</v>
+                <v>306ac891-96ed-436c-9ce4-0b3f6eafa9d8</v>
+                <v>Paint</v>
+                <v>11c45df1-ed41-47a5-b907-949f4f2f2589</v>
+                <v>SetClientData</v>
+                <v>7b43faf4-81d3-46ad-81e2-99ec11fc0296</v>
+                <v>SetDialogInterface</v>
+                <v>b6c8dc76-9ce0-44ec-8761-9b10844aae3f</v>
+                <v>SetResult</v>
+                <v>93360b7c-2bd2-4fe3-8799-2dcc3488fc63</v>
+                <v>SetStaticState</v>
+                <v>c595461e-e260-49d6-8786-805747ea90d8</v>
+                <v>SetVisuFlagsInternal</v>
+                <v>28ddfccb-b0d1-4c37-ba6e-cc5d6c925c2d</v>
+                <v>Update</v>
+                <v>e43258b0-81a0-4380-813b-e81b2e83e297</v>
+              </d>
+              <v n="FbName">"NotImportant"</v>
+              <v n="FbGuid">{9fb9fe9e-79a8-479e-9018-5dc32ecd5e61}</v>
+            </o>
+            <v n="GeneratedGlobalVisuVarsGuid">{7b0fe2db-52eb-45a7-949d-ef588b52c83e}</v>
+            <v n="GeneratedGlobalTheVisuVarlistGuid">{3440c52c-dbc4-4095-8af1-38f3eda41814}</v>
+            <v n="GeneratedGlobalVisuConstants">{45e07eb9-0d60-4d91-a122-7995b52ca4f1}</v>
+            <d n="GeneratedAllElementsEntries" t="Hashtable" />
+            <o n="VisuRegDesc" t="GenericFbDescription">
+              <d n="FbMethods" t="CaseInsensitiveHashtable" ckt="String" cvt="Guid">
+                <v>FB_Exit</v>
+                <v>520206d4-8dcb-434a-af07-d26a6963a4fa</v>
+                <v>FB_Init</v>
+                <v>b04167b6-090d-4d16-8365-77354c6a1b41</v>
+                <v>FB_Reinit</v>
+                <v>aa49ef2d-718c-4fff-a18b-895ff8c8c171</v>
+              </d>
+              <v n="FbName">"NotImportant"</v>
+              <v n="FbGuid">{502d0d92-2212-4f6e-9b83-e10d0c3c9d94}</v>
+            </o>
+            <v n="VisuRegisterGvl">{f823989c-5230-4eef-aa3a-fb283e237b3f}</v>
+            <n n="SettingsPou" />
+            <n n="MemManPou" />
+            <o n="InputsPou" t="GenericFbDescription">
+              <d n="FbMethods" t="CaseInsensitiveHashtable" ckt="String" cvt="Guid">
+                <v>abstrGetDefaultCursor</v>
+                <v>c748e95e-0585-4260-bc8c-6c9bbf0d65f4</v>
+                <v>ExecuteDialogClosed</v>
+                <v>7ec8d11b-eee7-4e8a-8e39-e5ef5db697ff</v>
+                <v>ExecuteKeyDown</v>
+                <v>58c6f63a-a8ab-4046-af98-59aee9e15c15</v>
+                <v>ExecuteKeyUp</v>
+                <v>cf67a485-cff2-4e42-a6ad-5e251b323367</v>
+                <v>ExecuteLooseCapture</v>
+                <v>06138d37-4f62-438f-99d1-b839d5d8e54a</v>
+                <v>ExecuteMouseClick</v>
+                <v>746c2b0b-9c39-47a6-9491-1bf1b77f8bf0</v>
+                <v>ExecuteMouseDblClick</v>
+                <v>20755728-3bf2-4584-8a71-4806c00ae809</v>
+                <v>ExecuteMouseDown</v>
+                <v>e4c5d761-8dd2-4ec6-8ba6-3e4599cd36f5</v>
+                <v>ExecuteMouseEnter</v>
+                <v>c3166072-40f4-4228-a2ec-6c53d6c5ee43</v>
+                <v>ExecuteMouseLeave</v>
+                <v>1e9a8a67-63ed-4d17-830c-c76766fa712e</v>
+                <v>ExecuteMouseMove</v>
+                <v>84eb0b41-40e2-4f48-b1a6-41a16bdbd79e</v>
+                <v>ExecuteMouseUp</v>
+                <v>7bc862bf-6c07-4686-ba71-4362702620ce</v>
+                <v>GetElementInfo</v>
+                <v>611c9f95-0fac-4088-9a5d-4ebed2450ac8</v>
+                <v>Initialize</v>
+                <v>e8ce9e24-fc5e-4c29-9d5a-3cc6ce64c922</v>
+              </d>
+              <v n="FbName">"NotImportant"</v>
+              <v n="FbGuid">{be5a94bf-4bf3-47cc-9f0e-b24a8eb3d229}</v>
+            </o>
+            <v n="DialogDut">{48aaa414-732e-4552-8fe5-691f9625dddd}</v>
+          </o>
+          <v n="LastUsedIdForIdentifier">1</v>
+          <o n="TextDocument" t="TextDocument">
+            <a n="TextLines" cet="TextLine">
+              <o>
+                <v n="Id">30L</v>
+                <n n="Tag" />
+                <v n="Text">"VAR_IN_OUT"</v>
+              </o>
+              <o>
+                <v n="Id">31L</v>
+                <n n="Tag" />
+                <v n="Text">"	fbX : FB_Probe;"</v>
+              </o>
+              <o>
+                <v n="Id">32L</v>
+                <n n="Tag" />
+                <v n="Text">"END_VAR"</v>
+              </o>
+            </a>
+          </o>
+          <v n="GvlCreated">false</v>
+          <n n="LMEntry" />
+          <v n="ProfileCompatibilityId">4140216668L</v>
+          <v n="LMVerMinor">0</v>
+          <v n="LMVerMajor">1</v>
+          <o n="Hotkeys" t="HotkeyConfiguration">
+            <v n="IdMin">481037385728L</v>
+            <v n="IdMax">549755813887L</v>
+            <v n="Id">481037385728L</v>
+            <v n="IdMask">549754765312L</v>
+            <v n="IdStep">1048576L</v>
+            <l2 n="Inputs" />
+          </o>
+          <o n="VisuSizeManager" t="VisualObjectSizeManager">
+            <d2 n="Size" ckt="Int32" cvt="VisualObjectSize">
+              <v>0</v>
+              <o>
+                <v n="Width">90</v>
+                <v n="Height">50</v>
+              </o>
+              <v>1</v>
+              <o>
+                <v n="Width">91</v>
+                <v n="Height">51</v>
+              </o>
+            </d2>
+            <v n="Version">1</v>
+          </o>
+        </o>
+      </Data>
+      <TypeList>
+        <Type n="ArrayList">System.Collections.ArrayList</Type>
+        <Type n="BackgroundSettings">{1038f12c-dd4b-4f96-87a3-a350fe8f3552}</Type>
+        <Type n="Boolean">System.Boolean</Type>
+        <Type n="CaseInsensitiveHashtable">{7df88604-7ac5-4e36-91c4-55e4fdad3e68}</Type>
+        <Type n="ComplexInput">{1de566f6-72a7-494c-9353-9a418172c96e}</Type>
+        <Type n="Double">System.Double</Type>
+        <Type n="GeneratedLanguageModelEntriesData">{703465dc-4679-4ff2-bcc3-c57d0a204da3}</Type>
+        <Type n="GenericFbDescription">{40d6dd8d-dfd0-493a-8e29-c9a35e1e6539}</Type>
+        <Type n="GenericVisualElem">{f86c2928-8614-4cca-824b-e819ac4d58c4}</Type>
+        <Type n="Guid">System.Guid</Type>
+        <Type n="Hashtable">System.Collections.Hashtable</Type>
+        <Type n="HotkeyConfiguration">{6b108d46-58af-4e41-a3f4-174d8f160cc4}</Type>
+        <Type n="Int16">System.Int16</Type>
+        <Type n="Int32">System.Int32</Type>
+        <Type n="Int64">System.Int64</Type>
+        <Type n="NamedStyleColor">{fa491db2-51ff-4bc1-9cd0-ce8c94ff6216}</Type>
+        <Type n="NamedStyleFont">{9e842eb2-1463-4af2-b605-4fbb17044f94}</Type>
+        <Type n="String">System.String</Type>
+        <Type n="TextDocument">{f3878285-8e4f-490b-bb1b-9acbb7eb04db}</Type>
+        <Type n="TextLine">{a5de0b0b-1cb5-4913-ac21-9d70293ec00d}</Type>
+        <Type n="UInt16">System.UInt16</Type>
+        <Type n="UInt32">System.UInt32</Type>
+        <Type n="VisualElemCollection">{ef9d0b20-c96e-48db-b361-2ded4063150e}</Type>
+        <Type n="VisualElemList">{f285c9a3-7019-446b-b98c-ccec3a0af8fa}</Type>
+        <Type n="VisualElemMember">{c694e3a2-5c0b-4177-ab35-cb06bd5a6a02}</Type>
+        <Type n="VisualElemMemberCollection">{a4b83bea-3742-489c-9fe8-d96d68dba7ab}</Type>
+        <Type n="VisualElemMemberList">{17e26cd1-bb9b-47fe-a3d5-18fcd63b9c96}</Type>
+        <Type n="VisualObject">{f18bec89-9fef-401d-9953-2f11739a6808}</Type>
+        <Type n="VisualObjectSize">{6ad3e88f-aee2-4766-a7ea-a8790037ef51}</Type>
+        <Type n="VisualObjectSizeManager">{5f612b0e-b404-455f-8177-27864e9f5332}</Type>
+      </TypeList>
+    </XmlArchive>
+  </Visu>
+</TcPlcObject>

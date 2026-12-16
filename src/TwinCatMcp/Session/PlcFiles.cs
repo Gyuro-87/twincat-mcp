@@ -1,10 +1,27 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace TwinCatMcp.Session;
 
 /// <summary>A file that the .plcproj lists and XAE cannot load.</summary>
 public sealed record BrokenFile(string File, string Reason);
+
+/// <summary>
+/// Remembers which opening of a solution was checked. XAE gives the same project object until the solution is closed and a new
+/// one after that, also when the same solution is opened again (PROBES, M20).
+/// </summary>
+public sealed class CheckedOpening
+{
+    private string? _paths;
+    private object? _project;
+
+    public bool Is(string paths, object? project) => paths == _paths && ReferenceEquals(project, _project);
+
+    public void Set(string paths, object? project) => (_paths, _project) = (paths, project);
+
+    public void Clear() => (_paths, _project) = (null, null);
+}
 
 /// <summary>
 /// Checks the files of a solution on disk. XAE crashes with an access violation when it reads the tree of a PLC project with
@@ -14,6 +31,7 @@ public static class PlcFiles
 {
     /// <summary>Each kind was proven to crash XAE. A .tmc is listed too, but may be missing: XAE makes it again.</summary>
     private static readonly string[] Checked = [".TcVIS", ".TcPOU", ".TcGVL", ".TcDUT", ".TcIO", ".TcTTO", ".TcGTLO", ".TcVMO"];
+    private const string Missing = "missing";
     private static readonly XmlReaderSettings Lenient = new() { CheckCharacters = false }; // only what is certainly broken counts
 
     /// <param name="path">Full path of the .sln or .tsproj.</param>
@@ -33,17 +51,56 @@ public static class PlcFiles
             text.Append($"- {file} is {reason}. ");
             if (backups.LastOrDefault(b => SolutionFiles.SamePath(b.ProjectFile, file)) is { } backup)
             {
-                text.Append($"Backup from a change at {backup.Time} that did not finish: {backup.File}\n  Copy it back (PowerShell): Copy-Item -LiteralPath {Quote(backup.File)} -Destination {Quote(file)}\n");
+                text.Append($"Backup from a change at {backup.Time} that did not finish: {backup.File}\n"
+                    + $"  Either copy it back (PowerShell): Copy-Item -LiteralPath {Quote(backup.File)} -Destination {Quote(file)}\n"
+                    + "  or restore the file from git. The backup can be older than the last commit: compare both, the user decides.\n");
+            }
+            else if (reason != Missing)
+            {
+                text.Append("No backup. Restore it from git.\n");
+            }
+            else if (RenamedTo(file) is { } renamed)
+            {
+                text.Append($"A rename was cut off: {renamed} still has the old name inside, and no other file uses the new name.\n"
+                    + $"  Give it its old name back (PowerShell): Rename-Item -LiteralPath {Quote(renamed)} -NewName {Quote(Path.GetFileName(file))}\n");
             }
             else
             {
-                text.Append("No backup. Restore it from git.\n");
+                text.Append("No backup. Restore the whole PLC project from git, because a change that was cut off can have touched several files: "
+                    + $"git -C \"{Path.GetDirectoryName(PlcProjectOf(file)) ?? Path.GetDirectoryName(file)}\" checkout HEAD -- .\n"
+                    + "  WARNING: this loses all work in that folder that is not committed. Show the user 'git status' first.\n");
             }
         }
 
         throw new ToolException(text
             .Append(isOpen ? "The solution is open in XAE: first ask the user to close XAE without saving. " : "")
             .Append("Ask the user before a file is replaced, then retry.").ToString());
+    }
+
+    /// <summary>
+    /// The file that a missing object has after a rename that was cut off before anything was saved: not listed, of the same type,
+    /// with the old name inside. Null when another file already uses the new name: renaming it back would leave build errors (PROBES, R1b).
+    /// </summary>
+    public static string? RenamedTo(string missing)
+    {
+        if (PlcProjectOf(missing) is not { } project)
+        {
+            return null;
+        }
+
+        var listed = Files(project).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var files = Directory.EnumerateFiles(Path.GetDirectoryName(project)!, "*", SearchOption.AllDirectories)
+            .Where(f => Checked.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).ToList();
+        var name = Path.GetFileNameWithoutExtension(missing);
+        var found = files.Where(f => !listed.Contains(f) && Path.GetExtension(f).Equals(Path.GetExtension(missing), StringComparison.OrdinalIgnoreCase)
+            && name.Equals(ObjectName(f), StringComparison.OrdinalIgnoreCase)).ToList();
+        if (found.Count != 1)
+        {
+            return null;
+        }
+
+        var word = new Regex($@"(?<!\w){Regex.Escape(Path.GetFileNameWithoutExtension(found[0]))}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return files.Any(f => Text(f) is not { } text || word.IsMatch(text)) ? null : found[0];
     }
 
     /// <summary>Objects of all PLC projects whose file is missing, empty or not readable XML.</summary>
@@ -89,13 +146,49 @@ public static class PlcFiles
         .Where(a => a.Name == "Include" && Checked.Contains(Path.GetExtension(a.Value), StringComparer.OrdinalIgnoreCase))
         .Select(a => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(plcProject)!, Uri.UnescapeDataString(a.Value)))); // MSBuild writes %28 for (
 
+    /// <summary>Name of the object in a file, such as &lt;GVL Name="..."&gt; below the root.</summary>
+    private static string? ObjectName(string file)
+    {
+        try
+        {
+            using var stream = OpenShared(file);
+            using var reader = XmlReader.Create(stream, Lenient);
+            while (reader.Read())
+            {
+                if (reader.NodeType == XmlNodeType.Element && reader.Depth == 1)
+                {
+                    return reader.GetAttribute("Name");
+                }
+            }
+        }
+        catch (Exception e) when (e is XmlException or IOException or UnauthorizedAccessException)
+        {
+            // Not a file that can be given back its name.
+        }
+
+        return null;
+    }
+
+    private static string? Text(string file)
+    {
+        try
+        {
+            using var reader = new StreamReader(OpenShared(file));
+            return reader.ReadToEnd();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private static string? Problem(string file)
     {
         try
         {
             if (!File.Exists(file))
             {
-                return "missing";
+                return Missing;
             }
 
             using var stream = OpenShared(file);

@@ -79,6 +79,10 @@ async def main():
         check("nothing unsaved", '"unsaved"' not in await a.ok("status", "get_xae_status"))
 
         await a.ok("shutdown_xae", "shutdown_xae")
+        for _ in range(60):  # the process lives a little longer than the call
+            if shells() == others:
+                break
+            await asyncio.sleep(0.5)
         await a.ok("reopen", "open_project", solutionPath=str(SOLUTION))
         tasks = await tasks_of(a)
         check("kept after reopening", task(tasks, "PlcTask")["calls"][0]["programs"] == ["MAIN"] and task(tasks, "SlowTask")["cycleTime"] == "T#50MS"
@@ -89,6 +93,10 @@ async def main():
         check("cycle time in the PLC task file", "<CycleTime>2000</CycleTime>" in tto and "<Priority>21</Priority>" in tto, tto)
         check("priority kept", task(await tasks_of(a), "PlcTask")["priority"] == 21)
         await a.ok("shutdown_xae again", "shutdown_xae")
+        for _ in range(60):  # the process lives a little longer than the call
+            if shells() == others:
+                break
+            await asyncio.sleep(0.5)
         await a.ok("reopen again", "open_project", solutionPath=str(SOLUTION))
         tasks = await tasks_of(a)
         check("the PLC task is still linked", task(tasks, "PlcTask")["calls"][0]["programs"] == ["MAIN"] and len(tasks) == 2, tasks)

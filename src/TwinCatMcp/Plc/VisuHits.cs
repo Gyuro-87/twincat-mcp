@@ -1,0 +1,147 @@
+using System.Xml.Linq;
+
+namespace TwinCatMcp.Plc;
+
+/// <summary>A place in a visualization where a name occurs as a whole word. Labels, tooltips, element names and fonts do not count.</summary>
+/// <param name="Uid">Null for the interface.</param>
+/// <param name="Place">Property path, "interface", or the parameter of a frame.</param>
+/// <param name="Text">The whole expression or line.</param>
+/// <param name="Count">Occurrences in the text.</param>
+/// <param name="Blocked">Why this server cannot change the place, null when it can.</param>
+public sealed record VisuHit(string? Uid, string Element, string Place, string Text, int Count, string? Blocked)
+{
+    public const string Interface = "interface";
+
+    /// <summary>The type of a frame parameter. XAE keeps it in the frame, apart from the interface of the visualization.</summary>
+    public bool IsFrameType { get; init; }
+
+    public override string ToString() => Uid is null ? $"{Place} | {Text}" : $"{Uid} ({Element}) | {Place} | {Text}";
+}
+
+public sealed partial class VisuDocument
+{
+    private static readonly string[] ValueNames = ["Value", "BasicTypeNodeValue", "VisNodeRefs33"];
+
+    /// <summary>All places with the name, case ignored, as in ST.</summary>
+    public IReadOnlyList<VisuHit> Find(string name)
+    {
+        var lines = PlcCode.Lines(Interface);
+        var hits = StLexer.Find(Interface, name).GroupBy(w => w.Line)
+            .Select(g => new VisuHit(null, "", VisuHit.Interface, lines[g.Key - 1].Trim(), g.Count(), null)).ToList();
+        for (var i = 0; i < _elements.Count; i++)
+        {
+            var element = Elements[i];
+            foreach (var (place, text, blocked, isType) in Places(_elements[i], element))
+            {
+                if (StLexer.Find(text, name).Count() is var count and > 0)
+                {
+                    hits.Add(new VisuHit(element.Uid, $"{element.Type} \"{element.Name}\"", place, text, count, blocked) { IsFrameType = isType });
+                }
+            }
+        }
+
+        return hits;
+    }
+
+    /// <summary>The member is an expression that the change tools may write.</summary>
+    internal static bool IsWritable(VisuType? type, long id) =>
+        type?.Properties.FirstOrDefault(p => p.Id == id) is { Verified: true, Missing: false, Kind: "expression" };
+
+    private static IEnumerable<(string Place, string Text, string? Blocked, bool IsType)> Places(XElement e, VisuElement element)
+    {
+        var type = element.Known ? VisuMap.Get(element.Type) : null;
+        var members = MembersOf(e).ToList();
+        var byId = new Dictionary<long, XElement>();
+        foreach (var member in members)
+        {
+            byId.TryAdd(Id(member), member);
+        }
+
+        var parameters = new HashSet<long>();
+        References(e, byId, parameters);
+        foreach (var member in members.Where(m => !parameters.Contains(Id(m))))
+        {
+            var id = Id(member);
+            var property = VisuMap.Property(type, id);
+            if (property?.Kind is "string" or "enum" or "int" || Expression(Member(member, "Value")) is not { } text || text == VisuEditor.SameAsInput)
+            {
+                continue;
+            }
+
+            yield return (property?.Path ?? $"#{id}", text,
+                IsWritable(type, id) ? null : type is null ? $"the element type {element.Type} is not supported" : "this property is not verified for writing", false);
+        }
+
+        foreach (var input in Items(Member(e, "ConfiguredComplexInputs")))
+        {
+            var signature = Unquote(Member(input, "SignatureName")?.Value);
+            var kind = InputKind(signature);
+            foreach (var member in MembersOf(input))
+            {
+                if (Expression(Member(member, "Value")) is { } text)
+                {
+                    var known = kind is not null && Id(member) == InputVariable;
+                    yield return ($"Input configuration.{kind ?? signature}.{(known ? "Variable" : $"#{Id(member)}")}", text,
+                        known && type is not null ? null : "this input is not supported", false);
+                }
+            }
+        }
+
+        foreach (var node in FrameNodes(byId))
+        {
+            var shown = Unquote(Member(node, "VisNodeRefs33")!.Value);
+            yield return (VisuEditor.FrameReference, shown, "the reference of an existing frame", false);
+            foreach (var parameter in Items(Member(node, "TypeNodeChildren")))
+            {
+                var place = $"Frame {shown}, parameter {Unquote(Member(parameter, "TypeNodeName")?.Value)}";
+                var value = (byId.TryGetValue(Number64(Member(parameter, "TypeNodeIdLong")), out var member) ? Member(member, "Value") : null)
+                    ?? Member(parameter, "BasicTypeNodeValue");
+                if (Expression(value) is { } text)
+                {
+                    yield return (place, text, "the parameter of an existing frame", false);
+                }
+
+                if (Expression(Member(Member(parameter, "TypeNodeType"), "QualifiedName")) is { } typeName)
+                {
+                    yield return ($"{place}, type", typeName, "the type of a frame parameter", true);
+                }
+            }
+        }
+
+        // Not understood, but a name in there must not be missed.
+        foreach (var v in Member(e, "VisualElementInputActions")?.Descendants("v") ?? [])
+        {
+            if (Expression(v) is { } text)
+            {
+                yield return ("input action such as OnMouseClick", text, "input actions are not supported", false);
+            }
+        }
+
+        foreach (var v in new[] { "Elements", "SubElements" }.SelectMany(n => Member(e, n)?.Descendants("v") ?? []))
+        {
+            if ((v.Attribute("n") is null || ValueNames.Contains((string?)v.Attribute("n"))) && Id(v.Parent!) is not (StaticText or StaticTooltip) && Expression(v) is { } text)
+            {
+                yield return ("element inside of this element", text, "contained elements are not supported", false);
+            }
+        }
+    }
+
+    private static IEnumerable<XElement> FrameNodes(Dictionary<long, XElement> members) =>
+        (members.TryGetValue(FrameReferences, out var root) ? root.Descendants("v") : []).Where(v => (string?)v.Attribute("n") == "VisNodeRefs33").Select(v => v.Parent!);
+
+    private static string? InputKind(string signature) => signature switch
+    {
+        "Visu_TapInput" => "Tap",
+        "Visu_ToggleInput" => "Toggle",
+        _ => null,
+    };
+
+    /// <summary>
+    /// A text in quotes, or the variable of the font size, which XAE turns into an object with expression and unit when it saves
+    /// the visualization itself (PROBES, R1). Null for every other value.
+    /// </summary>
+    private static string? Expression(XElement? value) =>
+        value?.Name.LocalName == "o" ? Expression(Member(value, "Expression"))
+        : value?.Name.LocalName == "v" && value.Value is ['"', .., '"'] text ? text[1..^1]
+        : null;
+}

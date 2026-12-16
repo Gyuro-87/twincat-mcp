@@ -25,6 +25,9 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             var reader = new PlcReader(s);
             var codes = SymbolSearch.Codes(reader, scope);
             var hits = codes.SelectMany(c => SymbolSearch.Find(c, Set(name))).ToList();
+            var visualizations = new Visualizations(s);
+            var pages = visualizations.FindAll(scope);
+            var uses = Visualizations.Uses(pages, name);
             var text = new StringBuilder();
             foreach (var node in Objects(reader, name))
             {
@@ -38,7 +41,23 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
                 text.Append(hit).Append('\n');
             }
 
-            return text.Append(hits.Count > MaxHits ? "...\n" : "").ToString();
+            text.Append(hits.Count > MaxHits ? "...\n" : "");
+            if (uses.Count > 0)
+            {
+                text.Append($"{uses.Count} places in {uses.Select(u => u.Node.Path).Distinct().Count()} visualizations\n")
+                    .AppendJoin("", uses.Take(MaxHits).Select(u => $"{u}\n")).Append(uses.Count > MaxHits ? "...\n" : "");
+            }
+            else if (pages.Count > 0)
+            {
+                text.Append($"No place in {pages.Count} visualizations\n");
+            }
+
+            if (visualizations.Unsaved(pages) is { Count: > 0 } unsaved)
+            {
+                text.Append($"Searched as last saved, with unsaved edits in XAE: {string.Join(", ", unsaved)}\n");
+            }
+
+            return text.ToString();
         }, cancellationToken, ProjectTools.ConnectTimeout);
 
     [McpServerTool(Name = "rename_symbol", Destructive = true, OpenWorld = false)]
@@ -78,6 +97,12 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
                 throw new ToolException($"{newName} already occurs in scope: {clash}. Nothing was changed.");
             }
 
+            var pages = writer.Visualizations.FindAll(scope);
+            if (!caseOnly && Visualizations.Uses(pages, newName).FirstOrDefault() is { } visuClash)
+            {
+                throw new ToolException($"{newName} already occurs in scope: {visuClash}. Nothing was changed.");
+            }
+
             var risky = codes.Where(c => c.GraphicalLanguage is not null && c.Declaration is { } d && StLexer.Find(d, oldName).Any()).ToList();
             if (risky.Count > 0)
             {
@@ -88,16 +113,40 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             var changes = codes.Select(c => (Code: c, Hits: SymbolSearch.Find(c, Set(oldName)).ToList(),
                     Count: SymbolSearch.Sections(c).Sum(x => StLexer.Find(x.Text, oldName).Count())))
                 .Where(x => x.Count > 0).ToList();
-            var count = changes.Sum(x => x.Count);
+            var uses = Visualizations.Uses(pages, oldName);
+            var count = changes.Sum(x => x.Count) + uses.Sum(u => u.Hit.Count);
             if (count == 0)
             {
-                return $"No occurrence of {oldName} in {codes.Count} objects. Nothing was changed.";
+                return $"No occurrence of {oldName} in {codes.Count} objects and {pages.Count} visualizations. Nothing was changed.";
+            }
+
+            var blocked = uses.Select(u => (Use: u, Reason: writer.Visualizations.BlockedBy(u))).Where(b => b.Reason is not null).ToList();
+            if (blocked.Count > 0)
+            {
+                throw new ToolException($"{oldName} is used in visualizations at places that this server cannot change, so nothing was changed. The user can change them in XAE, "
+                    + $"or limit the scope.\n{string.Join('\n', blocked.Take(MaxHits).Select(b => $"{b.Use} ({b.Reason})"))}");
+            }
+
+            var usedIn = uses.Select(u => u.Node).DistinctBy(n => n.Path).ToList();
+            if (writer.Visualizations.Unsaved(usedIn) is { Count: > 0 } unsaved)
+            {
+                throw new ToolException($"Unsaved edits in XAE, which this change would lose: {string.Join(", ", unsaved)}. Nothing was changed. Ask the user to save them, or use save_project.");
             }
 
             var list = string.Join('\n', changes.SelectMany(x => x.Hits).Take(MaxHits)) + (changes.Sum(x => x.Hits.Count) > MaxHits ? "\n..." : "");
+            if (uses.Count > 0)
+            {
+                list = $"{list}\n{string.Join('\n', uses.Take(MaxHits))}{(uses.Count > MaxHits ? "\n..." : "")}".TrimStart('\n');
+                if (usedIn.Select(Visualizations.ProjectOf).Distinct().Where(p => !writer.Visualizations.HasClient(p)).ToList() is { Count: > 0 } without)
+                {
+                    list += $"\n{NoClient(without)}";
+                }
+            }
+
+            var where = $"{changes.Count} objects{(usedIn.Count > 0 ? $" and {usedIn.Count} visualizations" : "")}";
             if (dryRun)
             {
-                return $"Dry run, nothing was changed. {count} occurrences in {changes.Count} objects would become {newName}"
+                return $"Dry run, nothing was changed. {count} occurrences in {where} would become {newName}"
                     + $"{Graphical(codes)}. Check that they are one symbol; then call again with dryRun=false and expectedCount={count}.\n{list}";
             }
 
@@ -107,30 +156,61 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             var done = new List<PlcCode>();
-            try
+            if (usedIn.Count == 0)
             {
-                foreach (var (code, _, _) in changes)
+                ChangeCode();
+            }
+            else
+            {
+                var contents = usedIn.Select(node =>
                 {
-                    var node = reader.Resolve(code.Path);
-                    writer.SetText(node,
-                        code.Declaration is { } d && StLexer.Find(d, oldName).Any() ? StLexer.Replace(d, oldName, newName) : null,
-                        code.Implementation is { } i && StLexer.Find(i, oldName).Any() ? StLexer.Replace(i, oldName, newName) : null,
-                        code.Hash);
-                    done.Add(code);
+                    var editor = new VisuEditor(Visualizations.ReadText(node), Visualizations.Texts(node));
+                    var expectedHere = uses.Where(u => u.Node.Path == node.Path).Sum(u => u.Hit.Count);
+                    return editor.Rename(oldName, newName) == expectedHere
+                        ? (node, editor.Result())
+                        : throw new ToolException($"Not every place in {node.Path} can be changed. Nothing was changed. Please report this as an error of the server.");
+                }).ToList();
+                writer.ChangeStructure(_ =>
+                {
+                    writer.Visualizations.ReplaceAll(contents, new VisuSideWork(ChangeCode, RestoreCode));
+                    return true;
+                });
+            }
+
+            return $"Renamed and saved: {count} occurrences of {oldName} in {where} are now {newName}. Build to check.\n{list}";
+
+            void ChangeCode()
+            {
+                try
+                {
+                    foreach (var (code, _, _) in changes)
+                    {
+                        var node = reader.Resolve(code.Path);
+                        writer.SetText(node,
+                            code.Declaration is { } d && StLexer.Find(d, oldName).Any() ? StLexer.Replace(d, oldName, newName) : null,
+                            code.Implementation is { } i && StLexer.Find(i, oldName).Any() ? StLexer.Replace(i, oldName, newName) : null,
+                            code.Hash);
+                        done.Add(code);
+                    }
+                }
+                catch (Exception e) when (!XaeGateway.IsGone(e))
+                {
+                    RestoreCode();
+                    throw new ToolException($"Renaming failed at an object; the {done.Count} objects already changed were restored. {e.Message}", e);
                 }
             }
-            catch (Exception e) when (!XaeGateway.IsGone(e))
+
+            void RestoreCode()
             {
                 foreach (var code in Enumerable.Reverse(done))
                 {
                     writer.SetText(reader.Resolve(code.Path), code.Declaration, code.Implementation);
                 }
-
-                throw new ToolException($"Renaming failed at an object; the {done.Count} objects already changed were restored. {e.Message}", e);
             }
-
-            return $"Renamed and saved: {count} occurrences of {oldName} in {changes.Count} objects are now {newName}. Build to check.\n{list}";
         }, cancellationToken, ProjectTools.ConnectTimeout);
+
+    internal static string NoClient(IEnumerable<string> projects) =>
+        $"{string.Join(", ", projects)} has no client (TargetVisualization, WebVisualization): a build does not check the visualizations, so 0 errors prove nothing for them.";
 
     private static HashSet<string> Set(string name) => new(StringComparer.OrdinalIgnoreCase) { name };
 

@@ -25,6 +25,7 @@ $env:PYTHONIOENCODING = "utf-8"
 6. `smoke_checks.py` and `smoke_io.py` (0.3) in their own folders. The I/O test makes an EtherCAT master with three terminals offline (`create_terminals.ps1`, needs the interop package that a build of the server downloads).
 7. `smoke_multi.py` (0.4): a solution with two PLC projects, the second made with `dev/load/xae.ps1`.
 8. `smoke_visu.py` (0.5): create, list, read, rename and delete visualizations; the elements to read come from the unit test fixtures. One element of each type is added, changed and partly deleted; wrong variables are reported by the compiler; build with 0 errors before and after reopening. The client is added over COM (`dev/load/xae.ps1 -Action client`).
+9. `smoke_visurefs.py` (0.6): names in visualizations, with and without a client: find, rename a variable, a variable list and a function block, refusals with frame parameters, correction of an interface, build with 0 errors before and after reopening. With the test build of `smoke_restore.py` as a third argument, a rename over two visualizations also fails at the second one and everything must come back; `smoke_all.py` does not do that part.
 
 `smoke_restore.py` (0.5.1) is not part of `smoke_all.py`, because it needs a second exe, a test build in which replacing a visualization fails (`dev/smoke/VisuFaults.cs`). Never release that build; its version ends with `-faults`.
 
@@ -106,3 +107,9 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-16 | same, new folder, changed script | 141 checks, ALL PASSED |
 | 2026-12-16 | 0.5.1, all object files checked, `smoke_all.py` | 653 checks, ALL PASSED |
 | 2026-12-16 | same, new folder | 653 checks, ALL PASSED |
+| 2026-12-16 | 0.6.0-dev (M20), `smoke_restore.py` | 141 checks, ALL PASSED |
+| 2026-12-16 | 0.6.0-dev (M20), `smoke_visurefs.py` with the test build | 103 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 103 checks, ALL PASSED |
+| 2026-12-16 | 0.6.0-dev (M20), `smoke_all.py` | 747 checks, ALL PASSED |
+| 2026-12-16 | same, new folder | 28 FAILED in `smoke_tasks.py` and `smoke_refs.py`: the XAE of `shutdown_xae` had not ended yet when the project was opened again; `smoke_tasks.py` and `smoke_multi.py` now wait for that |
+| 2026-12-16 | same, new folder, changed scripts | 747 checks, ALL PASSED |

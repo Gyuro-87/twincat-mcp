@@ -228,14 +228,14 @@ public sealed class PlcWriter(XaeSession session)
             .Where(n => n.Path != node.Path && !n.Path.StartsWith(node.Path + "/", StringComparison.Ordinal))
             .SelectMany(n => PlcReader.Read(n).Search(word))
             .ToList();
-        var visualizations = Visualizations.Uses(node).ToList();
+        var visualizations = Visualizations.Uses(Visualizations.Find(Visualizations.ProjectOf(node)).Where(n => n.Path != node.Path), node.Name);
         if (hits.Count == 0 && visualizations.Count == 0)
         {
             return "No other object mentions the name.";
         }
 
         return (hits.Count == 0 ? "" : $"The name is mentioned {hits.Count} times elsewhere:\n{string.Join('\n', hits.Take(MaxUses))}{(hits.Count > MaxUses ? "\n..." : "")}\n")
-            + (visualizations.Count == 0 ? "" : $"Visualizations that mention it:\n{string.Join('\n', visualizations)}\n");
+            + (visualizations.Count == 0 ? "" : $"Places in visualizations with the name:\n{string.Join('\n', visualizations.Take(MaxUses))}{(visualizations.Count > MaxUses ? "\n..." : "")}\n");
     }
 
     // ---- saving

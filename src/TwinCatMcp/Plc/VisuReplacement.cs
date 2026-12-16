@@ -22,6 +22,12 @@ internal interface IVisuTarget
     byte[] Read();
 }
 
+/// <summary>One visualization with its new content. Keep writes the backup of the old one.</summary>
+internal sealed record VisuJob(IVisuTarget Target, string Path, string Content, string Trial, Func<byte[], VisuBackup> Keep);
+
+/// <summary>Work that belongs to the same change. Do puts its own steps back when it fails; Undo is called when a later step fails.</summary>
+internal sealed record VisuSideWork(Action Do, Action Undo);
+
 /// <summary>
 /// Trial import, backup, delete, import, save, compare. Whatever fails after the delete leads to the same restore. The backup
 /// is deleted only at the very end; every error after it was made names it.
@@ -31,12 +37,109 @@ internal static class VisuReplacement
     /// <summary>Every new content is imported under this name first: an import that fails must not cost the original.</summary>
     public const string TrialName = "VIS_MCP_Trial";
 
-    public static void Run(IVisuTarget target, string path, string content, string trial, Func<byte[], VisuBackup> keep)
+    public static void Run(IVisuTarget target, string path, string content, string trial, Func<byte[], VisuBackup> keep) =>
+        RunAll([new VisuJob(target, path, content, trial, keep)], null);
+
+    /// <summary>
+    /// Several visualizations as one change, together with other work such as the code of a rename. Every content is tried and
+    /// every old file is kept before anything is changed. The backups are deleted when all of it is saved. If a step fails,
+    /// the visualizations already replaced and the other work are put back.
+    /// </summary>
+    public static void RunAll(IReadOnlyList<VisuJob> jobs, VisuSideWork? work)
     {
-        var name = path[(path.LastIndexOf('/') + 1)..];
-        Try(target, path, content, trial);
-        var old = target.Read();
-        var backup = keep(old);
+        foreach (var job in jobs)
+        {
+            Try(job.Target, job.Path, job.Content, job.Trial);
+        }
+
+        var kept = new List<(VisuJob Job, byte[] Old, VisuBackup Backup)>();
+        try
+        {
+            foreach (var job in jobs)
+            {
+                var old = job.Target.Read();
+                kept.Add((job, old, job.Keep(old)));
+            }
+
+            work?.Do();
+        }
+        catch
+        {
+            // No visualization was touched yet, and the other work puts itself back.
+            kept.ForEach(k => k.Backup.Delete());
+            throw;
+        }
+
+        for (var i = 0; i < kept.Count; i++)
+        {
+            try
+            {
+                Swap(kept[i].Job.Target, kept[i].Job.Path, kept[i].Job.Content, kept[i].Old, kept[i].Backup);
+            }
+            catch (ToolException e) when (jobs.Count > 1 || work is not null)
+            {
+                throw XaeGateway.IsGone(e) ? Unknown(e) : PutBack(e, i);
+            }
+        }
+
+        kept.ForEach(k => k.Backup.Delete());
+
+        ToolException Unknown(Exception e) => new(
+            $"{e.Message}\nIt was one change of several objects, which is only partly done: {string.Join(", ", jobs.Select(j => j.Path))}{(work is null ? "" : " and code")}. "
+            + $"The old content of all visualizations is in {string.Join(", ", kept.Select(k => k.Backup.File))}. The safest way back is git.", e.InnerException);
+
+        ToolException PutBack(ToolException e, int failed)
+        {
+            kept.Skip(failed + 1).ToList().ForEach(k => k.Backup.Delete()); // not touched
+            var problems = new List<string>();
+            try
+            {
+                foreach (var (job, old, backup) in kept.Take(failed).Reverse())
+                {
+                    if (Restore(job.Target, NameOf(job.Path), old))
+                    {
+                        backup.Delete();
+                    }
+                    else
+                    {
+                        problems.Add($"{job.Path} has not got its old content back, it is in {backup.File}.");
+                    }
+                }
+
+                work?.Undo();
+            }
+            catch (Exception second)
+            {
+                if (XaeGateway.IsGone(second))
+                {
+                    return Unknown(new ToolException(e.Message, second));
+                }
+
+                problems.Add($"Putting the rest back failed: {second.Message.Trim()}");
+            }
+
+            return new ToolException(
+                $"{e.Message}\n{(problems.Count == 0 ? "Everything else of this change was put back." : string.Join(" ", problems) + " Compare with git before going on.")}", e);
+        }
+    }
+
+    private static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    private static bool Restore(IVisuTarget target, string name, byte[] old)
+    {
+        target.Remove(name);
+        if (!target.Import(name, old))
+        {
+            return false;
+        }
+
+        target.Save();
+        return VisuEditor.SameContent(Decode(old), Decode(target.Read()));
+    }
+
+    private static void Swap(IVisuTarget target, string path, string content, byte[] old, VisuBackup backup)
+    {
+        var name = NameOf(path);
         string failure;
         Exception? cause = null;
         try
@@ -47,7 +150,6 @@ internal static class VisuReplacement
                 target.Save();
                 if (VisuEditor.SameContent(content, Decode(target.Read())))
                 {
-                    backup.Delete();
                     return;
                 }
 

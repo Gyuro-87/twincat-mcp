@@ -98,25 +98,6 @@ public sealed partial class VisuDocument
             : throw new ToolException("The file has no visualization of a known format.");
     }
 
-    /// <summary>Places that contain the word in a variable, reference or the interface. Labels and element names do not count.</summary>
-    public IEnumerable<string> Mentions(Regex word)
-    {
-        if (word.IsMatch(Interface))
-        {
-            yield return "interface";
-        }
-
-        for (var i = 0; i < _elements.Count; i++)
-        {
-            var labels = MembersOf(_elements[i]).Where(m => Id(m) is StaticText or StaticTooltip).ToHashSet();
-            if (_elements[i].Descendants("v").Any(v =>
-                    (string?)v.Attribute("n") is null or "Value" or "BasicTypeNodeValue" or "VisNodeRefs33" && !labels.Contains(v.Parent!) && word.IsMatch(v.Value)))
-            {
-                yield return $"{Elements[i].Uid} ({Elements[i].Type})";
-            }
-        }
-    }
-
     public string Format(string path, string? element = null, bool includeAll = false, int maxChars = int.MaxValue)
     {
         var selected = element is null
@@ -260,6 +241,9 @@ public sealed partial class VisuDocument
                 return "null";
             case "v":
                 return Plain(value.Value);
+            case "o" when Expression(value) is { } expression:
+                // The size of a font is in pixels unless the user chose points.
+                return Unquote(Member(value, "Unit")?.Value) is { Length: > 0 } unit and not "px" ? $"\"{expression}\" [{unit}]" : $"\"{expression}\"";
         }
 
         if (Items(value).ToList() is [var only])
@@ -288,8 +272,7 @@ public sealed partial class VisuDocument
     private static List<VisuReference> References(XElement e, Dictionary<long, XElement> members, HashSet<long> parameterIds)
     {
         var references = new List<VisuReference>();
-        var tree = members.TryGetValue(FrameReferences, out var root) ? root.Descendants("v") : [];
-        foreach (var node in tree.Where(v => (string?)v.Attribute("n") == "VisNodeRefs33").Select(v => v.Parent!))
+        foreach (var node in FrameNodes(members))
         {
             var parameters = new List<string>();
             foreach (var parameter in Items(Member(node, "TypeNodeChildren")))
@@ -318,12 +301,7 @@ public sealed partial class VisuDocument
     private static IEnumerable<string> Inputs(XElement input)
     {
         var signature = Unquote(Member(input, "SignatureName")?.Value);
-        var kind = signature switch
-        {
-            "Visu_TapInput" => "Tap",
-            "Visu_ToggleInput" => "Toggle",
-            _ => null,
-        };
+        var kind = InputKind(signature);
         foreach (var member in MembersOf(input))
         {
             var id = Id(member);

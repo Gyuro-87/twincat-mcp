@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0 - not released
+
+First part (M20) of 0.6.0 in `dev/SPEC_0_6.md`: names in visualizations.
+
+### Added
+
+- `find_references` also lists the places in visualizations, with element, property and expression.
+- `rename_symbol` also changes visualizations, together with the code as one change. If one place cannot be changed, nothing is. If a step fails, code and visualizations are put back.
+- `rename_object` lists the visualizations that XAE has changed and the places that keep the old name, and corrects the interface of a visualization where XAE leaves the old type (project without a client).
+- The refusal of a damaged project recognizes a rename that was cut off and gives the command that gives the file its old name back, if no other file uses the new name.
+
+### Changed
+
+- `rename_object` is refused if XAE would drop the parameters of frames: the type is in the interface of a visualization that a frame shows, and the project has a client.
+- `delete_object` lists the places in visualizations with element and property.
+- The refusal of a damaged project offers git next to a backup, and says that the backup can be older than the last commit.
+
+### Fixed
+
+- The files were not checked again when the same solution was closed and opened again in the connected XAE (0.5.1).
+- The variable of `Font variables.Size` was shown as "not shown" after XAE had saved the visualization itself. It is now read, and keeps its form and unit when it is written.
+
 ## 0.5.1 - 2026-12-16
 
 First part of `dev/SPEC_0_6.md` (M19): a visualization cannot get lost any more while it is replaced.

@@ -24,6 +24,7 @@ public static class PlcKinds
     public const int References = 617;
     public const int Interface = 618;
     public const int Visualization = 619;
+    public const int VisualizationManager = 620;
     public const int Alias = 623;
     public const int ParameterList = 629;
     public const int ProgramCall = 650;

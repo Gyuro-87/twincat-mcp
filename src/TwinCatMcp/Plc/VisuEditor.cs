@@ -136,6 +136,63 @@ public sealed partial class VisuEditor
         _elements[index] = Apply(_elements[index], TypeOf(_before.Elements[index]), props);
     }
 
+    /// <summary>
+    /// Puts another name in every place that can be written, see VisuDocument.Find. Returns the number of changed occurrences.
+    /// </summary>
+    public int Rename(string oldName, string newName, bool interfaceOnly = false)
+    {
+        var count = 0;
+        var lines = Content(_text).Child("TextDocument")?.Child("TextLines")?.Children ?? [];
+        var words = StLexer.Find(_before.Interface, oldName).ToList();
+        if (words.Count > 0 && string.Concat(lines.Select(l => Plain(l.Child("Text")) + "\n")) != _before.Interface)
+        {
+            throw new ToolException("The interface of the visualization has an unknown form. Nothing was changed.");
+        }
+
+        // From the end, so that the places before stay valid.
+        foreach (var line in words.GroupBy(w => w.Line).OrderByDescending(g => g.Key))
+        {
+            var field = lines[line.Key - 1].Child("Text")!;
+            var text = Plain(field);
+            foreach (var word in line.OrderByDescending(w => w.Column))
+            {
+                text = string.Concat(text.AsSpan(0, word.Column - 1), newName, text.AsSpan(word.Column - 1 + word.Text.Length));
+                count++;
+            }
+
+            _text = string.Concat(_text.AsSpan(0, field.ContentStart), Quote(text), _text.AsSpan(field.ContentEnd));
+        }
+
+        for (var i = 0; i < _elements.Count && !interfaceOnly; i++)
+        {
+            if (!_before.Elements[i].Known)
+            {
+                continue;
+            }
+
+            var type = VisuMap.Get(_before.Elements[i].Type);
+            var root = XmlSpan.Parse(_elements[i]);
+            var values = Members(root).Where(m => VisuDocument.IsWritable(type, Number(m.Child("Id")))).Select(m => m.Child("Value"))
+                .Concat((root.Child("ConfiguredComplexInputs")?.Children ?? [])
+                    .Where(c => Plain(c.Child("SignatureName")) is "Visu_TapInput" or "Visu_ToggleInput")
+                    .SelectMany(Members).Where(m => Number(m.Child("Id")) == VisuDocument.InputVariable).Select(m => m.Child("Value")))
+                .Select(v => v?.Tag == "o" ? v.Child("Expression") : v)
+                .OfType<XmlSpan>().Where(v => v.Tag == "v" && Plain(v) != SameAsInput)
+                .OrderByDescending(v => v.Start).ToList();
+            foreach (var value in values)
+            {
+                var text = Plain(value);
+                if (StLexer.Find(text, oldName).Count() is var found and > 0)
+                {
+                    count += found;
+                    _elements[i] = string.Concat(_elements[i].AsSpan(0, value.ContentStart), Quote(StLexer.Replace(text, oldName, newName)), _elements[i].AsSpan(value.ContentEnd));
+                }
+            }
+        }
+
+        return count;
+    }
+
     public void Delete(IReadOnlyCollection<string> elements)
     {
         foreach (var index in elements.Select(e => Find(e)).Distinct().OrderDescending().ToList())
@@ -331,7 +388,10 @@ public sealed partial class VisuEditor
         text = SetStatic(text, IsStatic, "<v n=\"Value\">false</v>");
         if (ValueOf(text, property.Id) is { } current)
         {
-            return current.Replace(xml);
+            // The variable of the font size keeps its unit when XAE has stored one (PROBES, R1).
+            return current.Tag == "o" && current.Child("Expression") is { } inner
+                ? inner.Replace($"<v n=\"Expression\">{Quote(expression)}</v>")
+                : current.Replace(xml);
         }
 
         // The compiler reads a variable only behind this member.

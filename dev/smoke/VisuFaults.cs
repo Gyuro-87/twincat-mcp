@@ -4,7 +4,8 @@ namespace TwinCatMcp.Plc;
 
 /// <summary>
 /// Only in the test build (-p:VisuFaults=true) for dev/smoke/smoke_restore.py. TWINCAT_MCP_VISU_FAULT selects the fault:
-/// "import": the new content has a Line with another name after the trial, which XAE does not import (PROBES, M17).
+/// "import": the new content has a Line with another name after the trial, which XAE does not import (PROBES, M17). Others are not touched,
+/// so that a change of several visualizations can fail at a later one.
 /// "pause:file": after the delete the file is written, and the next step waits until the script has deleted it.
 /// </summary>
 internal sealed partial class VisuFaults(IVisuTarget target) : IVisuTarget
@@ -17,13 +18,10 @@ internal sealed partial class VisuFaults(IVisuTarget target) : IVisuTarget
 
     public bool Import(string name, byte[] content)
     {
-        if (Fault == "import" && name != VisuReplacement.TrialName && !_done)
+        if (Fault == "import" && name != VisuReplacement.TrialName && !_done && LineName().IsMatch(VisuReplacement.Decode(content)))
         {
             _done = true;
-            var text = VisuReplacement.Decode(content);
-            content = LineName().IsMatch(text)
-                ? VisuReplacement.Encode(LineName().Replace(text, "Broken"))
-                : throw new InvalidOperationException("The fault needs a visualization with a Line.");
+            content = VisuReplacement.Encode(LineName().Replace(VisuReplacement.Decode(content), "Broken"));
         }
 
         return target.Import(name, content);

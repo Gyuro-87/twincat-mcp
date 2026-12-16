@@ -32,6 +32,7 @@ public sealed class ChangeRunner(XaeGateway gateway, ChangeGuard guard)
 [McpServerToolType]
 public sealed class EditTools(ChangeRunner runner)
 {
+    private const int MaxUses = 30;
     private const string PathHelp = "Object path, e.g. Plc1/POUs/FB_Motor/Reset. A unique ending such as FB_Motor is enough.";
     private const string HashHelp = "hash from get_pou_code. The change is refused if the code was edited since.";
 
@@ -107,6 +108,23 @@ public sealed class EditTools(ChangeRunner runner)
                     + "Nothing was changed. Ask the user to rename it in XAE and to set the frames again.");
             }
 
+            var oldName = node.Name;
+            var project = Visualizations.ProjectOf(node);
+            var client = w.Visualizations.HasClient(project);
+            var pages = node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? [] : w.Visualizations.Find(project);
+            var usesBefore = Visualizations.Uses(pages, oldName);
+            if (client)
+            {
+                // XAE opens "Updating the frame parameters" and drops the value; the rename hangs until then (PROBES, R1b).
+                var lost = usesBefore.Where(u => u.Hit.Uid is null).DistinctBy(u => u.Node.Path)
+                    .SelectMany(u => w.Visualizations.FramesOf(u.Node).Select(f => $"{f} shows {u.Node.Path} with '{u.Hit.Text}'")).ToList();
+                if (lost.Count > 0)
+                {
+                    throw new ToolException($"{oldName} is used in the interface of visualizations that are shown in frames. XAE would open a dialog and drop the parameters of these frames. "
+                        + $"Nothing was changed. Ask the user to rename it in XAE and to set the frames again:\n{string.Join('\n', lost)}");
+                }
+            }
+
             return w.ChangeStructure(_ =>
             {
                 var before = Snapshot(w);
@@ -116,7 +134,8 @@ public sealed class EditTools(ChangeRunner runner)
                     .Where(p => p != newPath && !p.StartsWith(newPath + "/", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 return $"Renamed to {newPath} and saved. "
-                    + (changed.Count > 0 ? $"XAE changed the uses in: {string.Join(", ", changed)}" : "No other object was changed.");
+                    + (changed.Count > 0 ? $"XAE changed the uses in: {string.Join(", ", changed)}" : "No other object with code was changed.")
+                    + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind)) : "");
             });
         }, cancellationToken);
 
@@ -167,6 +186,55 @@ public sealed class EditTools(ChangeRunner runner)
             before.Implementation != after.Implementation ? "implementation" : null,
         }.OfType<string>());
         return text.Append($"). hash={after.Hash}").ToString();
+    }
+
+    /// <summary>What XAE changed in visualizations, what is corrected here, and what keeps the old name (SPEC_0_6 3.1, rules 2 and 5 to 7).</summary>
+    private static string InVisualizations(
+        PlcWriter w, string project, List<VisuUse> before, string oldName, string newName, bool client, bool member)
+    {
+        // Visualizations can be read only from their files.
+        w.SaveProject();
+        var left = Visualizations.Uses(w.Visualizations.Find(project), oldName);
+        var text = new StringBuilder();
+        var changed = before.GroupBy(u => u.Node.Path).Where(g => left.Count(u => u.Node.Path == g.Key) < g.Count()).Select(g => g.Key).ToList();
+        if (changed.Count > 0)
+        {
+            text.Append($"\nXAE changed the visualizations: {string.Join(", ", changed)}");
+        }
+
+        if (!client && !member)
+        {
+            foreach (var node in left.Where(u => u.Hit.Uid is null && w.Visualizations.BlockedBy(u) is null).Select(u => u.Node).DistinctBy(n => n.Path).ToList())
+            {
+                var editor = new VisuEditor(Visualizations.ReadText(node), Visualizations.Texts(node));
+                editor.Rename(oldName, newName, interfaceOnly: true);
+                try
+                {
+                    w.Visualizations.Replace(node, editor.Result());
+                    text.Append($"\nCorrected the interface of {node.Path}: without a client XAE leaves the old name there.");
+                }
+                catch (ToolException e) when (!XaeGateway.IsGone(e))
+                {
+                    text.Append($"\nThe interface of {node.Path} could not be corrected: {e.Message}");
+                }
+            }
+
+            left = Visualizations.Uses(w.Visualizations.Find(project), oldName);
+        }
+
+        if (left.Count > 0)
+        {
+            text.Append(member
+                ? $"\nStill {oldName} in visualizations. XAE does not change all uses of a member there; a place can also mean a member of another type with the same name. Check each one:"
+                : $"\nStill the old name {oldName} in visualizations:");
+            text.Append($"\n{string.Join('\n', left.Take(MaxUses))}{(left.Count > MaxUses ? "\n..." : "")}");
+            if (left.Any(u => u.Hit.IsFrameType))
+            {
+                text.Append("\nWARNING: these frames keep the old type. The build reports errors as soon as a client is added; the user must set the frames again in XAE.");
+            }
+        }
+
+        return text.Append(client ? "" : $"\n{ReferenceTools.NoClient([project])}").ToString();
     }
 
     private static Dictionary<string, string> Snapshot(PlcWriter writer) =>

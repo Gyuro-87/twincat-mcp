@@ -58,7 +58,7 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 
 - `Libraries` wraps the library manager of a PLC project (`ITcPlcLibraryManager2`): references, `ScanLibraries` for installed ones, `ProduceLibrarySignatures` for contents, `AddPlaceholder` and `RemoveReference`.
 - `Tasks` reads `TIRT` task definitions and the PLC task references with their program calls. Settings change through `ConsumeXml` with XML built from checked numbers; besides the namespace of a new library placeholder this is the only use of `ConsumeXml`, and a unit test keeps it so. XAE ignores the insert position of a program call, so later calls are taken off and appended again.
-- `StLexer` finds identifiers outside comments, strings, pragmas and typed literals. `SymbolSearch`, `find_references`, `rename_symbol` and the use list of `remove_library` build on it. It is not a parser: it does not know which declaration a word belongs to.
+- `StLexer` finds identifiers outside comments, strings, pragmas and typed literals. `SymbolSearch`, `find_references`, `rename_symbol`, the search in visualizations and the use list of `remove_library` build on it. It is not a parser: it does not know which declaration a word belongs to.
 
 ## I/O links and PLCopen
 
@@ -75,6 +75,9 @@ XAE has no interface for the content of a visualization: only the saved `.TcVIS`
 - `VisuEditor` changes the text by position (`XmlSpan`), so everything that is not named in the call stays byte for byte. It writes only properties marked as verified. New elements come from `Resources/visu-templates.TcVIS`, a page saved by XAE, with new GUIDs, identifiers and counters.
 - `Visualizations.Replace` puts the new content into XAE: import under a temporary name as a trial, backup of the old file, `DeleteChild`, import of the file under its own name, save, read back and compare. XAE does not report a failed import, so the object is looked up in the tree. A failed one leaves an entry that would crash XAE at the next opening; it is always removed before anything is saved.
 - `VisuReplacement` holds the order of these steps and the restore, behind the interface `IVisuTarget`, so that unit tests can fail each step. `VisuBackup` keeps the old file outside of the project and deletes it only after the comparison. If XAE is gone, nothing more is tried; the error names the backup and resets the session.
+- `VisuDocument.Find` (`VisuHits.cs`) lists every expression with a name, and says for each place whether the server can write it. `VisuEditor.Rename` changes the writable ones. The two counts must agree, otherwise nothing is changed.
+- `VisuReplacement.RunAll` makes one change of several visualizations and code: try all, back up all, change the code, replace each visualization. If a step fails, the finished ones and the code are put back. The backups are deleted only when everything is saved.
+- `rename_object` leaves the references to XAE, then reads the saved visualizations again: what changed, which interface has to be corrected (only without a client), and what keeps the old name.
 - `DeleteChild` deletes the file at once, the `.plcproj` is saved later. XAE crashes when it reads a project in that state. So `PlcFiles` follows `.sln`, `.tsproj` (also a PLC project in its own `.xti`) and `.plcproj` on the disk and refuses a missing, empty or unreadable `.TcVIS`, `.TcPOU`, `.TcGVL`, `.TcDUT`, `.TcIO`, `.TcTTO`, `.TcGTLO` or `.TcVMO` before XAE is started, opens a solution or is adopted. A connected session is checked again only when another solution is open in it.
 - The file is never written in place: XAE ignores that and overwrites it later. Unsaved edits in the editor would be lost, so they are refused.
 

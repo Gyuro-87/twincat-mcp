@@ -236,7 +236,7 @@ async def after_the_end(backup):
     for name, broken in (("not readable XML", code[:200]), ("empty", b""), ("missing", None)):
         pou.unlink() if broken is None else pou.write_bytes(broken)
         async with Server(SERVER) as a:
-            text = await a.refused(f"POU is {name}", "open_project", [f"{pou} is {name}. No backup. Restore it from git"], solutionPath=str(SOLUTION))
+            text = await a.refused(f"POU is {name}", "open_project", [f"{pou} is {name}. No backup. Restore "], solutionPath=str(SOLUTION))
             check("only the POU is listed", str(FILE) not in text)
     pid = await by_hand(SOLUTION)
     async with Server(SERVER) as a:

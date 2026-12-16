@@ -190,3 +190,88 @@ New throwaway project, every step committed. The elements used for V3, V4, V8 an
 - With the first save after reopening XAE adds `TmcPath` to the `Instance` in the `.tsproj`, also when nothing was changed.
 - **`create_project` failed once in more than 50 live runs (2026-12-16):** while XAE made the PLC project from the standard template, it showed "Initialize PLC failed ! Object reference not set to an instance of an object." and waited for OK. Not reproduced and the cause is not known; the code of `create_project` is the same as in 0.5.0, memory and disk were free. The server reported the dialog and left it open, as intended.
 - **Closing a project with a missing file can fail (2026-12-16):** `Solution.Close(false)` on an XAE opened by hand with a missing `MAIN.TcPOU` showed "Closing project failed! Visual Studio will restart now. Index was outside the bounds of the array." and waited for OK. Once in 20 closings of such projects. Nothing was saved: only the file that was missing before differed from the commit. XAE was gone afterwards and no new one was seen; who closed the dialog is not known. `smoke_restore.py` now ends that XAE by its process id.
+
+### Renaming objects that visualizations use (R1 of SPEC_0_6, 2026-12-16)
+
+A GVL, a program, an FB and an enumeration (DUT), each renamed with `ITcSmTreeItem.Name`, with the visualizations closed and open in the editor, with and without a TargetVisualization: 16 cases, each once on a fresh copy. Used in: variable properties, a tap and a toggle variable, an expression (`PRG.eMode = E_X.eOn`), and the interface (`VAR_IN_OUT`) of a visualization that no frame shows. Not tried: parameters of frames, methods, properties and interfaces (`.TcIO`).
+
+| Place | With a client | Without a client |
+|---|---|---|
+| Variable properties, tap, toggle, expressions | changed by XAE | changed by XAE |
+| **Interface of a visualization** (FB, DUT) | changed by XAE | **stays at the old name (4 of 4), and the build still reports 0 errors** |
+| Labels with the same word, `GlobalTextList` | not changed, correct | not changed, correct |
+
+- Open or closed in the editor makes no difference. All 16 builds: 0 errors, no dialog.
+- **The build does not change a `.TcVIS` again**, and neither does a second save. So nothing has to be waited for after the save.
+- **Side effect:** when XAE saves a visualization, it changes a variable in `Font variables.Size` from a plain text to an object `FontSizeObject` with `Expression` and `Unit` (`"px"`), also when the rename does not concern this variable. Server 0.5.1 then shows `(FontSizeObject, not shown)`: the variable can no longer be read, and a search would miss it.
+- `Project.Save` on "Miscellaneous Files", which appears when files are opened with `ItemOperations.OpenFile`, throws `NotImplementedException`. The server saves only TwinCAT projects and is not affected.
+
+**When the files change** (polled about every 5 ms; seconds from the start of the rename or of the save):
+
+| Step | On disk |
+|---|---|
+| Rename, 0.4-2.5 s | The file has its new name, **with the old content**; about 0.1 s later `Plc1.tmcRefac` appears. The `.plcproj` and all references are unchanged |
+| Until the save, however long | Nothing more. The `.plcproj` lists a file that no longer exists |
+| Save, 0.05-0.17 s | First the code objects and visualizations, then the `.plcproj`, then the `.tsproj`, all within about 0.3 s |
+| Build | `Plc1.tmcRefac` is removed, `.tmc` and `.tsproj` change |
+
+**XAE ended in between** (by process id):
+
+| State | Opening it |
+|---|---|
+| Renamed, not saved (GVL, FB, visualization) | 0.5.1 refuses and names the missing file; 0.5.0 without the check: XAE crashes when the tree is read (3 of 3) |
+| References saved, `.plcproj` not (put together by hand for a GVL, the window is too short to hit) | The same |
+
+| Way back, tried for a GVL and an FB | Result |
+|---|---|
+| `git checkout` and `git clean` | Opens, 0 errors, work tree clean |
+| `git checkout` only | Opens, 0 errors; the file with the new name stays as an unlisted file. The build removes the left `.tmcRefac` |
+| Only the `.plcproj` entry set to the new file | Opens, 0 errors, but the object keeps its **old** name in a file with the new name. Not a finished rename |
+
+The file with the new name had the same content as the committed file with the old name (3 of 3). A left `.tmcRefac` was tried only without I/O links on the renamed type.
+
+### Frames, members and cut-off renames (R1b of SPEC_0_6, 2026-12-16)
+
+Every case once on a fresh copy, renamed with `ITcSmTreeItem.Name`. The frames were made by hand in XAE.
+
+**1. Frames with parameters.** Two frames show visualizations with `fbX : FB` and with `stX : STRUCT; eX : ENUM` (`VAR_IN_OUT`); the values come from a GVL.
+
+| Renamed | With a client | Without a client |
+|---|---|---|
+| FB, structure, enumeration of the interface (3 cases) | **Modal dialog "Updating the frame parameters"** during the rename. OK: the value of this parameter is lost, build error "The input <fbX> of the visualization is not assigned". Cancel (tried for the FB): the frame keeps the old type, build error "The interface of the referenced visualization ... does not match" | No dialog, 0 errors, but the interface **and the type names in the frame stay at the old name** |
+| GVL of the values | All values changed, 0 errors, also after reopening | The same |
+
+While the dialog is open, the rename does not return, and the file already has its new name on the disk. The other parameters of the same frame keep their values. `rename_object` of the server was not used here.
+
+**2. Methods, properties and interfaces (`.TcIO`)**, used as `GVL.fb.M()`, `GVL.fb.P`, `GVL.itf.M()`, `GVL.itf.P`, and the same through the interface of the visualization (`fbC.M()`). All of these forms compile.
+
+| Renamed | With a client | Without a client |
+|---|---|---|
+| Method, of an FB or of an interface | changed everywhere | `GVL.fb.M()` changed, **`fbC.M()` through the interface of the visualization stays old**, 0 errors |
+| **Property**, of an FB or of an interface | **never changed in a visualization**, the code is; build error "'P_On' is no component of 'FB_CALC'" | never changed, 0 errors |
+| Interface `.TcIO` used in the interface of a visualization | changed | stays old, 0 errors |
+
+Renaming a member of an interface also renames it in the FB that implements it. Renaming a property writes no `.tmcRefac`.
+
+**3. `FontSizeObject` and server 0.5.1: no defect.** Plain form, plain form open in the editor, object form in the same session and after reopening: every `update_visu_elements` was accepted by `SameContent`, 0 errors, no backup left. XAE keeps the form that was imported. Only setting `Font variables.Size` itself puts the plain form in place of the object; this compiles too.
+
+**4. Rename that was cut off, and the file gets its old name back.** XAE ended by process id, during the save within milliseconds after the named file had changed.
+
+| XAE ended | Other files already use the new name | Name inside the file | After renaming the file back |
+|---|---|---|---|
+| Before the save (GVL, FB, enumeration, visualization) | no | old | Opens, 0 errors, and no file differs from the commit except those that a build changes (4 of 4) |
+| During the save of a GVL, three moments | **yes** | old | Opens, but **72 to 96 errors** (3 of 3) |
+| During the save, after the GVL itself | yes | **new** | Opens, 0 errors: the renamed object in a file with the old name (1 of 1) |
+
+So the old name inside the file does not prove that renaming it back is enough: no other file may contain the new name. The order of the files in a save is not fixed. No file was cut in these four cases.
+
+**5. The interface can be written through the import** (`DeleteChild`, `CreateChild` 58) when no frame shows the visualization: with and without a client (2 of 2) the file had the same bytes as the imported one, 0 errors, and the same interface after reopening. Without a client the case was the real use: the old type name after the rename of an FB. The visualization had no elements.
+
+## The same solution opened again (M20)
+
+`DTE.Solution.Projects.Item(1)`, read through .NET (two runs):
+
+- Two reads while the solution is open give the same object (`ReferenceEquals`).
+- After closing and opening the same solution in the same XAE it is another object, and a call on the old one throws a `COMException`.
+
+So the server compares the project object to notice that a solution was opened again, and checks its files again.

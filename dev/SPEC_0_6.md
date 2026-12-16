@@ -59,6 +59,37 @@ Rules:
 
 Probe R1, first: rename an FB, a GVL, a program and a DUT that are used in visualizations, with the visualization closed and open, with and without a client. What does XAE change by itself, on disk and in the editor, and what happens to the visualization with the next build? The server corrects only the rest. If XAE changes the same file later, `rename_object` must wait for it or refuse.
 
+R1 is done (2026-12-16), results in `PROBES.md`; accepted by the maintainer with the probes and rules below.
+
+**Probe R1b, before any code of M20** (exception: the correction of point 3). On throwaway projects, with and without a client:
+
+| # | Question |
+|---|---|
+| 1 | Frame with parameters: rename an FB, a DUT and a GVL when the interface of the shown visualization uses the FB or DUT and the parameter of the frame refers to the GVL. Are the parameters and their values kept? The maintainer makes the frames by hand, from an exact list |
+| 2 | Rename of a method, a property and an interface (`.TcIO`) that are used in a visualization |
+| 3 | `FontSizeObject`: change a visualization that has a variable for the font size with 0.5.1. Does `SameContent` take the good replacement for a wrong one? If so, that is a defect: correct it |
+| 4 | Rename that was cut off: is it enough to give the file with the new name its old name back? Also with an XAE that was ended before the save and during the save |
+| 5 | Can the interface be written through the import when no frame shows the visualization? |
+
+R1b is done (2026-12-16), results in `PROBES.md`. Point 3 found no defect.
+
+**Rules from R1 and R1b:**
+
+1. **Frames:** if a rename would drop a parameter of a frame, `rename_object` refuses before anything is changed and lists the frames.
+2. **Old name in an interface without a client:** corrected if R1b 5 succeeds and no frame shows the visualization. Otherwise the reply only lists the visualizations concerned.
+3. **`FontSizeObject`:** both forms are read and searched. Writing keeps the form that is there.
+4. **Rename that was cut off:** for a missing file, look for a file of the same type that is not listed in the `.plcproj` and has the name of the missing object inside. If there is one, the message gives the command that renames it back, but only if no other file of the PLC project contains the new name (R1b 4: otherwise 72 to 96 build errors). If there is no such file, or the new name is already used, the message suggests restoring the whole PLC project from git and warns that work that is not committed is lost.
+5. **The reply of `rename_object`** also lists the changed visualizations, and says if the project has no client.
+6. **Members:** XAE never renames a property in a visualization, and without a client no method that is called through the interface of the visualization. The reply lists these places with element and property path. They are not changed automatically, because another type can have a member with the same name; that needs the variable check of M21.
+7. **Frames without a client:** the rename is allowed. The reply lists the frames that keep the old type name and warns that they can give build errors when a client is added later.
+
+Two corrections to the file check of section 2 come with M20:
+
+1. **`PlcFiles.Refuse` offers git next to the backup.** When a backup exists, the text names both ways, copying the backup back and restoring the file from git, and says that the backup can be older than the last commit. The user decides.
+2. **`XaeSession.RequireFiles` checks again after a reopening.** If the user closes the same solution and opens it again in the connected XAE, the check runs again before the tree is read. Today it is skipped, because the path of the solution is the same.
+
+Both get unit tests; the second one also a live test.
+
 ### 3.2 Variable check without a client (M21)
 
 `get_visualization` gets `check` (default false); `add_visu_elements`, `update_visu_elements`, `rename_symbol` and `rename_object` run the check for what they have changed. No new tool.

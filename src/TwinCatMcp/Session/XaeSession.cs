@@ -26,7 +26,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
 
     private readonly HashSet<int> _launched = [];
     private DTE2? _dte;
-    private string? _checkedFiles;
+    private readonly CheckedOpening _checked = new();
     private volatile int _processId;
     private volatile string? _backupFile;
 
@@ -72,7 +72,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         _dte = null;
         ProgId = null;
         _processId = 0;
-        _checkedFiles = null;
+        _checked.Clear();
     }
 
     // ---- connecting
@@ -108,8 +108,9 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
     }
 
     /// <summary>
-    /// Refuses a solution with files that make XAE crash, before anything reads its tree. Once for each solution: the user may
-    /// open another one in the connected XAE.
+    /// Refuses a solution with files that make XAE crash, before anything reads its tree. Once for each opening: the user may
+    /// open another one in the connected XAE, or close this one and open it again. XAE gives the same project object until the
+    /// solution is closed, and a new one after that (PROBES, M20).
     /// </summary>
     public void RequireFiles(DTE2 dte)
     {
@@ -117,7 +118,8 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         var paths = File.Exists(dte.Solution.FullName) ? [dte.Solution.FullName]
             : AllProjects(dte).Select(FileOf).OfType<string>().Where(f => SolutionFiles.IsProject(f) && File.Exists(f)).ToList();
         var key = string.Join('|', paths);
-        if (key == _checkedFiles)
+        object? project = AllProjects(dte).FirstOrDefault();
+        if (_checked.Is(key, project))
         {
             return;
         }
@@ -127,7 +129,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
             PlcFiles.Refuse(path, isOpen: true);
         }
 
-        _checkedFiles = key;
+        _checked.Set(key, project);
     }
 
     /// <summary>Without a solution: adopts the only running XAE, or starts an empty one.</summary>

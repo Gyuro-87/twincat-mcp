@@ -13,7 +13,7 @@ public sealed class VisuDocumentTests
 
     private static VisuElement Element(string uid) => VisuDocument.Parse(Page).Elements.Single(e => e.Uid == uid);
 
-    private static Regex Word(string name) => new($@"(?<!\w){name}(?!\w)");
+    private static readonly string Frames = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VIS_Frames.TcVIS"));
 
     [Fact]
     public void Elements_have_type_name_and_order()
@@ -129,15 +129,101 @@ public sealed class VisuDocumentTests
     }
 
     [Fact]
-    public void Mentions_cover_variables_references_and_interface_but_no_labels()
+    public void Find_covers_variables_references_and_interface_but_no_labels()
     {
         var page = VisuDocument.Parse(Page);
-        Assert.Equal([$"{page.Elements[6].Uid} (Frame)"], page.Mentions(Word("VIS_Part")));
-        Assert.Contains($"{page.Elements[0].Uid} (Rectangle)", page.Mentions(Word("bTap1")));
-        Assert.Contains($"{page.Elements[0].Uid} (Rectangle)", page.Mentions(Word("dwFill")));
-        Assert.Empty(page.Mentions(Word("árvíztűrő")));
-        Assert.Empty(page.Mentions(Word("Uj_elem")));
-        Assert.Equal(["interface"], VisuDocument.Parse(Part).Mentions(Word("INT")));
+        Assert.Contains(page.Find("VIS_Part"), h => h.Uid == page.Elements[6].Uid && h.Place == "Frame reference" && h.Blocked is not null);
+        Assert.All(page.Find("VIS_Part"), h => Assert.Equal(page.Elements[6].Uid, h.Uid));
+        Assert.Contains(page.Find("BTAP1"), h => h.Uid == page.Elements[0].Uid && h.Place == "Input configuration.Tap.Variable" && h.Blocked is null);
+        Assert.Contains(page.Find("dwFill"), h => h.Uid == page.Elements[0].Uid && h.Text == "GVL_Visu.dwFill");
+        Assert.Empty(page.Find("árvíztűrő"));
+        Assert.Empty(page.Find("Uj_elem"));
+        Assert.Empty(page.Find("tap")); // the default "<toggle/tap variable>" is no name
+        var hit = Assert.Single(VisuDocument.Parse(Part).Find("iVal"), h => h.Uid is null);
+        Assert.Equal(("interface", "iVal : INT;", 1), (hit.Place, hit.Text, hit.Count));
+    }
+
+    private static int Places(string text, string name) => VisuDocument.Parse(text).Find(name).Sum(h => h.Count);
+
+    [Fact]
+    public void Rename_changes_every_writable_place_and_nothing_else()
+    {
+        var before = Places(Page, "GVL_Visu");
+        var writable = VisuDocument.Parse(Page).Find("GVL_Visu").Where(h => h.Blocked is null).Sum(h => h.Count);
+        Assert.True(writable > 10);
+        var editor = new VisuEditor(Page, VisuTexts.Parse([]));
+        Assert.Equal(writable, editor.Rename("gvl_visu", "GVL_New"));
+        var after = editor.Result();
+        Assert.Equal(before - writable, Places(after, "GVL_Visu"));
+        Assert.Equal(writable, Places(after, "GVL_New"));
+        Assert.Equal(Page.TrimStart('\uFEFF'), after.TrimStart('\uFEFF').Replace("GVL_New", "GVL_Visu"));
+    }
+
+    [Fact]
+    public void Rename_in_the_interface_keeps_all_other_bytes()
+    {
+        var editor = new VisuEditor(Part, VisuTexts.Parse([]));
+        Assert.Equal(1, editor.Rename("INT", "FB_New", interfaceOnly: true));
+        Assert.Equal(Part.TrimStart('\uFEFF').Replace("\tiVal : INT;", "\tiVal : FB_New;"), editor.Result().TrimStart('\uFEFF'));
+    }
+
+    /// <summary>The form XAE gives the variable of the font size when it saves the visualization itself (PROBES, R1).</summary>
+    private static string WithSizeObject(out string uid)
+    {
+        var editor = new VisuEditor(Page, VisuTexts.Parse([]));
+        uid = VisuDocument.Parse(Page).Elements[0].Uid;
+        editor.Update(uid, new Dictionary<string, string?> { ["Font variables.Size"] = "GVL_Visu.nSizeOfFont" });
+        var text = editor.Result();
+        Assert.Contains("<v n=\"Value\">\"GVL_Visu.nSizeOfFont\"</v>", text);
+        return text.Replace("<v n=\"Value\">\"GVL_Visu.nSizeOfFont\"</v>", "<o n=\"Value\" t=\"FontSizeObject\"><v n=\"Expression\">\"GVL_Visu.nSizeOfFont\"</v><v n=\"Unit\">\"px\"</v></o>")
+            .Replace("<Type n=\"GenericVisualElem\">", "<Type n=\"FontSizeObject\">{fe19822d-e88b-4f99-a013-64f8f2a23582}</Type>\n        <Type n=\"GenericVisualElem\">");
+    }
+
+    [Fact]
+    public void Font_size_is_read_and_searched_in_both_forms()
+    {
+        var page = VisuDocument.Parse(WithSizeObject(out var uid));
+        Assert.Contains("nSizeOfFont", page.Elements[0].Value("Font variables.Size"));
+        Assert.DoesNotContain("not shown", page.Elements[0].Value("Font variables.Size"));
+        Assert.Contains("[pt]", VisuDocument.Parse(WithSizeObject(out _).Replace("\"px\"", "\"pt\"")).Elements[0].Value("Font variables.Size"));
+        var hit = Assert.Single(page.Find("nSizeOfFont"));
+        Assert.Equal((uid, "Font variables.Size", "GVL_Visu.nSizeOfFont", null), (hit.Uid, hit.Place, hit.Text, hit.Blocked));
+    }
+
+    [Fact]
+    public void Font_size_keeps_its_form_when_it_is_written()
+    {
+        var text = WithSizeObject(out var uid);
+        var update = new VisuEditor(text, VisuTexts.Parse([]));
+        update.Update(uid, new Dictionary<string, string?> { ["Font variables.Size"] = "MAIN.nOther" });
+        Assert.Equal(text.Replace("GVL_Visu.nSizeOfFont", "MAIN.nOther").TrimStart('\uFEFF'), update.Result().TrimStart('\uFEFF'));
+        var rename = new VisuEditor(text, VisuTexts.Parse([]));
+        Assert.Equal(1, rename.Rename("nSizeOfFont", "nOther"));
+        Assert.Equal(text.Replace("nSizeOfFont", "nOther").TrimStart('\uFEFF'), rename.Result().TrimStart('\uFEFF'));
+    }
+
+    [Fact]
+    public void Unsupported_places_are_found_and_blocked()
+    {
+        var element = VisuDocument.Parse(Page).Elements[0].Uid;
+        var action = Page.Replace("<v n=\"VisualElementIdentifier\">\"" + element + "\"</v>",
+            "<v n=\"VisualElementIdentifier\">\"" + element + "\"</v><o n=\"VisualElementInputActions\"><v>\"GVL_Secret.bGo := TRUE;\"</v></o>");
+        Assert.NotEqual(Page, action);
+        var hits = VisuDocument.Parse(action).Find("GVL_Secret");
+        Assert.NotNull(Assert.Single(hits).Blocked);
+    }
+
+    [Fact]
+    public void Frame_parameters_and_their_types_are_found_and_blocked()
+    {
+        var hits = VisuDocument.Parse(Frames).Find("FB_Probe");
+        var type = Assert.Single(hits);
+        Assert.True(type.IsFrameType);
+        Assert.Equal("Frame VIS_ParFb, parameter fbX, type", type.Place);
+        var values = VisuDocument.Parse(Frames).Find("GVL_Par");
+        Assert.Equal(3, values.Count);
+        Assert.All(values, v => Assert.Equal("the parameter of an existing frame", v.Blocked));
+        Assert.Contains(values, v => v.Place == "Frame VIS_ParDut, parameter eX" && v.Text == "GVL_Par.eMode");
     }
 
     [Fact]

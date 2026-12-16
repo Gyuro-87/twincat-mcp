@@ -277,4 +277,91 @@ public sealed class VisuReplacementTests : IDisposable
         Assert.Null(typeof(VisuBackup).Assembly.GetType("TwinCatMcp.Plc.VisuFaults"));
         Assert.DoesNotContain("faults", ServerInfo.Version);
     }
+
+    // ---- several visualizations and code as one change (SPEC_0_6 3.1)
+
+    private ToolException? RunAll(FakeTarget[] targets, List<string> work, Action? during = null)
+    {
+        var jobs = targets.Select(t => new VisuJob(t, Path1, New, New, old => VisuBackup.Create(Solution, Path1, ProjectFile, old, _folder))).ToList();
+        return Record.Exception(() => VisuReplacement.RunAll(jobs, new VisuSideWork(
+            () =>
+            {
+                Assert.Equal(targets.Length, Backups().Length); // all old files are kept before anything changes
+                Assert.All(targets, t => Assert.DoesNotContain("delete", t.Steps));
+                during?.Invoke();
+                work.Add("do");
+            },
+            () => work.Add("undo")))) as ToolException;
+    }
+
+    [Fact]
+    public void Several_are_replaced_after_the_code()
+    {
+        var work = new List<string>();
+        FakeTarget[] targets = [new(), new(), new()];
+        targets[2] = new FakeTarget { Before = (step, _) => _ = step == "delete" ? Assert.IsType<int>(Backups().Length == 3 ? 3 : throw new InvalidOperationException("a backup is gone")) : 0 };
+        Assert.Null(RunAll(targets, work));
+        Assert.Equal(["do"], work);
+        Assert.All(targets, t => Assert.Equal(VisuReplacement.Encode(New), t.Saved));
+        Assert.Empty(Directory.GetFiles(_folder));
+    }
+
+    [Fact]
+    public void One_refused_trial_stops_all()
+    {
+        var work = new List<string>();
+        FakeTarget[] targets = [new(), new() { Before = (step, _) => _ = step == "trial" ? throw new ToolException("no") : 0 }];
+        Assert.NotNull(RunAll(targets, work));
+        Assert.Empty(work);
+        Assert.All(targets, t => Assert.Equal(Old, t.Saved));
+        Assert.Empty(Backups());
+    }
+
+    [Fact]
+    public void Failed_code_leaves_the_visualizations_alone()
+    {
+        var work = new List<string>();
+        FakeTarget[] targets = [new(), new()];
+        Assert.Equal("code", RunAll(targets, work, () => throw new ToolException("code"))?.Message);
+        Assert.Empty(work);
+        Assert.All(targets, t => Assert.DoesNotContain("delete", t.Steps));
+        Assert.Empty(Backups());
+    }
+
+    [Fact]
+    public void Failure_at_the_second_puts_the_first_and_the_code_back()
+    {
+        var work = new List<string>();
+        FakeTarget[] targets = [new(), new() { Loads = n => n > 1 }, new()];
+        var error = RunAll(targets, work);
+        Assert.Contains("Everything else of this change was put back", error?.Message);
+        Assert.Equal(["do", "undo"], work);
+        Assert.All(targets, t => Assert.Equal(Old, t.Saved));
+        Assert.DoesNotContain("delete", targets[2].Steps);
+        AssertKept(error!);
+    }
+
+    [Fact]
+    public void First_that_cannot_be_put_back_is_named_with_its_backup()
+    {
+        var work = new List<string>();
+        FakeTarget[] targets = [new() { Loads = n => n == 1 }, new() { Loads = n => n > 1 }];
+        var error = RunAll(targets, work);
+        Assert.Contains("has not got its old content back", error?.Message);
+        Assert.Equal(["do", "undo"], work);
+        Assert.Equal(2, Backups().Length);
+        Assert.All(Backups(), b => Assert.Contains(b, error!.Message));
+    }
+
+    [Fact]
+    public void End_of_XAE_keeps_and_names_all_backups()
+    {
+        var work = new List<string>();
+        FakeTarget[] targets = [new(), new() { Before = (step, _) => _ = step == "import" ? throw Gone() : 0 }, new()];
+        var error = RunAll(targets, work);
+        Assert.True(XaeGateway.IsGone(error!));
+        Assert.Equal(["do"], work); // nothing more is tried
+        Assert.Equal(3, Backups().Length);
+        Assert.All(Backups(), b => Assert.Contains(b, error!.Message));
+    }
 }

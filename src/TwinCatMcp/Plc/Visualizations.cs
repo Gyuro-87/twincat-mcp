@@ -5,6 +5,12 @@ using TwinCatMcp.Session;
 
 namespace TwinCatMcp.Plc;
 
+/// <summary>A place in a visualization that uses a name.</summary>
+public sealed record VisuUse(PlcNode Node, VisuHit Hit)
+{
+    public override string ToString() => $"{Node.Path} | {Hit}";
+}
+
 /// <summary>Visualizations of the open PLC projects, read from their saved files. STA thread only.</summary>
 public sealed partial class Visualizations(XaeSession session)
 {
@@ -46,15 +52,33 @@ public sealed partial class Visualizations(XaeSession session)
         }
     }
 
-    /// <summary>Elements of other visualizations that mention the name, one line per visualization.</summary>
-    public IEnumerable<string> Uses(PlcNode node)
-    {
-        var word = new Regex($@"(?<!\w){Regex.Escape(node.Name)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        return Find(null).Where(n => n.Path != node.Path)
-            .Select(n => (n.Path, Places: string.Join(", ", Read(n).Mentions(word))))
-            .Where(u => u.Places.Length > 0)
-            .Select(u => $"{u.Path} | {u.Places}");
-    }
+    /// <summary>Visualizations at and below the paths, each once; null or empty for all.</summary>
+    public List<PlcNode> FindAll(IReadOnlyList<string>? scope) => (scope is null or { Count: 0 } ? Find(null) : scope.SelectMany(Find))
+        .DistinctBy(n => n.Path, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>Every place with the name in the saved files of the visualizations.</summary>
+    public static List<VisuUse> Uses(IEnumerable<PlcNode> visualizations, string name) =>
+        visualizations.SelectMany(n => Read(n).Find(name).Select(h => new VisuUse(n, h))).ToList();
+
+    /// <summary>Frames of the same PLC project that show the visualization, as "path | uid (Frame "name")".</summary>
+    public List<string> FramesOf(PlcNode node) => Find(ProjectOf(node))
+        .Where(n => n.Path != node.Path)
+        .SelectMany(n => Read(n).Elements.Where(e => e.References.Any(r => r.Name.Equals(node.Name, StringComparison.OrdinalIgnoreCase)))
+            .Select(e => $"{n.Path} | {e.Uid} ({e.Type} \"{e.Name}\")"))
+        .ToList();
+
+    /// <summary>True when a TargetVisualization or WebVisualization exists. Only then the compiler looks at visualizations.</summary>
+    public bool HasClient(string project) => XaeSession.Children(_reader.Resolve(project).Item)
+        .Any(c => c.ItemType == PlcKinds.VisualizationManager && c.ChildCount > 0);
+
+    public static string ProjectOf(PlcNode node) => node.Path.Split('/')[0];
+
+    public List<string> Unsaved(IEnumerable<PlcNode> nodes) => nodes.Where(IsUnsaved).Select(n => n.Path).ToList();
+
+    /// <summary>Why a place cannot be changed, also for reasons outside of the element. Null when it can.</summary>
+    public string? BlockedBy(VisuUse use) => use.Hit.Blocked
+        ?? (VisuEditor.NamedLines(ReadText(use.Node)) is { Count: > 0 } lines ? $"XAE does not import the visualization, because {string.Join(", ", lines)} is a line with a name of its own" : null)
+        ?? (use.Hit.Uid is null && FramesOf(use.Node) is { Count: > 0 } frames ? $"a frame would lose its parameter: {string.Join(", ", frames)}" : null);
 
     /// <summary>Visualizations that show the given one in a frame.</summary>
     public IReadOnlyList<string> ShownIn(PlcNode node) => Find(null)
@@ -83,28 +107,41 @@ public sealed partial class Visualizations(XaeSession session)
     /// </summary>
     public PlcNode Replace(PlcNode node, string content)
     {
-        var parent = _reader.Resolve(node.Path[..node.Path.LastIndexOf('/')]);
-        var file = FileOf(node);
-        using var xae = new XaeTarget(session, parent, node);
-        IVisuTarget target = xae;
-#if VISU_FAULTS
-        target = new VisuFaults(target); // only in the test build of dev/smoke, see the project file
-#endif
+        ReplaceAll([(node, content)], null);
+        return _reader.Resolve(node.Path);
+    }
+
+    /// <summary>Several visualizations and other work as one change, see VisuReplacement.RunAll.</summary>
+    internal void ReplaceAll(IReadOnlyList<(PlcNode Node, string Content)> changes, VisuSideWork? work)
+    {
+        var targets = new List<XaeTarget>();
         try
         {
-            VisuReplacement.Run(target, node.Path, content, Trial(content, node.Name), old =>
+            var jobs = new List<VisuJob>();
+            foreach (var (node, content) in changes)
             {
-                var backup = VisuBackup.Create(session.SolutionKey, node.Path, file, old);
-                session.BackupFile = backup.File;
-                return backup;
-            });
+                var xae = new XaeTarget(session, _reader.Resolve(node.Path[..node.Path.LastIndexOf('/')]), node);
+                targets.Add(xae);
+                IVisuTarget target = xae;
+#if VISU_FAULTS
+                target = new VisuFaults(target); // only in the test build of dev/smoke, see the project file
+#endif
+                var file = FileOf(node);
+                jobs.Add(new VisuJob(target, node.Path, content, Trial(content, node.Name), old =>
+                {
+                    var backup = VisuBackup.Create(session.SolutionKey, node.Path, file, old);
+                    session.BackupFile = session.BackupFile is { } others ? $"{others}, {backup.File}" : backup.File;
+                    return backup;
+                }));
+            }
+
+            VisuReplacement.RunAll(jobs, work);
         }
         finally
         {
             session.BackupFile = null;
+            targets.ForEach(t => t.Dispose());
         }
-
-        return PlcWriter.Child(parent, node.Name)!;
     }
 
     private sealed class XaeTarget(XaeSession session, PlcNode parent, PlcNode node) : IVisuTarget, IDisposable

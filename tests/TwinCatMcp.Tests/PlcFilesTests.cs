@@ -90,6 +90,7 @@ public sealed class PlcFilesTests : IDisposable
             Assert.Contains("from git", message);
             Assert.DoesNotContain(B, message);
             Assert.DoesNotContain("close XAE", message);
+            Assert.Equal(how == "missing", message.Contains("checkout HEAD") && message.Contains("not committed"));
         }
     }
 
@@ -105,6 +106,69 @@ public sealed class PlcFilesTests : IDisposable
         Assert.Contains(newest.File, Assert.Single(lines, l => l.StartsWith($"- {A} is missing", StringComparison.Ordinal)));
         Assert.Contains($"Copy-Item -LiteralPath '{newest.File}' -Destination '{A}'", Assert.Single(lines, l => l.Contains("Copy-Item")));
         Assert.Contains("from git", Assert.Single(lines, l => l.StartsWith($"- {B} is not readable XML", StringComparison.Ordinal)));
+        Assert.Single(lines, l => l.Contains("restore the file from git") && l.Contains("older than the last commit"));
+    }
+
+    private static string Object(string tag, string name, string body = "") =>
+        $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<TcPlcObject><{tag} Name=\"{name}\"><Declaration><![CDATA[{body}]]></Declaration></{tag}></TcPlcObject>";
+
+    private string CutOff(string inside = "GVL")
+    {
+        var renamed = Path.Combine(_plc, "Képek őr", "GVL_Új's.TcGVL");
+        File.Delete(Others[0]);
+        File.WriteAllText(renamed, Object("GVL", inside));
+        return renamed;
+    }
+
+    [Fact]
+    public void Solution_opened_again_is_checked_again()
+    {
+        var (opening, first) = (new CheckedOpening(), new object());
+        Assert.False(opening.Is("a.sln", first));
+        opening.Set("a.sln", first);
+        Assert.True(opening.Is("a.sln", first));
+        Assert.False(opening.Is("a.sln", new object()));
+        Assert.False(opening.Is("b.sln", first));
+        opening.Clear();
+        Assert.False(opening.Is("a.sln", first));
+    }
+
+    [Fact]
+    public void Cut_off_rename_is_recognized()
+    {
+        var renamed = CutOff();
+        Assert.Equal(renamed, PlcFiles.RenamedTo(Others[0]));
+        var message = Refusal(Solution);
+        Assert.Contains($"Rename-Item -LiteralPath '{renamed.Replace("'", "''")}' -NewName 'GVL.TcGVL'", message);
+        Assert.DoesNotContain("checkout", message);
+        File.Move(renamed, Others[0]);
+        PlcFiles.Refuse(Solution, false, _backups);
+    }
+
+    [Fact]
+    public void Cut_off_rename_is_not_undone_when_other_files_use_the_new_name()
+    {
+        CutOff();
+        File.WriteAllText(Pou, Object("POU", "FB_Őr", "x := gvl_új's.bRun;"));
+        Assert.Null(PlcFiles.RenamedTo(Others[0]));
+        Assert.Contains("checkout HEAD", Refusal(Solution));
+        Assert.DoesNotContain("Rename-Item", Refusal(Solution));
+    }
+
+    [Fact]
+    public void Cut_off_rename_needs_one_unlisted_file_with_the_old_name()
+    {
+        File.Delete(CutOff("GVL_Új's"));
+        Assert.Null(PlcFiles.RenamedTo(Others[0]));
+        var renamed = CutOff("GVL_Új's"); // the save had already reached the object itself
+        Assert.Null(PlcFiles.RenamedTo(Others[0]));
+        File.WriteAllText(renamed, Object("GVL", "GVL"));
+        File.WriteAllText(Path.Combine(_plc, "Copy.TcGVL"), Object("GVL", "GVL"));
+        Assert.Null(PlcFiles.RenamedTo(Others[0]));
+        File.Delete(renamed);
+        File.Delete(Path.Combine(_plc, "Copy.TcGVL"));
+        File.WriteAllText(Path.Combine(_plc, "Copy.TcPOU"), Object("POU", "GVL")); // another type
+        Assert.Null(PlcFiles.RenamedTo(Others[0]));
     }
 
     [Fact]
