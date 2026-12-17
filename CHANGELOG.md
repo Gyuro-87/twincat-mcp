@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 - not released
+
+- The workflow guide no longer says that the tools do not check variables of visualizations: since 0.6.0 they do, and a missing one is a warning.
+
 ## 0.6.0 - 2026-12-17
 
 Second part of `dev/SPEC_0_6.md` (M20, M21): renames and references include visualizations, and their variables are checked without a client.

@@ -48,7 +48,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 
 1. Read first: `get_visualization` gives the elements with `uid`, name, position and properties, and the hash for `expectedHash`. `list_visu_element_types` with a `type` lists the property paths, their values and which can be written.
 2. Plan the page before adding: positions and sizes in pixels from the top left corner; later elements are on top. Try `dryRun`, then send all elements of a page in one call: it is all or nothing.
-3. Create the variables before the elements that use them. The tools do not check variables.
+3. Create the variables before the elements that use them. `add_visu_elements`, `update_visu_elements`, `rename_symbol` and `rename_object` check the variables they touch; a `missing` one is only a warning, and the change is made and saved anyway.
 4. `compile_project` checks a visualization only if a TargetVisualization or WebVisualization shows it, directly or in a frame. Without one, 0 errors prove nothing: say so. Only the user can add a client in XAE.
    The reply of a change lists variables that are `missing` in the declarations: correct them, or tell the user if they are to be created later. `not checked` is no error. `get_visualization` with `check` does it for a whole visualization, for example in a project without a client.
 5. Ask the user to look at the page in XAE. The server cannot see it.
