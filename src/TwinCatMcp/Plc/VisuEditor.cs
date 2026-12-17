@@ -64,7 +64,7 @@ public sealed partial class VisuEditor
     private const long ToggleColor = 1999528970;
 
     /// <summary>When true, the compiler ignores every variable of the element without a message.</summary>
-    private const long IsStatic = 2597686782;
+    internal const long IsStatic = 2597686782;
 
     /// <summary>Colours with a name in the style of XAE. Any other name gives a compiler warning.</summary>
     private static readonly Dictionary<string, int> Colors = new(StringComparer.OrdinalIgnoreCase)

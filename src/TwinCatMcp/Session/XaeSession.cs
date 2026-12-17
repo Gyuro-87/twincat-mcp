@@ -24,6 +24,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
     private static readonly TimeSpan LoadLimit = TimeSpan.FromSeconds(180);
     private static readonly TimeSpan OtherShellLimit = TimeSpan.FromSeconds(3);
 
+    private static readonly TimeSpan SaveWait = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan QuitLimit = TimeSpan.FromSeconds(15);
 
     private readonly HashSet<int> _launched = [];
@@ -442,6 +443,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
     /// </summary>
     public void SaveAll()
     {
+        WaitForFiles(SaveWait, "XAE has unsaved changes now. Ask the user to close that program, then use save_project.");
         foreach (var project in TwinCatProjects().ToList())
         {
             project.Save();
@@ -450,6 +452,15 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         if (UnsavedItems().Count > 0)
         {
             Dte.ExecuteCommand("File.SaveAll");
+        }
+    }
+
+    /// <summary>Refuses when another program keeps a file of the solution open, because XAE cannot save then.</summary>
+    public void WaitForFiles(TimeSpan limit, string advice)
+    {
+        if (PlcFiles.WaitUntilFree(SolutionKey, limit) is { } file)
+        {
+            throw new ToolException($"Another program has {file} open, so XAE cannot save safely. {advice}");
         }
     }
 

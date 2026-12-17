@@ -10,6 +10,8 @@ namespace TwinCatMcp.Tools;
 /// <summary>Runs a change: connects, checks the guard and puts its facts in front of the reply.</summary>
 public sealed class ChangeRunner(XaeGateway gateway, ChangeGuard guard)
 {
+    private static readonly TimeSpan FileWait = TimeSpan.FromSeconds(5);
+
     public Task<string> RunAsync(string tool, Func<PlcWriter, string> change, CancellationToken cancellationToken) =>
         RunAsync(tool, s => change(new PlcWriter(s)), cancellationToken, ProjectTools.ConnectTimeout);
 
@@ -18,6 +20,7 @@ public sealed class ChangeRunner(XaeGateway gateway, ChangeGuard guard)
         {
             s.EnsureProject();
             var facts = guard.Check(s);
+            s.WaitForFiles(FileWait, "Nothing was changed. Try again, or ask the user to close that program.");
             var left = VisuBackup.Left(s.SolutionKey);
             var reply = string.Concat(facts.Concat(left.Select(b => b.Describe())).Select(f => $"Note: {f}\n")) + change(s);
             foreach (var backup in left)
@@ -234,6 +237,11 @@ public sealed class EditTools(ChangeRunner runner)
             }
         }
 
+        var paths = before.Select(u => u.Node.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        w.Visualizations.ForgetDeclarations();
+        var check = CheckedVariable.Format(w.Visualizations.Find(project).Where(n => paths.Contains(n.Path))
+            .SelectMany(n => w.Visualizations.Check(n, Visualizations.Read(n), e => StLexer.Find(e.Text, newName).Concat(StLexer.Find(e.Text, oldName)).Any())).ToList(), withPath: true);
+        text.Append(check.Length > 0 ? $"\n{check.TrimEnd()}" : "");
         return text.Append(client ? "" : $"\n{ReferenceTools.NoClient([project])}").ToString();
     }
 

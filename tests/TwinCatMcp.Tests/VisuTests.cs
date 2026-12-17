@@ -203,6 +203,26 @@ public sealed class VisuDocumentTests
     }
 
     [Fact]
+    public void Expressions_are_those_with_a_known_meaning()
+    {
+        var page = VisuDocument.Parse(Page);
+        var all = page.Expressions().ToList();
+        Assert.Contains(all, e => e.Uid == page.Elements[0].Uid && e.Place == "Input configuration.Tap.Variable" && e.Text == "GVL_Visu.bTap1");
+        Assert.Contains(all, e => e.Place == "Frame VIS_Part, parameter iVal" && e.Text == "GVL_Visu.nFrame");
+        Assert.DoesNotContain(all, e => e.Text.Contains("árvíztűrő", StringComparison.Ordinal) || e.Text.Contains("VISU_ST", StringComparison.Ordinal) || e.Text == "VIS_Part");
+        Assert.DoesNotContain(all.Where(e => e.Text.StartsWith("GVL_Visu.", StringComparison.Ordinal)), e => e.Ignored is not null);
+    }
+
+    [Fact]
+    public void Variables_of_a_static_element_are_not_judged()
+    {
+        var uid = VisuDocument.Parse(Page).Elements[0].Uid;
+        var text = System.Text.RegularExpressions.Regex.Replace(Page, @"(<v n=""Id"">2597686782L?</v>\s*<v n=""Value"">)false", "${1}true");
+        Assert.NotEqual(Page, text);
+        Assert.Contains("static", VisuDocument.Parse(text).Expressions().First(e => e.Uid == uid).Ignored);
+    }
+
+    [Fact]
     public void Unsupported_places_are_found_and_blocked()
     {
         var element = VisuDocument.Parse(Page).Elements[0].Uid;

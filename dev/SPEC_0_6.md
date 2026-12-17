@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1) is done, M20 is next. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) are done. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 

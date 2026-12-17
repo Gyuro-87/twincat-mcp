@@ -220,4 +220,36 @@ public sealed class PlcFilesTests : IDisposable
             [$"Solution: {Solution}", $"PlcProject: {PlcProject}", $"File: {A}", "Object: Plc 1/Képek őr/VIS_A"],
             File.ReadAllLines(Path.ChangeExtension(backup.File, ".txt")).Take(4));
     }
+
+    [Fact]
+    public void Files_that_are_not_open_do_not_wait()
+    {
+        File.SetAttributes(A, FileAttributes.ReadOnly);
+        File.Delete(B);
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Null(PlcFiles.WaitUntilFree(Solution, TimeSpan.FromSeconds(30)));
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(10));
+        File.SetAttributes(A, FileAttributes.Normal);
+    }
+
+    [Fact]
+    public void A_file_that_another_program_only_reads_is_named()
+    {
+        foreach (string file in (string[])[Solution, Project, PlcProject, A, Pou, .. Others])
+        {
+            using var reader = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            Assert.Equal(file, PlcFiles.WaitUntilFree(Solution, TimeSpan.Zero));
+        }
+    }
+
+    [Fact]
+    public async Task A_file_that_is_closed_in_time_is_waited_for()
+    {
+        var reader = new FileStream(Others[4], FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var waiting = Task.Run(() => PlcFiles.WaitUntilFree(Solution, TimeSpan.FromSeconds(30)));
+        await Task.Delay(300);
+        Assert.False(waiting.IsCompleted);
+        reader.Dispose();
+        Assert.Null(await waiting);
+    }
 }

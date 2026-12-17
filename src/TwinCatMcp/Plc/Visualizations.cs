@@ -18,6 +18,7 @@ public sealed partial class Visualizations(XaeSession session)
     private const int ImportFile = 58;
 
     private readonly PlcReader _reader = new(session);
+    private readonly Dictionary<string, VariableCheck> _checks = new(StringComparer.OrdinalIgnoreCase);
 
     [GeneratedRegex("""n="StartVisu">"([^"]+)"<""")]
     private static partial Regex StartVisu();
@@ -85,6 +86,29 @@ public sealed partial class Visualizations(XaeSession session)
         .Where(n => n.Path != node.Path && Read(n).Elements.Any(e => e.References.Any(r => r.Name.Equals(node.Name, StringComparison.OrdinalIgnoreCase))))
         .Select(n => n.Path)
         .ToList();
+
+    /// <summary>Checks expressions of the visualization against the declarations as they are in XAE now.</summary>
+    /// <param name="document">Its content, which need not be saved yet.</param>
+    public List<CheckedVariable> Check(PlcNode node, VisuDocument document, Func<VisuExpression, bool>? selected = null)
+    {
+        var expressions = document.Expressions().Where(e => selected?.Invoke(e) != false).ToList();
+        if (expressions.Count == 0)
+        {
+            return [];
+        }
+
+        var project = ProjectOf(node);
+        if (!_checks.TryGetValue(project, out var check))
+        {
+            _checks[project] = check = new VariableCheck(_reader.Symbols(project, ProjectFolder(node)));
+        }
+
+        return expressions.Select(e => new CheckedVariable(
+            node.Path, e, e.Ignored is { } reason ? new VariableResult(VariableState.NotChecked, reason) : check.Check(e.Text, document.Interface))).ToList();
+    }
+
+    /// <summary>The declarations have changed since the last check.</summary>
+    public void ForgetDeclarations() => _checks.Clear();
 
     /// <summary>
     /// True when a client starts with it. StartVisu33 does not count: XAE puts the first visualization there without any client

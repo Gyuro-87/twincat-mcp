@@ -54,6 +54,9 @@ def run(script, *args):
     print(f"\n===== {script}", flush=True)
     code = subprocess.run([sys.executable, str(HERE / script), SERVER, *map(str, args)]).returncode
     check(f"{script} passed", code == 0, f"exit {code}")
+    if shells():  # every later test would fail because of it
+        check(f"{script} left no XAE", False, shells())
+        finish()
 
 
 async def main():
@@ -64,7 +67,7 @@ async def main():
     solution = await fixture(FOLDER / "read")
     if solution.exists():
         run("smoke_read.py", solution)
-    for name in ("write", "build", "library", "tasks", "refs", "checks", "io", "multi", "visu", "visurefs"):
+    for name in ("write", "build", "library", "tasks", "refs", "checks", "io", "multi", "visu", "visurefs", "visucheck"):
         (FOLDER / name).mkdir()
         run(f"smoke_{name}.py", FOLDER / name)
     finish()

@@ -275,3 +275,28 @@ So the old name inside the file does not prove that renaming it back is enough: 
 - After closing and opening the same solution in the same XAE it is another object, and a call on the old one throws a `COMException`.
 
 So the server compares the project object to notice that a solution was opened again, and checks its files again.
+
+## Variable check against the compiler (M21)
+
+`dev/smoke/smoke_visucheck.py`, two runs, project with a TargetVisualization:
+
+- **193 of 193 variable properties** of the 8 element types: the wrong name was `missing` in the check and an error of the compiler, the right name was `found` and known to the compiler (127 errors, all about the type, because every variable was a BOOL).
+- 26 expressions that the check finds compile with 0 errors: base types and base function blocks, properties, arrays with one and two dimensions, `REFERENCE TO`, an alias, `VAR` and `VAR_STAT` of a block, enumeration values with and without `qualified_only`, variable lists without `qualified_only`. 16 wrong ones are each an error.
+- **`VAR_TEMP` from outside is an error** ("is no input of"). `VAR_IN_OUT` and a `PRIVATE` property gave no error in a visualization. The check judges none of the three.
+- **`<ExcludeFromBuild>true</ExcludeFromBuild>` in the `<Compile>` entry of the `.plcproj` works:** "Identifier 'GVL_Out' not defined".
+- **A visualization that was shown once stays in the build** of the same XAE, also when the frame that showed it is deleted.
+- **Time with 50 visualizations** of 10 elements each, all using the name: `rename_symbol` 29 s, `rename_object` of the variable list 35 s, dry run 2 s, check of one visualization 0.2 s.
+
+## Files that another program has open (M21)
+
+Found because a run of `smoke_all.py` stopped at a "Save File As" dialog for `GlobalTextList.TcGTLO`. Which program had the file open in that run is not known. Probe: a second program opens one file for reading, then `update_visu_elements`.
+
+| File | Result in XAE |
+|---|---|
+| `GlobalTextList.TcGTLO` | "Save File As", for every kind of sharing, also when the file is open for only 1.5 s. After Cancel the old content of the visualization is back |
+| `.plcproj` | XAE ends (1 of 1). The project on the disk was unchanged |
+| `.TcPOU` that is not changed | no effect |
+
+- XAE itself keeps no file of the solution open, so opening each file without sharing shows whether another program uses it.
+- With the wait: open for 3 s, the change succeeds after 4 s; open for 12 s, refused after 5 s and nothing changed (both files).
+- The Git extension of XAE starts `git remote --verbose` for each XAE, and this process often stays after XAE has ended (86 in one evening of tests). It is not a process of this server.

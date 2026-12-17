@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using TCatSysManagerLib;
 using TwinCatMcp.Session;
 
@@ -89,6 +90,27 @@ public sealed class PlcReader(XaeSession session)
     /// <summary>All objects with code at and below the path, in tree order.</summary>
     public IEnumerable<PlcNode> CodeNodes(string? path) =>
         Roots(path).SelectMany(r => Walk(r).Prepend(r)).Where(n => PlcKinds.HasCode(n.Kind));
+
+    /// <summary>The objects of a PLC project for the variable check. Their texts are read only when they are needed.</summary>
+    /// <param name="folder">Folder of the .plcproj, which knows the objects that are excluded from the build.</param>
+    public List<PlcSymbol> Symbols(string project, string folder)
+    {
+        var root = Resolve(project);
+        var excluded = ExcludedFromBuild(folder);
+        return Walk(root, foldersOnly: true).Where(n => PlcKinds.HasDeclaration(n.Kind)).Select(n => Symbol(n, excluded)).ToList();
+    }
+
+    private PlcSymbol Symbol(PlcNode node, HashSet<string> excluded) => new(
+        node.Name, node.Kind,
+        () => PlcKinds.HasDeclaration(node.Kind) && !PlcKinds.IsAccessor(node.Kind) ? PlcCode.Normalize(((ITcPlcDeclaration)node.Item).DeclarationText ?? "") : null,
+        () => Walk(node, node.Depth + 1).SelectMany(n => n.Kind == PlcKinds.Folder ? Walk(n, n.Depth + 1) : [n]).Select(n => Symbol(n, excluded)).ToList(),
+        excluded.Contains(node.Name));
+
+    private static HashSet<string> ExcludedFromBuild(string folder) => Directory.EnumerateFiles(folder, "*.plcproj")
+        .SelectMany(f => XDocument.Load(f).Descendants())
+        .Where(e => e.Name.LocalName == "ExcludeFromBuild" && e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
+        .Select(e => Path.GetFileNameWithoutExtension(Uri.UnescapeDataString((string?)e.Parent!.Attribute("Include") ?? "")))
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public static PlcCode Read(PlcNode node)
     {

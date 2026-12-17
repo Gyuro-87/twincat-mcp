@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -111,6 +112,46 @@ public static class PlcFiles
         .Where(f => f.Reason is not null)
         .Select(f => new BrokenFile(f.File, f.Reason!))
         .ToList();
+
+    /// <summary>
+    /// Waits until no program has a file open that XAE may write. XAE does not wait itself: with an object it opens "Save File As",
+    /// with a .plcproj it ends, also when the other program only reads (PROBES, M21).
+    /// </summary>
+    /// <returns>A file that was still open at the end, otherwise null.</returns>
+    public static string? WaitUntilFree(string path, TimeSpan limit)
+    {
+        var files = SolutionFiles.Projects(path).Append(path).Concat(PlcProjects(path).SelectMany(p => Files(p).Prepend(p)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            files = files.Where(IsOpen).ToList();
+            if (files.Count == 0 || waited.Elapsed > limit)
+            {
+                return files.FirstOrDefault();
+            }
+
+            Thread.Sleep(50);
+        }
+    }
+
+    private static bool IsOpen(string file)
+    {
+        const int SharingViolation = unchecked((int)0x80070020);
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+            return false;
+        }
+        catch (IOException e)
+        {
+            return e.HResult == SharingViolation;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false; // protected, but not in use
+        }
+    }
 
     /// <summary>The .plcproj that the file belongs to: the next one above it.</summary>
     public static string? PlcProjectOf(string file)

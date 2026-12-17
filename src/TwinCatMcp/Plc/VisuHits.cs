@@ -2,6 +2,12 @@ using System.Xml.Linq;
 
 namespace TwinCatMcp.Plc;
 
+/// <summary>An expression of an element. Ignored is the reason why the compiler does not look at it, or why it cannot be judged.</summary>
+public sealed record VisuExpression(string Uid, string Element, string Place, string Text, string? Ignored)
+{
+    public override string ToString() => $"{Uid} ({Element}) | {Place} | {Text}";
+}
+
 /// <summary>A place in a visualization where a name occurs as a whole word. Labels, tooltips, element names and fonts do not count.</summary>
 /// <param name="Uid">Null for the interface.</param>
 /// <param name="Place">Property path, "interface", or the parameter of a frame.</param>
@@ -31,11 +37,11 @@ public sealed partial class VisuDocument
         for (var i = 0; i < _elements.Count; i++)
         {
             var element = Elements[i];
-            foreach (var (place, text, blocked, isType) in Places(_elements[i], element))
+            foreach (var (place, text, blocked, kind) in Places(_elements[i], element))
             {
                 if (StLexer.Find(text, name).Count() is var count and > 0)
                 {
-                    hits.Add(new VisuHit(element.Uid, $"{element.Type} \"{element.Name}\"", place, text, count, blocked) { IsFrameType = isType });
+                    hits.Add(new VisuHit(element.Uid, $"{element.Type} \"{element.Name}\"", place, text, count, blocked) { IsFrameType = kind == PlaceKind.FrameType });
                 }
             }
         }
@@ -43,11 +49,35 @@ public sealed partial class VisuDocument
         return hits;
     }
 
+    /// <summary>The expressions whose meaning is known, for the variable check.</summary>
+    public IEnumerable<VisuExpression> Expressions()
+    {
+        for (var i = 0; i < _elements.Count; i++)
+        {
+            var element = Elements[i];
+            var isStatic = MembersOf(_elements[i]).Any(m => Id(m) == VisuEditor.IsStatic && Member(m, "Value")?.Value == "true");
+            foreach (var (place, text, _, kind) in Places(_elements[i], element).Where(p => p.Kind is PlaceKind.Expression or PlaceKind.Statement))
+            {
+                yield return new VisuExpression(element.Uid, $"{element.Type} \"{element.Name}\"", place, text,
+                    kind == PlaceKind.Statement ? "actions and contained elements are not checked"
+                    : isStatic ? "the element is marked as static, so the compiler ignores its variables" : null);
+            }
+        }
+    }
+
+    private enum PlaceKind
+    {
+        Other,
+        Expression,
+        Statement,
+        FrameType,
+    }
+
     /// <summary>The member is an expression that the change tools may write.</summary>
     internal static bool IsWritable(VisuType? type, long id) =>
         type?.Properties.FirstOrDefault(p => p.Id == id) is { Verified: true, Missing: false, Kind: "expression" };
 
-    private static IEnumerable<(string Place, string Text, string? Blocked, bool IsType)> Places(XElement e, VisuElement element)
+    private static IEnumerable<(string Place, string Text, string? Blocked, PlaceKind Kind)> Places(XElement e, VisuElement element)
     {
         var type = element.Known ? VisuMap.Get(element.Type) : null;
         var members = MembersOf(e).ToList();
@@ -69,7 +99,8 @@ public sealed partial class VisuDocument
             }
 
             yield return (property?.Path ?? $"#{id}", text,
-                IsWritable(type, id) ? null : type is null ? $"the element type {element.Type} is not supported" : "this property is not verified for writing", false);
+                IsWritable(type, id) ? null : type is null ? $"the element type {element.Type} is not supported" : "this property is not verified for writing",
+                property?.Kind == "expression" ? PlaceKind.Expression : PlaceKind.Other);
         }
 
         foreach (var input in Items(Member(e, "ConfiguredComplexInputs")))
@@ -82,7 +113,7 @@ public sealed partial class VisuDocument
                 {
                     var known = kind is not null && Id(member) == InputVariable;
                     yield return ($"Input configuration.{kind ?? signature}.{(known ? "Variable" : $"#{Id(member)}")}", text,
-                        known && type is not null ? null : "this input is not supported", false);
+                        known && type is not null ? null : "this input is not supported", known ? PlaceKind.Expression : PlaceKind.Statement);
                 }
             }
         }
@@ -90,7 +121,7 @@ public sealed partial class VisuDocument
         foreach (var node in FrameNodes(byId))
         {
             var shown = Unquote(Member(node, "VisNodeRefs33")!.Value);
-            yield return (VisuEditor.FrameReference, shown, "the reference of an existing frame", false);
+            yield return (VisuEditor.FrameReference, shown, "the reference of an existing frame", PlaceKind.Other);
             foreach (var parameter in Items(Member(node, "TypeNodeChildren")))
             {
                 var place = $"Frame {shown}, parameter {Unquote(Member(parameter, "TypeNodeName")?.Value)}";
@@ -98,12 +129,12 @@ public sealed partial class VisuDocument
                     ?? Member(parameter, "BasicTypeNodeValue");
                 if (Expression(value) is { } text)
                 {
-                    yield return (place, text, "the parameter of an existing frame", false);
+                    yield return (place, text, "the parameter of an existing frame", PlaceKind.Expression);
                 }
 
                 if (Expression(Member(Member(parameter, "TypeNodeType"), "QualifiedName")) is { } typeName)
                 {
-                    yield return ($"{place}, type", typeName, "the type of a frame parameter", true);
+                    yield return ($"{place}, type", typeName, "the type of a frame parameter", PlaceKind.FrameType);
                 }
             }
         }
@@ -113,7 +144,7 @@ public sealed partial class VisuDocument
         {
             if (Expression(v) is { } text)
             {
-                yield return ("input action such as OnMouseClick", text, "input actions are not supported", false);
+                yield return ("input action such as OnMouseClick", text, "input actions are not supported", PlaceKind.Statement);
             }
         }
 
@@ -121,7 +152,7 @@ public sealed partial class VisuDocument
         {
             if ((v.Attribute("n") is null || ValueNames.Contains((string?)v.Attribute("n"))) && Id(v.Parent!) is not (StaticText or StaticTooltip) && Expression(v) is { } text)
             {
-                yield return ("element inside of this element", text, "contained elements are not supported", false);
+                yield return ("element inside of this element", text, "contained elements are not supported", PlaceKind.Statement);
             }
         }
     }

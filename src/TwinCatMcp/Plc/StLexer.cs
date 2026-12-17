@@ -10,7 +10,7 @@ public readonly record struct StWord(string Text, int Index, int Line, int Colum
 public static class StLexer
 {
     // A word before '#' that makes the rest a literal: T#1S, INT#5, DT#..., 16#FF. Any other word before '#' is an enum type.
-    private static readonly HashSet<string> LiteralPrefixes = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> LiteralPrefixes = new(StringComparer.OrdinalIgnoreCase)
     {
         "T", "TIME", "LT", "LTIME", "D", "DATE", "LD", "LDATE", "TOD", "TIME_OF_DAY", "LTOD", "LTIME_OF_DAY", "DT", "DATE_AND_TIME",
         "LDT", "LDATE_AND_TIME", "BOOL", "BYTE", "WORD", "DWORD", "LWORD", "SINT", "USINT", "INT", "UINT", "DINT", "UDINT", "LINT",

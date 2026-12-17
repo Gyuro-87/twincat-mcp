@@ -26,6 +26,7 @@ $env:PYTHONIOENCODING = "utf-8"
 7. `smoke_multi.py` (0.4): a solution with two PLC projects, the second made with `dev/load/xae.ps1`.
 8. `smoke_visu.py` (0.5): create, list, read, rename and delete visualizations; the elements to read come from the unit test fixtures. One element of each type is added, changed and partly deleted; wrong variables are reported by the compiler; build with 0 errors before and after reopening. The client is added over COM (`dev/load/xae.ps1 -Action client`).
 9. `smoke_visurefs.py` (0.6): names in visualizations, with and without a client: find, rename a variable, a variable list and a function block, refusals with frame parameters, correction of an interface, build with 0 errors before and after reopening. With the test build of `smoke_restore.py` as a third argument, a rename over two visualizations also fails at the second one and everything must come back; `smoke_all.py` does not do that part.
+10. `smoke_visucheck.py` (0.6): the variable check against the compiler, in a project with a client: expressions of every supported form, right and wrong, and a right and a wrong name in all 193 variable properties.
 
 `smoke_restore.py` (0.5.1) is not part of `smoke_all.py`, because it needs a second exe, a test build in which replacing a visualization fails (`dev/smoke/VisuFaults.cs`). Never release that build; its version ends with `-faults`.
 
@@ -114,3 +115,10 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-16 | same, new folder | 28 FAILED in `smoke_tasks.py` and `smoke_refs.py`: the XAE of `shutdown_xae` had not ended yet when the project was opened again; both scripts with that sequence then waited for the end |
 | 2026-12-16 | same, new folder, changed scripts | 747 checks, ALL PASSED |
 | 2026-12-16 | 0.6.0-dev with the wait in `shutdown_xae`, `smoke_tasks.py` three times, `smoke_multi.py` once | 51 checks each and 66 checks, ALL PASSED; the call takes 2 to 5 s |
+| 2026-12-16 | 0.6.0, `smoke_visucheck.py` | 1 of 80 FAILED: the script also counted errors of visualizations shown earlier; corrected, then 80 checks, ALL PASSED |
+| 2026-12-16 | 0.6.0, `smoke_all.py` | stopped in `smoke_read.py`: XAE reported the project as unsaved after reading only, files on the disk unchanged. Cause not proven; someone was at the PC and may have clicked in XAE. Not seen again in 6 later runs of the script |
+| 2026-12-17 | same, new folder | stopped in `smoke_visu.py`: "Save File As", because another program had the text list open (`PROBES.md`, M21); changes now wait for open files |
+| 2026-12-17 | 0.6.0 with that wait, `smoke_all.py` | 831 checks, ALL PASSED |
+| 2026-12-17 | same, new folder | 831 checks, ALL PASSED |
+| 2026-12-17 | same, `smoke_restore.py` and `smoke_visurefs.py` with the test build | 141 and 103 checks, ALL PASSED |
+| 2026-12-17 | same, `smoke_read.py` four times | ALL PASSED |

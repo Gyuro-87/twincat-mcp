@@ -147,7 +147,7 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             if (dryRun)
             {
                 return $"Dry run, nothing was changed. {count} occurrences in {where} would become {newName}"
-                    + $"{Graphical(codes)}. Check that they are one symbol; then call again with dryRun=false and expectedCount={count}.\n{list}";
+                    + $"{Graphical(codes)}. {Duration(usedIn.Count)}Check that they are one symbol; then call again with dryRun=false and expectedCount={count}.\n{list}";
             }
 
             if (expectedCount is { } expected && expected != count)
@@ -177,7 +177,10 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
                 });
             }
 
-            return $"Renamed and saved: {count} occurrences of {oldName} in {where} are now {newName}. Build to check.\n{list}";
+            writer.Visualizations.ForgetDeclarations();
+            var check = CheckedVariable.Format(usedIn.Select(n => reader.Resolve(n.Path))
+                .SelectMany(n => writer.Visualizations.Check(n, Visualizations.Read(n), e => StLexer.Find(e.Text, newName).Any())).ToList(), withPath: true);
+            return $"Renamed and saved: {count} occurrences of {oldName} in {where} are now {newName}. Build to check.\n{list}\n{check}";
 
             void ChangeCode()
             {
@@ -208,6 +211,10 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
                 }
             }
         }, cancellationToken, ProjectTools.ConnectTimeout);
+
+    /// <summary>Measured: 29 s for 50 visualizations (PROBES, M21). Said only when it is worth waiting for.</summary>
+    internal static string Duration(int visualizations) =>
+        visualizations > 50 ? $"The change will take about {visualizations * 6 / 10} s. " : "";
 
     internal static string NoClient(IEnumerable<string> projects) =>
         $"{string.Join(", ", projects)} has no client (TargetVisualization, WebVisualization): a build does not check the visualizations, so 0 errors prove nothing for them.";

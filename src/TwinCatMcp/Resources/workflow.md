@@ -50,6 +50,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 2. Plan the page before adding: positions and sizes in pixels from the top left corner; later elements are on top. Try `dryRun`, then send all elements of a page in one call: it is all or nothing.
 3. Create the variables before the elements that use them. The tools do not check variables.
 4. `compile_project` checks a visualization only if a TargetVisualization or WebVisualization shows it, directly or in a frame. Without one, 0 errors prove nothing: say so. Only the user can add a client in XAE.
+   The reply of a change lists variables that are `missing` in the declarations: correct them, or tell the user if they are to be created later. `not checked` is no error. `get_visualization` with `check` does it for a whole visualization, for example in a project without a client.
 5. Ask the user to look at the page in XAE. The server cannot see it.
 
 - Address an element by `uid` when names repeat, and always for a `Line`: lines cannot have a name of their own.

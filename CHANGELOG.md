@@ -1,14 +1,16 @@
 # Changelog
 
-## 0.6.0 - not released
+## 0.6.0 - 2026-12-17
 
-First part (M20) of 0.6.0 in `dev/SPEC_0_6.md`: names in visualizations.
+Second part of `dev/SPEC_0_6.md` (M20, M21): renames and references include visualizations, and their variables are checked without a client.
 
 ### Added
 
 - `find_references` also lists the places in visualizations, with element, property and expression.
 - `rename_symbol` also changes visualizations, together with the code as one change. If one place cannot be changed, nothing is. If a step fails, code and visualizations are put back.
 - `rename_object` lists the visualizations that XAE has changed and the places that keep the old name, and corrects the interface of a visualization where XAE leaves the old type (project without a client).
+- Variable check: `get_visualization` with `check`, `add_visu_elements`, `update_visu_elements`, `rename_symbol` and `rename_object` say which variables of a visualization are found, missing (with similar names) or not checked. Compared with the compiler for all 193 variable properties.
+- A change waits up to 5 s when another program (backup, indexing, git) has a file of the solution open, and refuses with the name of the file after that. Before, XAE opened "Save File As" or ended in the middle of the change.
 - The refusal of a damaged project recognizes a rename that was cut off and gives the command that gives the file its old name back, if no other file uses the new name.
 
 ### Changed

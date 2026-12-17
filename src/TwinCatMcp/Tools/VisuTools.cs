@@ -71,15 +71,30 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         [Description(PathHelp)] string path,
         [Description("Only this element: its uid (GenElemInst_2) or name.")] string? element = null,
         [Description("Also list properties with their default value and internal members.")] bool includeAll = false,
+        [Description("Also check whether the variables are declared in the PLC project.")] bool check = false,
         CancellationToken cancellationToken = default)
         => gateway.CallAsync("get_visualization", s =>
         {
             s.EnsureProject();
             var visualizations = new Visualizations(s);
             var node = visualizations.Resolve(path);
-            return visualizations.IsUnsaved(node)
-                ? throw new ToolException($"{node.Path} has unsaved edits in XAE, and only the saved file can be read. Ask the user to save it, or use save_project.")
-                : Visualizations.Read(node).Format(node.Path, string.IsNullOrWhiteSpace(element) ? null : element.Trim(), includeAll, MaxChars);
+            if (visualizations.IsUnsaved(node))
+            {
+                throw new ToolException($"{node.Path} has unsaved edits in XAE, and only the saved file can be read. Ask the user to save it, or use save_project.");
+            }
+
+            var document = Visualizations.Read(node);
+            var one = string.IsNullOrWhiteSpace(element) ? null : element.Trim();
+            var text = document.Format(node.Path, one, includeAll, MaxChars);
+            if (!check)
+            {
+                return text;
+            }
+
+            var uids = document.Elements.Where(e => one is null || e.Uid.Equals(one, StringComparison.OrdinalIgnoreCase) || e.Name.Equals(one, StringComparison.OrdinalIgnoreCase))
+                .Select(e => e.Uid).ToHashSet();
+            var result = CheckedVariable.Format(visualizations.Check(node, document, e => uids.Contains(e.Uid)));
+            return $"{text}--- check\n{(result.Length > 0 ? result : "No variables.\n")}";
         }, cancellationToken, ProjectTools.ConnectTimeout);
 
     [McpServerTool(Name = "list_visu_element_types", ReadOnly = true, OpenWorld = false)]
@@ -230,14 +245,16 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
                 diff = "only internal members of the elements\n";
             }
 
+            var known = VisuDocument.Parse(before).Expressions().ToHashSet();
+            var check = CheckedVariable.Format(w.Visualizations.Check(node, VisuDocument.Parse(after), e => !known.Contains(e)));
             if (dryRun)
             {
-                return $"Dry run, nothing was changed. {node.Path} hash={hash}\n{diff}";
+                return $"Dry run, nothing was changed. {node.Path} hash={hash}\n{diff}{check}";
             }
 
             node = w.ChangeStructure(_ => w.Visualizations.Replace(node, after));
-            return $"Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{diff}"
-                + "Variables are not checked here: run compile_project. It checks a visualization only if a client shows it, directly or in a frame.";
+            return $"Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{diff}{check}"
+                + "Run compile_project. It checks a visualization only if a client shows it, directly or in a frame.";
         }, cancellationToken);
 
     /// <summary>The form of a frame reference is proven only for a visualization without parameters.</summary>
