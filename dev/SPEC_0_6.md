@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; it moves pages to 0.6.3 and frames to 0.6.4. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moves pages to 0.6.3 and frames to 0.6.4. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -9,7 +9,7 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 | **0.5.1** | Backup and restore when a visualization is replaced | no |
 | **0.6.0** | References, renames and a variable check that include visualizations | one (R1) |
 | **0.6.1** | Fixes from pilot A: lexer after `..`, what `rename_object` leaves, notes on version changes | no |
-| **0.6.2** | Unique text ids of visualizations, a complete text list, a repair of existing pages | yes, gate G10 |
+| **0.6.2** | Unique text ids of visualizations, a complete text list, a repair of existing pages | done, gate G10 failed |
 | **0.6.3** | Change of page by a button, start visualization | yes, gate G6 and G7 |
 | **0.6.4** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
@@ -141,12 +141,23 @@ Throwaway projects, as in `smoke_visu.py`. Nothing is activated or downloaded.
 |---|---|---|
 | G10 repair by XAE | T2 passes | The server repairs the ids itself through the import, and if XAE still leaves texts out of the list, it says so and gives the maintainer the steps in XAE |
 
+Results, 2026-12-19 (throwaway project, details in `dev/PROBES.md`):
+
+| # | Result |
+|---|---|
+| T1 | In one XAE session only the PLC project whose visualization manager was added last takes the texts of an import into its list. The texts of an import into any other PLC project reach no list, also not after a save or a build. After the solution is closed and opened again, the next import takes its texts in. The rule predicts the probe of 2026-12-18 and the pilot |
+| T2 | The commands exist only while a list is the active document. "Check" opens a "Save as" dialog for its report: not usable. "Update" runs without a dialog over every page of every PLC project, but it neither adds texts nor gives new ids: it empties the id of every text that the list does not hold with the same text, and rewrites every page. "Remove unused" was not needed. Opening the list twice leaves "object in use" dialogs until XAE is restarted. **Fails** |
+| T3 | In a session where T1 does not apply, every build writes the runtime list equal to the list. No extra step is needed |
+| T4 | Independent: two PLC projects can both use id 1 |
+
+**G10 failed.** The server gives unique ids itself and repairs pages through the import. It never runs a command of the list editor.
+
 ### 4.2 Tools
 
-- **Ids:** a new text gets the id of the same text in the list or on any page of the same PLC project, otherwise the lowest number that neither the list nor any `.TcVIS` of that PLC project uses. Only the PLC project of the page counts (T4 may change this).
-- **Check after every write that sets a text:** after the save the server reads the list again. If an id of the page is missing there or holds another text, the reply starts with a warning that names the elements and says what happens at runtime. With G10 the server first runs the command of T2 and checks again.
+- **Ids:** a new text gets the id of the same text in the list or on any page of the same PLC project, otherwise the lowest number that neither the list nor any `.TcVIS` of that PLC project uses. Only the PLC project of the page counts (T4).
+- **Check after every write that sets a text:** after the save the server reads the list again. If a text of the page is missing there or its id holds another text, the reply starts with a warning that names the elements, says what may happen at runtime, and gives the step: close and open the solution in XAE (T1), then `check_visualizations` with `repair: true`.
 - **`compile_project`:** after a build with a client, it compares the runtime text list with the ids of the pages that the build compiled, and names those that are missing as a warning. The build result itself stays as XAE gives it.
-- **`check_visualizations`** (new, tool 49): one PLC project or all; it only reads unless `repair` is given. It lists collisions (one id, different texts), ids missing from the list or from the runtime list, and texts that are in the list twice. With `repair: true` and `dryRun` it gives every colliding text a free id through the import (backup of section 2) and, with G10, runs the command of T2. Never writes the list or a page in place.
+- **`check_visualizations`** (new, tool 49): one PLC project or all; it only reads unless `repair` is given. It lists collisions (one id, different texts), ids missing from the list or from the runtime list, and texts that are in the list twice. With `repair: true` (and `dryRun`) it gives every colliding text a free id and imports again every page with a colliding id or with a text missing from the list (backup of section 2), then reads the list again and names what is still missing, with the step of T1. Never writes the list or a page in place, and never runs a command of the list editor (T2).
 - `get_visualization` shows the id next to a static text only with `includeAll`, as today.
 
 Not in 0.6.2: languages, own text lists, the content of the list beyond the ids of static texts.
@@ -237,7 +248,7 @@ The pilot decides the order of 0.6.3, 0.6.4 and later work. The fixes it found a
 | M20 | R1; references and renames in visualizations | |
 | M21 | Variable check; docs; `smoke_all.py` twice | **0.6.0** |
 | - | Pilot A fixes | **0.6.1** |
-| M26 | Probes T1 - T4, G10 decided with the maintainer; ids, checks, `check_visualizations`; docs; `smoke_all.py` twice | **0.6.2** |
+| M26 | Probes T1 - T4 done, G10 failed; ids, checks, `check_visualizations`; docs; `smoke_all.py` twice | **0.6.2** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
 | M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.3** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |

@@ -336,3 +336,19 @@ An open-source solution saved with 4022.14, opened on 4024.78 with the version c
 
 - In `smoke_all.py`: `smoke_multi.py` (two PLC projects), the build right after reopening the solution opened "Assertion Failed: Abort=Quit, Retry=Debug, Ignore=Continue - System.DivideByZeroException" from `LDictionary.FindEntry` in `MessageStorage.RemoveMessages` of the compiler.
 - The server did what it should: `compile_project` failed with the text of the dialog, and `shutdown_xae` refused while it was open. XAE had to be ended by its process id. Seen three times in the release tests, always at the same step. Then `smoke_multi.py` alone, alternately with 0.6.0 and 0.6.1, four times each: once with 0.6.0, never with 0.6.1. So it is XAE, not a change of 0.6.1.
+
+## Text ids of visualizations (M26, probes T1 - T4)
+
+Throwaway project, XAE 4024.78, pages written by the server 0.6.1 over several sessions, then a second PLC project added over COM. Nothing activated. Found in pilot B2 (SPEC_0_6, section 4).
+
+| # | Probe | Result |
+|---|---|---|
+| T1 | When does XAE take the texts of an imported page into the `GlobalTextList`? | With one PLC project: at every import, at once on disk. After a second PLC project got its first visualization in the same XAE session, texts imported into the first one reached **no list**, also not after a save or a build. After the solution was closed and opened again, the next import was taken in again. Rule that fits the pilot as well: in one session only the PLC project whose visualization manager was added last receives texts |
+| T2 | Commands of the text list editor | They exist as `Textlist.CheckVisualizationTextIds`, `Textlist.UpdateVisualizationTextIds`, `Textlist.RemoveUnusedTextListRecords`, available only while a `GlobalTextList` is the active document (`ItemOperations.OpenFile` of the `.TcGTLO`). **Check** opens a "Save As" dialog for a `.txt` report: not usable. **Update** runs without a dialog over every page of **all** PLC projects, but it does not add a missing text to the list and gives no new id: a text whose id is not in the list with the same text gets the id `""`. It also rewrites type names in every page (`CaseInsensitiveHashtable_1`), so every page is changed and unsaved. Opening the list a second time leaves "This object is already in use" on every later command until XAE is restarted |
+| T3 | When does the build renew the runtime list `_Boot/<target>/Plc/Port_<n>/Visu/port_<n>.globaltextlist.txt`? | In a normal session at every build, equal to the list (ANSI code page). In the session of T1 where texts were not taken in, the runtime list stayed behind even the list file (1 - 6 against 1 - 9). After reopening, the next build wrote it complete |
+| T4 | Are the ids of two PLC projects independent? | Yes: each has its own list, both use id 1, `Update` left both alone; one runtime list per port |
+
+Consequences:
+- G10 fails: no XAE command repairs colliding or missing ids. `UpdateVisualizationTextIds` must not be used by the server, because it empties ids instead of fixing them.
+- The server has to choose unique ids itself, from the list and from every page of the PLC project.
+- That a text reached the list can be seen only on disk after the save. When it did not, the remedy is to close and open the solution, then import the page again.
