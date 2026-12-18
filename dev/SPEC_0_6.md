@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) are done. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; it moves pages to 0.6.3 and frames to 0.6.4. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -9,8 +9,9 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 | **0.5.1** | Backup and restore when a visualization is replaced | no |
 | **0.6.0** | References, renames and a variable check that include visualizations | one (R1) |
 | **0.6.1** | Fixes from pilot A: lexer after `..`, what `rename_object` leaves, notes on version changes | no |
-| **0.6.2** | Change of page by a button, start visualization | yes, gate G6 and G7 |
-| **0.6.3** | Interfaces, frames with parameters | yes, gate G8 and G9 |
+| **0.6.2** | Unique text ids of visualizations, a complete text list, a repair of existing pages | yes, gate G10 |
+| **0.6.3** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.4** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
 Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
 
@@ -113,9 +114,48 @@ Test: the 193 variable properties used for V6 in 0.5 with right and wrong names;
 
 Done when (M20 and M21): unit tests; a new `smoke_visurefs.py` with two visualizations and a client: rename of a variable, an FB and a GVL, build with 0 errors before and after reopening; refusal with a hit that cannot be written leaves `git status` clean; the restore of a rename over two visualizations is tested with the seam of section 2.
 
-## 4. Release 0.6.2 - several pages
+## 4. Release 0.6.2 - text ids of visualizations (M26)
 
-### 4.1 Probes (M22)
+Found in pilot B2 (a made-up plant with two PLC projects and 14 pages written by the server). Level B: the server reports success, the build gives 0 errors, and the result can be wrong at runtime.
+
+| # | Finding | Evidence |
+|---|---|---|
+| T-a | Every static text of an element has a text id (member `823443203`). `VisuTexts.IdOf` takes the lowest number that is not in the `GlobalTextList`, and assumes that XAE takes the text into the list at the import | `VisuEditor.cs`, `VisuTexts` |
+| T-b | XAE does not always do so. In a throwaway project with one PLC it did, for every import and every server session. After a second PLC project got a visualization, the next text was taken into no list, also not after `save_project`. In the pilot project (two PLC projects) not one of about 80 texts of the first PLC project reached its list | offline probe 2026-12-18; the pilot's `GlobalTextList.TcGTLO` empty until the maintainer saved pages by hand |
+| T-c | With an empty list every page numbers its texts from 1, so the ids collide between pages. When XAE later saves such a page itself, it gives a new id only to a text whose id the list already holds with another text (seen: 1 -> 125) | a page of the pilot after a save by hand |
+| T-d | The build writes the runtime text list `_Boot/<target>/Plc/Port_<n>/Visu/port_<n>.globaltextlist.txt` from the list. It reports 0 errors when texts are missing there, and in the probe it left out texts that the list file already held | probe: list 1 - 9, runtime list 1 - 6; pilot: the runtime list holds 1 of about 80 texts |
+| T-e | What a page shows for a missing or doubled id is not known without a target. Likely: the default text, or the text of another page with the same id; switching the language fails for these elements | not verified |
+
+### 4.1 Probes
+
+Throwaway projects, as in `smoke_visu.py`. Nothing is activated or downloaded.
+
+| # | Question | Pass |
+|---|---|---|
+| T1 | When does XAE take the texts of an imported page into the list? One and two PLC projects, the order in which their pages were made, a page open in an editor, a list open in an editor | A rule that predicts the pilot and the probe of 2026-12-18 |
+| T2 | Can the commands of the text list editor be run without a dialog, through COM or `DTE.ExecuteCommand`: "Update visualization text ids", "Check visualization text ids" and "Remove unused text list entries" (names as in CODESYS)? What do they change in the `.TcVIS` files and in the list, with ids that collide between pages? | List complete, ids unique, no dialog, the change of every file is known |
+| T3 | When does the build renew the runtime text list? Build, build after a change of the list only, rebuild after Clean | A way that the server can run, after which the runtime list equals the list |
+| T4 | Are the text ids of one PLC project independent of those of another one? | Known; the rule of 4.2 follows it |
+
+| Gate | Condition | Otherwise |
+|---|---|---|
+| G10 repair by XAE | T2 passes | The server repairs the ids itself through the import, and if XAE still leaves texts out of the list, it says so and gives the maintainer the steps in XAE |
+
+### 4.2 Tools
+
+- **Ids:** a new text gets the id of the same text in the list or on any page of the same PLC project, otherwise the lowest number that neither the list nor any `.TcVIS` of that PLC project uses. Only the PLC project of the page counts (T4 may change this).
+- **Check after every write that sets a text:** after the save the server reads the list again. If an id of the page is missing there or holds another text, the reply starts with a warning that names the elements and says what happens at runtime. With G10 the server first runs the command of T2 and checks again.
+- **`compile_project`:** after a build with a client, it compares the runtime text list with the ids of the pages that the build compiled, and names those that are missing as a warning. The build result itself stays as XAE gives it.
+- **`check_visualizations`** (new, tool 49): one PLC project or all; it only reads unless `repair` is given. It lists collisions (one id, different texts), ids missing from the list or from the runtime list, and texts that are in the list twice. With `repair: true` and `dryRun` it gives every colliding text a free id through the import (backup of section 2) and, with G10, runs the command of T2. Never writes the list or a page in place.
+- `get_visualization` shows the id next to a static text only with `includeAll`, as today.
+
+Not in 0.6.2: languages, own text lists, the content of the list beyond the ids of static texts.
+
+Done when: unit tests for the id rule over several pages and two PLC projects; `smoke_visu.py` builds pages in two PLC projects over several server sessions, and every id is unique, the list complete and the runtime list complete after the build; a page with a colliding id written on purpose is found and repaired; the pilot project repaired with the released exe: `check_visualizations` clean, build 0 errors, the runtime list of each PLC project holds every static text. The README says that the display at runtime was not verified on a target.
+
+## 5. Release 0.6.3 - several pages
+
+### 5.1 Probes (M22)
 
 Throwaway project with a TargetVisualization added as in `smoke_visu.py`. Nothing is activated.
 
@@ -133,22 +173,22 @@ N3 has a reason: in CODESYS an action on the last element was stored and shown b
 | G6 change of page | N1, N2 and N3 pass | No `actions`; existing ones are shown and kept |
 | G7 start visualization | N4 passes without writing a file in place | No `set_start_visualization`; the reply of `list_visualizations` shows it as today |
 
-### 4.2 Tools (M23)
+### 5.2 Tools (M23)
 
 - `add_visu_elements` and `update_visu_elements` get `actions`, with the names of `codesys-mcp`: `{ "event": "...", "type": "ChangeShownVisualization", "visualization": "VIS_Page2" }`. The target must exist in the same PLC project and must have no interface. `visualizationExpression` only if N1 and N2 cover it.
 - `get_visualization` shows such actions readably. Other action types are named and stay unchanged.
-- `set_start_visualization` (new, tool 49): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
+- `set_start_visualization` (new, tool 50): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
 - `rename_object` and `delete_object` take the targets of these actions into account.
 
-Not in 0.6.2: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+Not in 0.6.3: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
 
 Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
 
-## 5. Release 0.6.3 - frames with parameters
+## 6. Release 0.6.4 - frames with parameters
 
 This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
 
-### 5.1 Probes (M24)
+### 6.1 Probes (M24)
 
 | # | Question | Pass |
 |---|---|---|
@@ -163,15 +203,15 @@ This is the hardest part. 0.5 found the reference in three places and the parame
 | G8 values | I4 passes | Parameter values stay read-only |
 | G9 new frames | I1, I2 and I3 pass at least for `BOOL`, `INT`, `REAL`, `STRING` and FB or structure by `VAR_IN_OUT` | No parameters; the user makes such frames in XAE and, with G8, the server changes the values |
 
-### 5.2 Tools (M25)
+### 6.2 Tools (M25)
 
-- `set_visualization_interface` (new, tool 50): reads or replaces the interface, `dryRun`. The text is checked before writing. Refused while a frame shows the visualization, unless I5 gives a safe way.
+- `set_visualization_interface` (new, tool 51): reads or replaces the interface, `dryRun`. The text is checked before writing. Refused while a frame shows the visualization, unless I5 gives a safe way.
 - `update_visu_elements`: values of frame parameters as `References.<visualization>.<parameter>`, the path of `codesys-mcp`.
 - `add_visu_elements`: `Frame reference` may name a visualization with an interface; every `VAR_IN_OUT` parameter must have a value.
 
 Done when: one visualization shown in three frames with different FB instances, 0 errors before and after reopening, and edited by hand in XAE afterwards.
 
-## 6. The maintainer's part
+## 7. The maintainer's part
 
 | When | What | Once |
 |---|---|---|
@@ -179,33 +219,35 @@ Done when: one visualization shown in three frames with different FB instances, 
 | Before each release | Look at the pages in XAE and edit one by hand | per release |
 | Pilot, from 0.5.1 on | Use the server on a **copy under git** of a real 4024 project: read, rename, change a page | parallel to 0.6 |
 
-The pilot decides the order of 0.6.2, 0.6.3 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
+The pilot decides the order of 0.6.3, 0.6.4 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
 
-## 7. Safety
+## 8. Safety
 
 - The guards, the trial import and the hash check of 0.5 apply to every new way of writing.
 - Visualization files and client files are never written in place. If N4 needs the import route for a client, the backup of section 2 covers it too.
 - No tool creates a client, a task or a library reference, and nothing is activated.
-- Unit tests for the exact tool list (50 at the end) and the forbidden calls stay.
+- Unit tests for the exact tool list (51 at the end) and the forbidden calls stay.
 - A probe result that contradicts this file is written here first, then the code is changed.
 
-## 8. Milestones
+## 9. Milestones
 
 | M | Content | Release |
 |---|---|---|
 | M19 | Backup, restore, seam for tests | **0.5.1** |
 | M20 | R1; references and renames in visualizations | |
 | M21 | Variable check; docs; `smoke_all.py` twice | **0.6.0** |
+| - | Pilot A fixes | **0.6.1** |
+| M26 | Probes T1 - T4, G10 decided with the maintainer; ids, checks, `check_visualizations`; docs; `smoke_all.py` twice | **0.6.2** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
-| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.2** |
+| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.3** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
-| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.3** |
+| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.4** |
 
-## 9. Not in 0.6
+## 10. Not in 0.6
 
-Text lists, image pools, further element types, `WriteVariable` and `ExecuteST` actions, visualization styles, creating clients, 4026, online access.
+Text lists beyond the ids of section 4, image pools, further element types, `WriteVariable` and `ExecuteST` actions, visualization styles, creating clients, 4026, online access.
 
-## 10. Risks
+## 11. Risks
 
 | Risk | Answer |
 |---|---|
@@ -213,3 +255,4 @@ Text lists, image pools, further element types, `WriteVariable` and `ExecuteST` 
 | XAE changes visualizations itself after a rename, and both write the same file | R1 before any code |
 | The variable check reports wrong alarms in real projects | `not checked` is the default for everything unknown; the pilot shows it |
 | An action or a frame looks right in XAE but does nothing at runtime | N3; stated in the README until it was seen on a target |
+| A text looks right in XAE but another one is shown at runtime | Section 4: ids unique by the server, checked against the list and the runtime list; stated in the README until it was seen on a target |
