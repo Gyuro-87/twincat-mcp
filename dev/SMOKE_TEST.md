@@ -122,3 +122,12 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-17 | same, new folder | 831 checks, ALL PASSED |
 | 2026-12-17 | same, `smoke_restore.py` and `smoke_visurefs.py` with the test build | 141 and 103 checks, ALL PASSED |
 | 2026-12-17 | same, `smoke_read.py` four times | ALL PASSED |
+| 2026-12-17 | 0.6.1-dev (lexer fix), `smoke_refs.py` | 28 checks, ALL PASSED |
+| 2026-12-17 | 0.6.1-dev with the rename_object check, `smoke_refs.py` extended by the rename cases | 3 runs stopped by names in the new test code that are keywords (`nE`, `sT`); then 43 checks, ALL PASSED; with array bounds 43 checks, ALL PASSED |
+| 2026-12-17 | 0.6.1-dev with `save_project` only for marked items, `smoke_all.py` twice, `smoke_restore.py`, `smoke_visurefs.py` | 8 FAILED in `smoke_write.py` in both runs and 3 in `smoke_restore.py`: the `.tsproj` kept the `TmcHash` of the build unsaved; that change was taken back (`PROBES.md`, pilot A); `smoke_visurefs.py` 103 checks, ALL PASSED |
+| 2026-12-17 | 0.6.1-dev, final save, `smoke_all.py` | 846 checks, ALL PASSED |
+| 2026-12-17 | same, new folder | stopped in `smoke_write.py`: the script's own COM call, made while XAE was busy after a build, came back as a missing attribute and was not repeated; the script now repeats it |
+| 2026-12-17 | same, `smoke_restore.py` and `smoke_visurefs.py` with the test build | 125 and 103 checks, ALL PASSED |
+| 2026-12-17 | same, `smoke_all.py` twice | first run stopped in `smoke_multi.py`: XAE "Assertion Failed ... DivideByZeroException" at the build after reopening (`PROBES.md`); the second did not start, because that XAE was still open |
+| 2026-12-17 | same, `smoke_all.py` twice | 846 checks, ALL PASSED; then the same XAE assertion in `smoke_multi.py` |
+| 2026-12-18 | `smoke_multi.py` alone, 0.6.0 and 0.6.1-dev alternately, four times each | the assertion once with 0.6.0, never with 0.6.1-dev; all other runs ALL PASSED |
