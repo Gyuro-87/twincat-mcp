@@ -145,6 +145,20 @@ public sealed class SolutionFilesTests : IDisposable
     }
 
     [Fact]
+    public void Version_changes_by_a_tool_are_named()
+    {
+        var file = Path.Combine(_directory, "p.tsproj");
+        File.WriteAllText(file, """<?xml version="1.0"?><TcSmProject TcVersion="3.1.4022.14"/>""");
+        var before = SolutionFiles.Versions(file);
+        Assert.Empty(SolutionFiles.VersionChanges(before, SolutionFiles.Versions(file)));
+        File.WriteAllText(file, """<?xml version="1.0"?><TcSmProject TcVersion="3.1.4024.78" TcVersionFixed="true"/>""");
+        var change = Assert.Single(SolutionFiles.VersionChanges(before, SolutionFiles.Versions(file)));
+        Assert.Contains("TcVersion 3.1.4022.14 -> 3.1.4024.78, TcVersionFixed=\"true\" added", change);
+        Assert.Contains("p.tsproj", change);
+        Assert.Empty(SolutionFiles.Versions(Path.Combine(_directory, "missing.tsproj")));
+    }
+
+    [Fact]
     public void Broken_project_is_an_error()
     {
         var file = Path.Combine(_directory, "c.tsproj");

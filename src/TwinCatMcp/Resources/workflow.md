@@ -17,7 +17,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | A new block with methods, properties and actions | `create_or_replace_pou` (try `dryRun` first) |
 | One new member | `create_method`, `create_property`, `create_action` |
 | Types, globals, folders | `create_dut`, `create_gvl`, `create_folder` |
-| Rename an object | `rename_object`: XAE rewrites the references; read what the reply says about visualizations; build before the commit |
+| Rename an object | `rename_object`: XAE rewrites the references. A reply that starts with WARNING lists code that still has the old name: decide for each place, it can be another symbol. Read what it says about visualizations and graphical objects; build before the commit |
 | Rename a variable or other identifier | `rename_symbol`: dry run first, limit `scope` to the objects that use that one symbol, build after |
 | Where is X used | `find_references`: code and visualizations (textual: also finds other symbols with the same name) |
 | Libraries | `search_libraries`, `get_library_info` (inputs and outputs of an FB), `add_library`, `remove_library` |

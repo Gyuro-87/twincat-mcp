@@ -22,6 +22,27 @@ public sealed class StLexerTests
     }
 
     [Fact]
+    public void A_name_after_a_range_is_found()
+    {
+        // Pilot A: 38 of 61 places of a parameter list were missed (TcUnit).
+        const string text = """
+            a : ARRAY[1..GVL_Par.nMax] OF INT;
+            b : UINT(0..GVL_Par.nMax);
+            c : ARRAY[GVL_Par.nMin..GVL_Par.nMax, 0..9] OF BOOL;
+            """;
+        Assert.Equal([1, 2, 3, 3], StLexer.Find(text, "GVL_Par").Select(w => w.Line));
+        Assert.Equal(["nMax", "nMax", "nMin", "nMax"], StLexer.Words(text).Where(w => w.Text.StartsWith('n')).Select(w => w.Text));
+    }
+
+    [Fact]
+    public void Numbers_are_not_words()
+    {
+        const string text = "x := 1.5E-3 + 2.0e+2 + 3E4 + 1_000 + 16#FF_FF + 2#1010 + 8#17 + 0.5; y := 5E;";
+        Assert.Equal(["x", "y"], StLexer.Words(text).Select(w => w.Text).Where(w => w is "x" or "y"));
+        Assert.Equal(["x", "y", "E"], StLexer.Words(text).Select(w => w.Text));
+    }
+
+    [Fact]
     public void Replace_changes_only_words()
     {
         const string text = "nOld := nOldX + nOld; // nOld\ns := 'nOld';\n";

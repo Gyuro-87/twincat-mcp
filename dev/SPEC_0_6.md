@@ -8,8 +8,9 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 |---|---|---|
 | **0.5.1** | Backup and restore when a visualization is replaced | no |
 | **0.6.0** | References, renames and a variable check that include visualizations | one (R1) |
-| **0.6.1** | Change of page by a button, start visualization | yes, gate G6 and G7 |
-| **0.6.2** | Interfaces, frames with parameters | yes, gate G8 and G9 |
+| **0.6.1** | Fixes from pilot A: lexer after `..`, what `rename_object` leaves, notes on version changes | no |
+| **0.6.2** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.3** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
 Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
 
@@ -112,7 +113,7 @@ Test: the 193 variable properties used for V6 in 0.5 with right and wrong names;
 
 Done when (M20 and M21): unit tests; a new `smoke_visurefs.py` with two visualizations and a client: rename of a variable, an FB and a GVL, build with 0 errors before and after reopening; refusal with a hit that cannot be written leaves `git status` clean; the restore of a rename over two visualizations is tested with the seam of section 2.
 
-## 4. Release 0.6.1 - several pages
+## 4. Release 0.6.2 - several pages
 
 ### 4.1 Probes (M22)
 
@@ -139,11 +140,11 @@ N3 has a reason: in CODESYS an action on the last element was stored and shown b
 - `set_start_visualization` (new, tool 49): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
 - `rename_object` and `delete_object` take the targets of these actions into account.
 
-Not in 0.6.1: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+Not in 0.6.2: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
 
 Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
 
-## 5. Release 0.6.2 - frames with parameters
+## 5. Release 0.6.3 - frames with parameters
 
 This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
 
@@ -178,7 +179,7 @@ Done when: one visualization shown in three frames with different FB instances, 
 | Before each release | Look at the pages in XAE and edit one by hand | per release |
 | Pilot, from 0.5.1 on | Use the server on a **copy under git** of a real 4024 project: read, rename, change a page | parallel to 0.6 |
 
-The pilot decides the order of 0.6.1, 0.6.2 and later work. Results are written down without names, code or data of the project: size, what failed, what was missing.
+The pilot decides the order of 0.6.2, 0.6.3 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
 
 ## 7. Safety
 
@@ -196,9 +197,9 @@ The pilot decides the order of 0.6.1, 0.6.2 and later work. Results are written 
 | M20 | R1; references and renames in visualizations | |
 | M21 | Variable check; docs; `smoke_all.py` twice | **0.6.0** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
-| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.1** |
+| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.2** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
-| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.2** |
+| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.3** |
 
 ## 9. Not in 0.6
 

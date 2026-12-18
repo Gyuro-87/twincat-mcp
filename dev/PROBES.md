@@ -300,3 +300,39 @@ Found because a run of `smoke_all.py` stopped at a "Save File As" dialog for `Gl
 - XAE itself keeps no file of the solution open, so opening each file without sharing shows whether another program uses it.
 - With the wait: open for 3 s, the change succeeds after 4 s; open for 12 s, refused after 5 s and nothing changed (both files).
 - The Git extension of XAE starts `git remote --verbose` for each XAE, and this process often stays after XAE has ended (86 in one evening of tests). It is not a process of this server.
+
+## Pilot A: what XAE leaves when it renames an object (0.6.1)
+
+Found on an open-source library project (renaming its parameter list left 38 places, the build failed with "Border ... of array is no constant value"). Then probed on a throwaway project: a variable list with constants, an enumeration, a structure, a function block and an alias, each renamed with `rename_object`, a fresh copy for each.
+
+| Place of the name | Renamed by XAE |
+|---|---|
+| bound of a subrange type, `INT(0..GVL_A.nMax)`, `INT(E_Mode.Idle..E_Mode.Stop)`, in a variable, an input, a structure field and an alias | **no** |
+| array bound that is an expression: `ARRAY[0..GVL_A.nMax - 1]`, `ARRAY[0..(GVL_A.nMax - 1)]`, `ARRAY[(GVL_A.nMax - 9)..20]`, `ARRAY[0..((GVL_A.nMax * 2) - 1)]` | **no** |
+| array bound that is the name alone: `ARRAY[1..GVL_A.nMax]`, `ARRAY[0..(GVL_A.nMax)]` | yes |
+| `STRING(GVL_A.nLen)`, `STRING(GVL_A.nLen + 1)`, `STRING((GVL_A.nLen))` | yes |
+| initial values (`:= GVL_A.nMax`, `:= (GVL_A.nMax)`, `:= SEL(TRUE, 0, GVL_A.nMax)`), CASE labels and ranges, inputs of a call, code | yes |
+| a structure, a function block or an alias as a type, `POINTER TO`, `ARRAY OF`, `EXTENDS`, `SIZEOF` | yes |
+
+- **With a syntax error in the code, XAE renames even less:** array bounds and initial values of the object with the error kept the old name.
+- A parameter list behaves like a variable list (the library project: array bounds renamed, subrange bounds not).
+- Names that are operators or keywords cannot be variables: `S`, `R`, `ST`, `NE`. Test code with such names gives errors that look like errors of the declaration around them.
+
+## Pilot A: who writes TcVersionFixed (0.6.1)
+
+An open-source solution saved with 4022.14, opened on 4024.78 with the version change accepted. Three fresh copies each, the same steps.
+
+| Run | `.tsproj` after open, Save All / `save_project` and two builds | `.xti` of the PLC project |
+|---|---|---|
+| by hand in XAE (no dialog, version selector shows 4024.78) | unchanged: `TcVersion="3.1.4022.14"`, no `TcVersionFixed` | `TcVersion="3.1.4024.78"`, written by the build |
+| server 0.6.0 | `3.1.4024.78` written by `save_project`, in 1 of 3 runs with `TcVersionFixed="true"` (that run reported the project as unsaved) | the same |
+| server with `save_project` only when something is marked unsaved (tried, not kept) | unchanged, as by hand | the same |
+
+- XAE holds the new version in memory and sets `TcVersionFixed` there at some time after opening. `Project.Save` writes both, also when XAE does not count the project as unsaved; Save All in XAE does not save such a project.
+- Saving only marked items is not enough: the `.tsproj` also holds the new `TmcHash` after a build without being marked, and a git work tree is then not clean after a commit (`smoke_write`, `smoke_restore`). So the server keeps saving the TwinCAT projects, and every change tool notes a change of `TcVersion` or `TcVersionFixed` (seen live: "XAE wrote TcVersion 3.1.4022.14 -> 3.1.4024.78 into ...tsproj").
+- A project made with `create_project` never got `TcVersionFixed`.
+
+## An internal assertion of XAE during a build (0.6.1 release tests)
+
+- In `smoke_all.py`: `smoke_multi.py` (two PLC projects), the build right after reopening the solution opened "Assertion Failed: Abort=Quit, Retry=Debug, Ignore=Continue - System.DivideByZeroException" from `LDictionary.FindEntry` in `MessageStorage.RemoveMessages` of the compiler.
+- The server did what it should: `compile_project` failed with the text of the dialog, and `shutdown_xae` refused while it was open. XAE had to be ended by its process id. Seen three times in the release tests, always at the same step. Then `smoke_multi.py` alone, alternately with 0.6.0 and 0.6.1, four times each: once with 0.6.0, never with 0.6.1. So it is XAE, not a change of 0.6.1.

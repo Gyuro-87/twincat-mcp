@@ -22,7 +22,10 @@ public sealed class ChangeRunner(XaeGateway gateway, ChangeGuard guard)
             var facts = guard.Check(s);
             s.WaitForFiles(FileWait, "Nothing was changed. Try again, or ask the user to close that program.");
             var left = VisuBackup.Left(s.SolutionKey);
-            var reply = string.Concat(facts.Concat(left.Select(b => b.Describe())).Select(f => $"Note: {f}\n")) + change(s);
+            var versions = SolutionFiles.Versions(s.SolutionKey);
+            var result = change(s);
+            var written = SolutionFiles.VersionChanges(versions, SolutionFiles.Versions(s.SolutionKey));
+            var reply = string.Concat(facts.Concat(left.Select(b => b.Describe())).Concat(written).Select(f => $"Note: {f}\n")) + result;
             foreach (var backup in left)
             {
                 backup.MarkReported(); // not before: an error would have hidden the note
@@ -128,7 +131,7 @@ public sealed class EditTools(ChangeRunner runner)
                 }
             }
 
-            return w.ChangeStructure(_ =>
+            var reply = w.ChangeStructure(_ =>
             {
                 var before = Snapshot(w);
                 node.Item.Name = newName;
@@ -140,6 +143,7 @@ public sealed class EditTools(ChangeRunner runner)
                     + (changed.Count > 0 ? $"XAE changed the uses in: {string.Join(", ", changed)}" : "No other object with code was changed.")
                     + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind)) : "");
             });
+            return node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? reply : InCode(w, project, oldName, newName, reply);
         }, cancellationToken);
 
     [McpServerTool(Name = "delete_object", Destructive = true, OpenWorld = false)]
@@ -243,6 +247,55 @@ public sealed class EditTools(ChangeRunner runner)
             .SelectMany(n => w.Visualizations.Check(n, Visualizations.Read(n), e => StLexer.Find(e.Text, newName).Concat(StLexer.Find(e.Text, oldName)).Any())).ToList(), withPath: true);
         text.Append(check.Length > 0 ? $"\n{check.TrimEnd()}" : "");
         return text.Append(client ? "" : $"\n{ReferenceTools.NoClient([project])}").ToString();
+    }
+
+    /// <summary>
+    /// The old name in the code of the PLC project after XAE has renamed the object. Bounds of subrange types, which XAE leaves, are
+    /// corrected; anything else is put in front of the reply, because a build fails on it or it is another symbol (PROBES, pilot H4).
+    /// </summary>
+    private static string InCode(PlcWriter w, string project, string oldName, string newName, string reply)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { oldName };
+        var corrected = new List<string>();
+        var left = new List<CodeHit>();
+        var graphical = new List<string>();
+        foreach (var node in w.Reader.CodeNodes(project).ToList())
+        {
+            var code = PlcReader.Read(node);
+            if (code.GraphicalLanguage is not null)
+            {
+                graphical.Add(code.Path);
+            }
+
+            if (code.Declaration is { } declaration && RenameLeftovers.InBounds(declaration, oldName).Count > 0)
+            {
+                code = w.SetText(node, RenameLeftovers.FixBounds(declaration, oldName, newName), null);
+                corrected.Add(code.Path);
+            }
+
+            left.AddRange(SymbolSearch.Find(code, names));
+        }
+
+        var text = new StringBuilder();
+        if (left.Count > 0)
+        {
+            text.Append($"WARNING: {oldName} is still in the code at {left.Count} places. If they mean the renamed object, the build fails. "
+                + $"A place can also be another symbol with the same name: check each one, then change it with rename_symbol (with scope) or replace_in_pou.\n"
+                + $"{string.Join('\n', left.Take(MaxUses))}{(left.Count > MaxUses ? "\n..." : "")}\n\n");
+        }
+
+        text.Append(reply);
+        if (corrected.Count > 0)
+        {
+            text.Append($"\nAlso renamed in bounds of arrays and subrange types such as ARRAY[0..({oldName}.x - 1)] or INT(0..{oldName}.x), which XAE leaves: {string.Join(", ", corrected)}");
+        }
+
+        if (graphical.Count > 0)
+        {
+            text.Append($"\nThe bodies of graphical objects were not searched for {oldName}: {string.Join(", ", graphical.Take(MaxUses))}{(graphical.Count > MaxUses ? ", ..." : "")}");
+        }
+
+        return text.ToString();
     }
 
     private static Dictionary<string, string> Snapshot(PlcWriter writer) =>

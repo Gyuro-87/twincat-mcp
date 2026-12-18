@@ -21,6 +21,14 @@ CALC = "FUNCTION F_Calc : INT\nVAR_INPUT\n\tnSpeed : INT;\nEND_VAR\n"
 MAIN_DECL = "PROGRAM MAIN\nVAR\n\tfb : FB_Motor;\n\tn : INT;\n\tsText : STRING := 'nSpeed';\nEND_VAR\n"
 MAIN_IMPL = "fb();\nn := fb.nSpeed + F_Calc(2);\n"
 
+# rename_object and the places XAE leaves: bounds of subrange types (pilot H4)
+LIM = "{attribute 'qualified_only'}\nVAR_GLOBAL CONSTANT\n\tnMax : INT := 10;\n\tnLen : INT := 20;\nEND_VAR\n"
+STEP = "{attribute 'qualified_only'}\nTYPE E_Step :\n(\n\tIdle := 0,\n\tRun := 1,\n\tDone := 2\n);\nEND_TYPE\n"
+RANGE_DECL = ("PROGRAM PRG_Range\nVAR\n\taB : ARRAY[1..GVL_Lim.nMax] OF BOOL;\n\taE : ARRAY[0..(GVL_Lim.nMax - 1)] OF BOOL;\n\tnR : INT(0..GVL_Lim.nMax) := GVL_Lim.nMax;\n\tsTxt : STRING(GVL_Lim.nLen);\n"
+              "\tnPh : INT(E_Step.Idle..E_Step.Done);\n\teS : E_Step := E_Step.Run;\n\tfbA : FB_A;\n\tfbB : FB_B;\nEND_VAR\n")
+RANGE_IMPL = "CASE eS OF\n\tE_Step.Run: nR := GVL_Lim.nMax;\nEND_CASE\nfbA.Reset();\nfbB.Reset();\n"
+RESET = [{"kind": "method", "name": "Reset", "declaration": "METHOD Reset : BOOL\n", "implementation": "Reset := TRUE;\n"}]
+
 
 async def main():
     if any(FOLDER.iterdir()):
@@ -61,6 +69,24 @@ async def main():
         await a.ok("outside the scope unchanged", "get_pou_code", ["nSpeed : INT;", "F_Calc := nSpeed * 2;"], path="F_Calc")
         await a.ok("builds after the rename", "compile_project", ['"succeeded"', '"errors": 0'])
         check("nothing unsaved", '"unsaved"' not in await a.ok("status", "get_xae_status"))
+
+        await a.ok("constants", "create_gvl", path="Plc1/GVLs/GVL_Lim", declaration=LIM)
+        await a.ok("enum", "create_dut", path="Plc1/DUTs/E_Step", type="enum", declaration=STEP)
+        for name in ("FB_A", "FB_B"):
+            await a.ok(f"{name} with Reset", "create_or_replace_pou", path=f"Plc1/POUs/{name}", type="function_block",
+                       declaration=f"FUNCTION_BLOCK {name}\nVAR\nEND_VAR\n", implementation="", members=RESET)
+        await a.ok("ranges", "create_or_replace_pou", path="Plc1/POUs/PRG_Range", type="program", declaration=RANGE_DECL, implementation=RANGE_IMPL)
+        await a.ok("called", "set_pou_code", path="MAIN", implementation=MAIN_IMPL.replace("fb.nSpeed", "fb.nRate") + "PRG_Range();\n")
+        await a.ok("builds with ranges", "compile_project", ['"errors": 0'])
+        text = await a.ok("rename a variable list", "rename_object", ["Renamed to Plc1/GVLs/GVL_Limit", "Also renamed in bounds of arrays and subrange types", "Plc1/POUs/PRG_Range"],
+                          path="GVL_Lim", newName="GVL_Limit")
+        check("no warning when nothing is left", "WARNING" not in text, text)
+        await a.ok("rename an enumeration", "rename_object", ["Also renamed in bounds of arrays and subrange types"], path="E_Step", newName="E_Phase")
+        await a.ok("ranges renamed", "get_pou_code", ["nR : INT(0..GVL_Limit.nMax) := GVL_Limit.nMax;", "aB : ARRAY[1..GVL_Limit.nMax]", "aE : ARRAY[0..(GVL_Limit.nMax - 1)] OF BOOL;", "nPh : INT(E_Phase.Idle..E_Phase.Done);"], path="PRG_Range")
+        await a.ok("builds after both", "compile_project", ['"errors": 0'])
+        text = await a.ok("rename a method", "rename_object", ["WARNING: Reset is still in the code", "another symbol with the same name", "fbB.Reset();"], path="FB_A/Reset", newName="Clear")
+        check("the warning comes first", text.startswith("WARNING"), text[:300])
+        await a.ok("builds after the method", "compile_project", ['"errors": 0'])
 
         await a.ok("shutdown_xae", "shutdown_xae")
         for _ in range(60):

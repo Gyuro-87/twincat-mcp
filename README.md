@@ -59,6 +59,7 @@ These options are the limits a model cannot change.
 - Every change is **saved at once** and read back. There is no undo through the server; the git work tree is the safety net. Commit between larger changes; the server never commits.
 - Changes and builds are refused while XAE is **logged in** to a PLC.
 - `open_project` refuses a project saved with another TwinCAT version, so XAE cannot silently move it to the installed version (`acceptVersionChange` for an older, unpinned project).
+- **A version change is written by the first real save.** After opening with `acceptVersionChange`, XAE keeps the new `TcVersion` in memory, often with `TcVersionFixed="true"`, which pins the project to the installed version. Save All in XAE does not write it while XAE does not mark the project unsaved; the server saves the TwinCAT projects at every save (they also hold unmarked changes such as the `TmcHash` after a build), so its first save writes both. Every change tool says in a note when `TcVersion` or `TcVersionFixed` changed. The build itself rewrites the PLC `.xti` files.
 
 ## Tools
 
@@ -195,6 +196,7 @@ A build message:
 - **Reserved words** (`Do`, `ST`, ...) cannot be object names; XAE answers "Name mismatch".
 - **Library contents** come from the Automation Interface, which gives functions, function blocks and GVLs with their inputs, outputs and comments, but no methods, properties, interfaces, struct fields or enum values, and only for referenced libraries.
 - **`rename_symbol` and `find_references` are textual**: two variables with the same name in different blocks are one word to them. Limit `scope`, read the dry run, build after. A named argument `F(nSpeed := 1)` of another function is renamed too if it is in scope.
+- **`rename_object` checks what XAE left:** XAE does not rename a qualified name in a bound of a subrange type (`INT(0..GVL_Par.nMax)`) or in an array bound that is an expression (`ARRAY[0..(GVL_Par.nMax - 1)]`); the server corrects these. Any other place that still has the old name is listed at the start of the reply, because it can also be another symbol. Bodies of graphical objects are not searched, and the reply says which ones.
 - **Task settings** reach the target only after activation, which stays with the engineer. Deleting a task stays in XAE.
 - `add_library` makes XAE copy the library into `<plc>/_Libraries`, which is usually ignored by git. It also writes a `PlaceholderResolution` entry with the same `*`, which the XAE dialog does not; the Automation Interface leaves no way around it, and it changes no version.
 - **PLCopen files from CODESYS**: export with declarations as plain text. Otherwise XAE reformats the declarations and drops the attributes of a GVL that mixes `VAR_GLOBAL` with `CONSTANT` or `RETAIN` blocks; `import_plcopen` warns about those.

@@ -50,6 +50,51 @@ public static partial class SolutionFiles
             .ToList();
     }
 
+    /// <summary>The TwinCAT version attributes of the projects of a solution (or of a .tsproj); empty when they cannot be read.</summary>
+    public static IReadOnlyList<ProjectVersion> Versions(string path)
+    {
+        try
+        {
+            return Projects(path).Select(ReadVersion).ToList();
+        }
+        catch (Exception e) when (e is ToolException or IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// What a tool changed in TcVersion and TcVersionFixed. XAE writes both from memory when a project is saved, also one that was
+    /// opened with a version change and not saved by the user (pilot H2); TcVersionFixed pins the project to that TwinCAT version.
+    /// </summary>
+    public static List<string> VersionChanges(IReadOnlyList<ProjectVersion> before, IReadOnlyList<ProjectVersion> after)
+    {
+        var changes = new List<string>();
+        foreach (var now in after)
+        {
+            var was = before.FirstOrDefault(b => SamePath(b.File, now.File));
+            if (was is null || (was.Version == now.Version && was.Pinned == now.Pinned))
+            {
+                continue;
+            }
+
+            var parts = new List<string>();
+            if (was.Version != now.Version)
+            {
+                parts.Add($"TcVersion {was.Version ?? "(none)"} -> {now.Version ?? "(none)"}");
+            }
+
+            if (was.Pinned != now.Pinned)
+            {
+                parts.Add(now.Pinned ? "TcVersionFixed=\"true\" added: the project is now pinned to this TwinCAT version" : "TcVersionFixed removed");
+            }
+
+            changes.Add($"XAE wrote {string.Join(", ", parts)} into {Path.GetFileName(now.File)}. Check it with git before the commit; revert the file if the change is unwanted.");
+        }
+
+        return changes;
+    }
+
     public static ProjectVersion ReadVersion(string projectFile)
     {
         try

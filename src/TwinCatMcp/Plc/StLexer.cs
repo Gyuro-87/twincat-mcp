@@ -79,15 +79,7 @@ public static class StLexer
             }
             else if (char.IsAsciiDigit(c))
             {
-                while (i < text.Length && (char.IsAsciiLetterOrDigit(text[i]) || text[i] is '_' or '.'))
-                {
-                    i++;
-                }
-
-                if (i < text.Length && text[i] == '#')
-                {
-                    SkipLiteral(text, ref i);
-                }
+                SkipNumber(text, ref i);
             }
             else if (char.IsAsciiLetter(c) || c == '_')
             {
@@ -138,6 +130,43 @@ public static class StLexer
     }
 
     private static char Next(string text, int i) => i + 1 < text.Length ? text[i + 1] : '\0';
+
+    /// <summary>
+    /// 12, 1_000, 1.5, 1.5E-3, 16#FF. Stops before "..", so in ARRAY[1..GVL_Par.nMax] the name after the range is a word of its own.
+    /// </summary>
+    private static void SkipNumber(string text, ref int i)
+    {
+        Digits(text, ref i);
+        if (i < text.Length && text[i] == '#')
+        {
+            SkipLiteral(text, ref i);
+            return;
+        }
+
+        if (i + 1 < text.Length && text[i] == '.' && char.IsAsciiDigit(text[i + 1]))
+        {
+            i++;
+            Digits(text, ref i);
+        }
+
+        if (i + 1 < text.Length && text[i] is 'E' or 'e')
+        {
+            var sign = text[i + 1] is '+' or '-' ? 1 : 0;
+            if (i + 1 + sign < text.Length && char.IsAsciiDigit(text[i + 1 + sign]))
+            {
+                i += 1 + sign;
+                Digits(text, ref i);
+            }
+        }
+
+        static void Digits(string text, ref int i)
+        {
+            while (i < text.Length && (char.IsAsciiDigit(text[i]) || text[i] == '_'))
+            {
+                i++;
+            }
+        }
+    }
 
     private static void SkipLiteral(string text, ref int i)
     {

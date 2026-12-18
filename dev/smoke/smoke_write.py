@@ -41,8 +41,9 @@ def engineer_edits(path, text):
     for attempt in range(60):
         try:
             return write_unsaved(path, text)
-        except (pythoncom.com_error, OSError) as e:
-            code = e.hresult if isinstance(e, pythoncom.com_error) else e.winerror
+        except (pythoncom.com_error, OSError, AttributeError) as e:
+            # a rejected call can also come back as a missing attribute, when the name of a method is looked up
+            code = e.hresult if isinstance(e, pythoncom.com_error) else getattr(e, "winerror", RPC_E_CALL_REJECTED)
             if code != RPC_E_CALL_REJECTED or attempt == 59:
                 raise
             time.sleep(0.5)
@@ -169,7 +170,7 @@ async def main():
         await a.ok("same object: text of the engineer is visible", "get_pou_code", ["// engineer"], path="F_Add")
         await a.ok("change an object with unsaved work", "replace_in_pou", path="F_Add", edits=[{"oldText": "// engineer", "newText": "// both"}])
         check("saved together", "F_Add.TcPOU" in changed() and "// both" in (PLC / "POUs" / "F_Add.TcPOU").read_text("utf-8-sig"), changed())
-        await a.ok("save_project", "save_project", ["Nothing was unsaved"])
+        await a.ok("save_project", "save_project", ["Nothing was marked unsaved; the TwinCAT projects were saved anyway."])
         commit("engineer")
 
         # whole POU

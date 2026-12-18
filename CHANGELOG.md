@@ -1,7 +1,12 @@
 # Changelog
 
-## 0.6.1 - not released
+## 0.6.1 - 2026-12-18
 
+Fixes found in pilot A on an open-source library project. The page changes of `dev/SPEC_0_6.md` move to 0.6.2, frames with parameters to 0.6.3.
+
+- `find_references`, `rename_symbol` and the search in visualizations missed a name right after a range, as in `ARRAY[1..GVL_Par.nMax]` or `UINT(0..GVL_Par.nMax)`: the number before it swallowed it. Found in the pilot on an open-source library project (38 of 61 places).
+- `rename_object` looks for the old name in the code of the PLC project after XAE has renamed. XAE leaves it in bounds of subrange types and in array bounds that are expressions; the server corrects these. Anything else is listed at the start of the reply as a warning, and graphical bodies that were not searched are named. Found in the pilot: renaming a parameter list left 38 places and the build failed while the reply said it was done.
+- Every change tool notes when `TcVersion` or `TcVersionFixed` of a `.tsproj` changed during the call. `save_project` saves the TwinCAT projects also when XAE marks nothing as unsaved, and so writes the version of a project opened with `acceptVersionChange`, sometimes with `TcVersionFixed="true"`, where Save All in XAE writes nothing. Its reply now says so instead of "Nothing was unsaved".
 - The workflow guide no longer says that the tools do not check variables of visualizations: since 0.6.0 they do, and a missing one is a warning.
 
 ## 0.6.0 - 2026-12-17

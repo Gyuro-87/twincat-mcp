@@ -242,9 +242,11 @@ public sealed class PlcWriter(XaeSession session)
 
     public string SaveProject()
     {
+        // The TwinCAT projects are saved also when XAE marks nothing as unsaved: they hold changes that it does not mark, such as the
+        // TmcHash after a build or a version change from opening (pilot H2). ChangeRunner notes a change of TcVersion or TcVersionFixed.
         var unsaved = session.UnsavedItems();
         session.SaveAll();
-        return unsaved.Count > 0 ? $"Saved: {string.Join(", ", unsaved)}" : "Nothing was unsaved.";
+        return unsaved.Count > 0 ? $"Saved: {string.Join(", ", unsaved)}" : "Nothing was marked unsaved; the TwinCAT projects were saved anyway.";
     }
 
     private List<Document> UnsavedDocuments() => session.Dte.Documents.Cast<Document>().Where(d => !d.Saved).ToList();
