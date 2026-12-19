@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moves pages to 0.6.3 and frames to 0.6.4. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -10,8 +10,9 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 | **0.6.0** | References, renames and a variable check that include visualizations | one (R1) |
 | **0.6.1** | Fixes from pilot A: lexer after `..`, what `rename_object` leaves, notes on version changes | no |
 | **0.6.2** | Unique text ids of visualizations, a complete text list, a repair of existing pages | done, gate G10 failed |
-| **0.6.3** | Change of page by a button, start visualization | yes, gate G6 and G7 |
-| **0.6.4** | Interfaces, frames with parameters | yes, gate G8 and G9 |
+| **0.6.3** | Fixes from the review of 0.6.2: tooltip ids, runtime list with line breaks, checks that never fail a change, only files of the PLC project | done, by hand: tooltip and label of two lines |
+| **0.6.4** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.5** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
 Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
 
@@ -164,7 +165,7 @@ Not in 0.6.2: languages, own text lists, the content of the list beyond the ids 
 
 Done when: unit tests for the id rule over several pages and two PLC projects; `smoke_visutexts.py` builds pages in two PLC projects over several server sessions, and every id is unique, the list complete and the runtime list complete after the build; a page with a colliding id written on purpose is found and repaired; the pilot project repaired with the released exe: `check_visualizations` clean, build 0 errors, the runtime list of each PLC project holds every static text. The README says that the display at runtime was not verified on a target.
 
-## 5. Release 0.6.3 - several pages
+## 5. Release 0.6.4 - several pages
 
 ### 5.1 Probes (M22)
 
@@ -191,11 +192,11 @@ N3 has a reason: in CODESYS an action on the last element was stored and shown b
 - `set_start_visualization` (new, tool 50): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
 - `rename_object` and `delete_object` take the targets of these actions into account.
 
-Not in 0.6.3: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+Not in 0.6.4: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
 
 Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
 
-## 6. Release 0.6.4 - frames with parameters
+## 6. Release 0.6.5 - frames with parameters
 
 This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
 
@@ -230,7 +231,7 @@ Done when: one visualization shown in three frames with different FB instances, 
 | Before each release | Look at the pages in XAE and edit one by hand | per release |
 | Pilot, from 0.5.1 on | Use the server on a **copy under git** of a real 4024 project: read, rename, change a page | parallel to 0.6 |
 
-The pilot decides the order of 0.6.3, 0.6.4 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
+The pilot decides the order of 0.6.4, 0.6.5 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
 
 ## 8. Safety
 
@@ -249,10 +250,11 @@ The pilot decides the order of 0.6.3, 0.6.4 and later work. The fixes it found a
 | M21 | Variable check; docs; `smoke_all.py` twice | **0.6.0** |
 | - | Pilot A fixes | **0.6.1** |
 | M26 | Probes T1 - T4 done, G10 failed; ids, checks, `check_visualizations`; docs; `smoke_all.py` twice | **0.6.2** |
+| - | Review of 0.6.2: fixes | **0.6.3** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
-| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.3** |
+| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.4** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
-| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.4** |
+| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.5** |
 
 ## 10. Not in 0.6
 

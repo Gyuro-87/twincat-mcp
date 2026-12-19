@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using TwinCatMcp.Plc;
+using TwinCatMcp.Tools;
 using Xunit;
 
 namespace TwinCatMcp.Tests;
@@ -191,5 +193,122 @@ public sealed class VisuTextIdsTests
         var text = VisuTextIds.Check([], Texts("A", Page), null).Format(max: 2);
         Assert.StartsWith("Texts of pages that are not in the GlobalTextList: 8\n  A | ", text);
         Assert.Contains("  ... and 6 more\n", text);
+    }
+
+    [Fact]
+    public void Plcproj_lists_the_files_of_one_kind()
+    {
+        const string project = """
+            <ItemGroup>
+              <Compile Include="VISUs\VIS_A.TcVIS"><SubType>Code</SubType></Compile>
+              <Compile Include="VISUs\VIS_B%28old%29 &amp; new.TcVIS" />
+              <Compile Include="GlobalTextList.TcGTLO" />
+              <Compile Include="POUs\MAIN.TcPOU" />
+            </ItemGroup>
+            """;
+        Assert.Equal(["VISUs\\VIS_A.TcVIS", "VISUs\\VIS_B(old) & new.TcVIS"], VisuTextIds.Listed(project, ".tcvis"));
+        Assert.Equal(["GlobalTextList.TcGTLO"], VisuTextIds.Listed(project, ".TcGTLO"));
+    }
+
+    [Fact]
+    public void Only_files_of_the_plc_project_count_and_a_bad_one_is_named()
+    {
+        var folder = Directory.CreateTempSubdirectory("twincat-mcp-test").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "VISUs"));
+            File.WriteAllText(Path.Combine(folder, "GlobalTextList.TcGTLO"), Gtl(("1", "Listed")));
+            File.WriteAllText(Path.Combine(folder, "VISUs", "VIS_Copy.TcVIS"), Page.Replace("\"Nézet 9\"", "\"Copy only\"").Replace("<v n=\"Value\">\"7\"</v>", "<v n=\"Value\">\"9\"</v>")); // left in the folder, not in the project
+            File.WriteAllText(Path.Combine(folder, "VISUs", "VIS_A.TcVIS"), Other);
+            File.WriteAllText(Path.Combine(folder, "Plc1.plcproj"),
+                "<Project><ItemGroup><Compile Include=\"GlobalTextList.TcGTLO\" /><Compile Include=\"VISUs\\VIS_A.TcVIS\" /></ItemGroup></Project>");
+            var texts = Visualizations.TextsIn(folder);
+            Assert.Equal("1", texts.IdOf("Listed"));
+            Assert.Equal("2", texts.IdOf("Másik 2")); // its page uses 2; the list does not hold 2
+            Assert.Equal("8", texts.IdOf("Copy only")); // counted, the copy would give it 9
+            Assert.Equal([new TextRow("1", "Listed")], Visualizations.TextListIn(folder));
+
+            File.WriteAllText(Path.Combine(folder, "VISUs", "VIS_A.TcVIS"), Page[..3000]);
+            var error = Assert.Throws<ToolException>(() => Visualizations.TextsIn(folder));
+            Assert.Contains(Path.Combine(folder, "VISUs", "VIS_A.TcVIS"), error.Message);
+            File.Delete(Path.Combine(folder, "VISUs", "VIS_A.TcVIS"));
+            Assert.Contains("VIS_A.TcVIS cannot be read", Assert.Throws<ToolException>(() => Visualizations.TextsIn(folder)).Message);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_check_after_the_change_gives_a_note_instead_of_an_error()
+    {
+        Assert.Equal("ok", VisuTools.AfterTheChange(() => "ok", "x"));
+        Assert.Equal("Note: the text ids of P were not checked: locked\n", VisuTools.AfterTheChange(() => throw new IOException("locked"), "the text ids of P"));
+        Assert.StartsWith("Note: ", VisuTools.AfterTheChange(() => throw new UnauthorizedAccessException("no"), "x"));
+        Assert.StartsWith("Note: ", VisuTools.AfterTheChange(() => throw new ToolException("unknown form"), "x"));
+        Assert.StartsWith("Note: ", VisuTools.AfterTheChange(() => throw new InvalidOperationException("Tag without end."), "x"));
+        Assert.Throws<COMException>(() => VisuTools.AfterTheChange(() => throw new COMException("gone", unchecked((int)0x800706BA)), "x"));
+    }
+
+    /// <summary>A page made by the server and changed by hand in XAE: a tooltip and a label of two lines (PROBES, 0.6.3).</summary>
+    private static readonly string Hand = new UTF8Encoding(false).GetString(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VIS_Texts.TcVIS")));
+
+    [Fact]
+    public void Tooltips_and_labels_of_several_lines_are_read()
+    {
+        var texts = Texts("P", Hand);
+        Assert.Equal(4, texts.Count);
+        Assert.Contains(texts, t => t is { Text: "Tipp szöveg", Id: "109", Tooltip: true, Name: "recTooltip" });
+        Assert.Contains(texts, t => t is { Text: "Tooltip owner", Id: "2", Tooltip: false });
+        var multi = Assert.Single(texts, t => t.Name == "recMulti");
+        Assert.Equal("Első sor\nMásodik sor", VisuTextIds.Key(multi.Text));
+        Assert.Contains("tooltip \"Tipp szöveg\" id 109", texts.Single(t => t.Tooltip).ToString());
+        Assert.Contains("\"Első sor\\nMásodik sor\" id 308", multi.ToString());
+    }
+
+    [Fact]
+    public void Runtime_list_with_escapes_matches_the_page()
+    {
+        // As XAE 4024.78 wrote it, in the ANSI code page: a line break is $R$N.
+        var file = Encoding.Latin1.GetBytes("Id;Default\r\n308;Els? sor$R$NM\u00e1sodik sor\r\n1;Server text\r\n109;Tipp sz\u00f6veg\r\n2;Tooltip owner\r\n");
+        var rows = VisuTextIds.RuntimeRows(file);
+        Assert.Equal("Els? sor\r\nMásodik sor", rows["308"]);
+        var pages = Texts("P", Hand);
+        var findings = VisuTextIds.Check(ListOf(pages), pages, rows);
+        Assert.Empty(findings.NotInRuntime!);
+        Assert.True(findings.Clean);
+        rows.Remove("109");
+        Assert.True(Assert.Single(VisuTextIds.Check(ListOf(pages), pages, rows).NotInRuntime!).Tooltip);
+    }
+
+    [Theory]
+    [InlineData("a$R$Nb", "a\r\nb")]
+    [InlineData("a$$b$'c$\"", "a$b'c\"")]
+    [InlineData("$T$L$n$41", "\t\n\nA")]
+    [InlineData("100$", "100$")]
+    [InlineData("$Q", "$Q")]
+    public void Iec_escapes_are_read(string written, string text) => Assert.Equal(text, VisuTextIds.Unescape61131(written));
+
+    [Fact]
+    public void A_tooltip_id_counts_as_used_and_is_repaired()
+    {
+        var hand = Texts("P", Hand);
+        Assert.Equal("3", VisuTexts.Of([], hand).IdOf("New")); // 1, 2, 109 and 308 are taken
+        Assert.Equal("109", VisuTexts.Of([], hand).IdOf("Tipp szöveg")); // the same text as the tooltip gets its id
+
+        // The tooltip collides with a label of another page.
+        var other = Hand.Replace("<v n=\"Value\">\"109\"</v>", "<v n=\"Value\">\"1\"</v>");
+        var pages = Texts("A", Hand.Replace("\"Tipp szöveg\"", "\"\"")).Concat(Texts("B", other)).ToList();
+        var findings = VisuTextIds.Check(ListOf(pages.Where(p => p.Page == "A")), pages, null);
+        Assert.Contains(findings.Collisions, c => c.StartsWith("id 1: ", StringComparison.Ordinal) && c.Contains("\"Tipp szöveg\" (B | "));
+        Assert.Contains("B", findings.PagesToRepair);
+        var editor = new VisuEditor(other, VisuTexts.Of(ListOf(pages.Where(p => p.Page == "A")), pages));
+        Assert.Equal(1, editor.RenumberTexts());
+        var repaired = editor.Result();
+        Assert.Equal("", VisuEditor.Diff(other, repaired)); // ids are left out of the diff
+        Assert.True(VisuEditor.SameContent(other, repaired));
+        var tooltip = Texts("B", repaired).Single(t => t.Tooltip);
+        Assert.Equal("3", tooltip.Id);
     }
 }

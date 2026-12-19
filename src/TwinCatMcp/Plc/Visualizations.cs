@@ -119,13 +119,42 @@ public sealed partial class Visualizations(XaeSession session)
             .SelectMany(f => StartVisu().Matches(File.ReadAllText(f)))
             .Any(m => m.Groups[1].Value.Equals(node.Name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Text ids of the PLC project of the visualization: its list and all its pages on the disk (SPEC_0_6 section 4.2).</summary>
-    public static VisuTexts Texts(PlcNode node) => VisuTexts.Parse(
-        TextListFiles(node).Select(File.ReadAllText),
-        Directory.EnumerateFiles(ProjectFolder(node), "*.TcVIS", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase).Select(File.ReadAllText));
+    /// <summary>Text ids of the PLC project of the visualization: its list and its pages (SPEC_0_6 section 4.2).</summary>
+    public static VisuTexts Texts(PlcNode node) => TextsIn(ProjectFolder(node));
 
     /// <summary>Rows of the GlobalTextList of the PLC project of the visualization.</summary>
-    public static List<TextRow> TextList(PlcNode node) => TextListFiles(node).SelectMany(f => VisuTextIds.ListRows(File.ReadAllText(f))).ToList();
+    public static List<TextRow> TextList(PlcNode node) => TextListIn(ProjectFolder(node));
+
+    /// <summary>
+    /// Text ids of the PLC project in the folder. Only files that its .plcproj lists count: a copy left in the folder is not
+    /// part of the project. A file that cannot be read is named.
+    /// </summary>
+    internal static VisuTexts TextsIn(string folder) => VisuTexts.Of(
+        TextListIn(folder),
+        ProjectFiles(folder, ".TcVIS").SelectMany(f => ReadFile(f, text => VisuTextIds.PageTexts(Path.GetFileNameWithoutExtension(f), text).ToList())));
+
+    internal static List<TextRow> TextListIn(string folder) =>
+        ProjectFiles(folder, ".TcGTLO").SelectMany(f => ReadFile(f, text => VisuTextIds.ListRows(text).ToList())).ToList();
+
+    /// <summary>Files of one kind that the .plcproj in the folder lists, in its order.</summary>
+    internal static List<string> ProjectFiles(string folder, string extension)
+    {
+        var project = Directory.EnumerateFiles(folder, "*.plcproj").FirstOrDefault()
+            ?? throw new ToolException($"{folder} has no .plcproj, so the text ids of its visualizations cannot be read.");
+        return ReadFile(project, text => VisuTextIds.Listed(text, extension)).Select(f => Path.GetFullPath(Path.Combine(folder, f))).ToList();
+    }
+
+    private static T ReadFile<T>(string file, Func<string, T> read)
+    {
+        try
+        {
+            return read(File.ReadAllText(file));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ToolException or InvalidOperationException or System.Xml.XmlException)
+        {
+            throw new ToolException($"{file} cannot be read for the text ids: {e.Message.Trim()}", e);
+        }
+    }
 
     /// <summary>The static texts of the saved visualizations, in tree order.</summary>
     public static List<PageText> PageTexts(IEnumerable<PlcNode> nodes) => nodes.SelectMany(n => VisuTextIds.PageTexts(n.Path, ReadText(n))).ToList();
@@ -161,8 +190,6 @@ public sealed partial class Visualizations(XaeSession session)
         return null;
     }
 
-    private static IEnumerable<string> TextListFiles(PlcNode node) =>
-        Directory.EnumerateFiles(ProjectFolder(node), "*.TcGTLO", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase);
 
     public static string ReadText(PlcNode node) => File.ReadAllText(FileOf(node));
 

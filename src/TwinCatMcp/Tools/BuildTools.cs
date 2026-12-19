@@ -61,33 +61,32 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
     /// </summary>
     internal static List<string> RuntimeTexts(XaeSession session)
     {
-        var notes = new List<string>();
-        try
+        var visualizations = new Visualizations(session);
+        var projects = new List<string>();
+        var note = VisuTools.AfterTheChange(() =>
         {
-            var visualizations = new Visualizations(session);
-            foreach (var root in new PlcReader(session).Roots(null))
-            {
-                var nodes = visualizations.Find(root.Path).ToList();
-                if (nodes.Count == 0 || !visualizations.HasClient(root.Path) || Visualizations.PageTexts(nodes) is not { Count: > 0 } pages)
-                {
-                    continue;
-                }
+            projects.AddRange(new PlcReader(session).Roots(null).Select(r => r.Path));
+            return "";
+        }, "the runtime text lists");
+        return note.Length > 0
+            ? [note.TrimEnd()]
+            : projects.Select(p => VisuTools.AfterTheChange(() => RuntimeTexts(visualizations, p), $"the static texts of {p} against its runtime text list").TrimEnd())
+                .Where(n => n.Length > 0).ToList();
+    }
 
-                var missing = VisuTextIds.Check(Visualizations.TextList(nodes[0]), pages, visualizations.RuntimeTexts(nodes[0])?.Rows ?? new Dictionary<string, string>()).NotInRuntime!;
-                if (missing.Count > 0)
-                {
-                    notes.Add($"Warning: the runtime text list of {root.Path} lacks {missing.Count} of the {pages.Count} static texts of its visualizations, "
-                        + $"or has another text for them, e.g. {string.Join("; ", missing.Take(5))}. At runtime these elements may show no text or another one. "
-                        + "The build result does not show this. Run check_visualizations.");
-                }
-            }
-        }
-        catch (ToolException e)
+    private static string RuntimeTexts(Visualizations visualizations, string project)
+    {
+        var nodes = visualizations.Find(project).ToList();
+        if (nodes.Count == 0 || !visualizations.HasClient(project) || Visualizations.PageTexts(nodes) is not { Count: > 0 } pages)
         {
-            notes.Add($"The texts of the visualizations were not compared with the runtime text list: {e.Message}");
+            return "";
         }
 
-        return notes;
+        var missing = VisuTextIds.Check(Visualizations.TextList(nodes[0]), pages, visualizations.RuntimeTexts(nodes[0])?.Rows ?? new Dictionary<string, string>()).NotInRuntime!;
+        return missing.Count == 0 ? "" :
+            $"Warning: the runtime text list of {project} lacks {missing.Count} of the {pages.Count} static texts of its visualizations, "
+            + $"or has another text for them, e.g. {string.Join("; ", missing.Take(5))}. At runtime these elements may show no text or another one. "
+            + "The build result does not show this. Run check_visualizations.";
     }
 
     internal static string Report(BuildResult result, string? scope, int maxWarnings, int maxErrors, bool? stale, IReadOnlyList<string>? texts = null)

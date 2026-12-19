@@ -127,7 +127,7 @@ New throwaway project, every step committed. The elements used for V3, V4, V8 an
 - **V3 R2 works:** `DeleteChild(name)`, then `CreateChild("", 58, null, file)` on the parent. No dialog, 0.4 s; GUID, folder and `.plcproj` entry stay, and the start visualization too. XAE writes the changed file back with 0 different lines.
 - **V3 R3 works** (file changed while the solution was closed).
 - **A file changed outside while XAE has the project open and the visualization is in no editor is ignored without a message, and the next save from XAE overwrites it.** Never write the file directly.
-- **The build compiles a visualization only if a client (TargetVisualization, WebVisualization) reaches it from its start visualization.** Otherwise an unknown type in it gives 0 errors; `CheckAllObjects` does not find it either. "0 errors" proves nothing in a project without a client.
+- **The build compiles a visualization only if a client (TargetVisualization, WebVisualization) reaches it from its start visualization.** Otherwise an unknown type in it gives 0 errors; `CheckAllObjects` does not find it either. "0 errors" proves nothing in a project without a client. **Contradicted in pilot B2 (2026-12-18), see below.**
 - **Import fails without an error:** if XAE cannot load the content, `CreateChild` still returns the parent, but the object is missing in the tree. Seen for a text without the text id member, a wrong type name and the line element converted from CODESYS SP20 (that one can also open an "Assertion failed" window). Truncated XML gives an exception.
   - The failed object leaves an entry. After saving it is in the `.plcproj` without an object, and **XAE crashes (access violation in `TwinCAT System Manager.dll`) when the project is opened again and the tree is read**, 3 of 3 times.
   - `DeleteChild("<name>.TcVIS")`, the name with extension, removes this entry and the file. After it the old file can be imported again in the same XAE, with the same bytes. Without it the import of the old file fails too.
@@ -352,3 +352,21 @@ Consequences:
 - G10 fails: no XAE command repairs colliding or missing ids. `UpdateVisualizationTextIds` must not be used by the server, because it empties ids instead of fixing them.
 - The server has to choose unique ids itself, from the list and from every page of the PLC project.
 - That a text reached the list can be seen only on disk after the save. When it did not, the remedy is to close and open the solution, then import the page again.
+
+## Which visualizations a build compiles with a client (pilot B2, 0.6.3-dev)
+
+- **Pilot B2 (2026-12-18):** a project with two PLC projects, both with a TargetVisualization. The build compiled three visualizations that neither a client nor a frame showed (a page with `VAR_IN_OUT` parameters and two with `VAR_INPUT` parameters): 22 errors, all from these pages, until their parameters were completed by hand. This contradicts the finding of the V probes (0.5) above, where only the visualizations that a client reaches were compiled.
+- The clients of the pilot were made by script and by hand; their `.TcVMO` files are the same except for the start visualization, so the way they were made is not the cause.
+- Not explained. Likely: the list of used visualizations in the Visualization Manager, which marks every visualization as used by default; not verified. Until it is, the tools and docs say: with a client, assume that every visualization of the PLC project is compiled.
+
+## Tooltips and labels of several lines (0.6.3-dev, 2026-12-19)
+
+Throwaway project, one page made by the server, then changed by the maintainer in XAE: a tooltip on one element, a label of two lines on another; saved, built.
+
+- **A tooltip has its own text id.** The text is in member 571893170 (`Texts.Tooltip`), its id in member 3438453433 (`_pstTooltipId`). XAE took it into the GlobalTextList (id 109) and into the runtime list. So tooltip ids belong to the same list as the ids of labels: the server counts them as used, and `check_visualizations` checks and repairs them.
+- **Ids that XAE gives by hand are not consecutive:** 109, 308 and 540 in a list that had 1 and 2.
+- **A label of two lines** is stored with the line break in the value of the `.TcVIS` and of the GlobalTextList. **The runtime list writes it as an IEC string: `Első sor$R$NMásodik sor`**, in the ANSI code page (`ő` as 0xF5 in 1250). 0.6.3-dev before the fix reported it as missing after the build; the server now reads the `$` escapes.
+- While the maintainer typed, XAE kept the first line as a list entry of its own (`Első sor`, id 540) that no element uses. Unused entries stay in the list.
+- XAE set member 2597686782 to `true` on both elements that were changed by hand.
+- The Properties window of XAE shows `GenElemInst_2` as the name of the element, not the name that the server gave (`recTooltip`, stored as `VisualElementName`). Where XAE shows `VisualElementName` was not checked.
+

@@ -168,19 +168,20 @@ public sealed partial class VisuEditor
         var count = 0;
         for (var i = 0; i < _elements.Count; i++)
         {
-            var members = Members(XmlSpan.Parse(_elements[i]));
-            var text = Plain(members.FirstOrDefault(m => Number(m.Child("Id")) == VisuTextIds.StaticText)?.Child("Value"));
-            if (text.Length == 0)
+            var changed = false;
+            foreach (var (textMember, idMember, _) in VisuTextIds.TextMembers)
             {
-                continue;
+                var members = Members(XmlSpan.Parse(_elements[i]));
+                var text = Plain(members.FirstOrDefault(m => Number(m.Child("Id")) == textMember)?.Child("Value"));
+                var id = Plain(members.FirstOrDefault(m => Number(m.Child("Id")) == idMember)?.Child("Value"));
+                if (text.Length > 0 && id != _texts.IdOf(text))
+                {
+                    _elements[i] = SetTextId(_elements[i], text, idMember);
+                    changed = true;
+                }
             }
 
-            var id = Plain(members.FirstOrDefault(m => Number(m.Child("Id")) == TextId)?.Child("Value"));
-            if (id != _texts.IdOf(text))
-            {
-                _elements[i] = SetTextId(_elements[i], text);
-                count++;
-            }
+            count += changed ? 1 : 0;
         }
 
         return count;
@@ -339,7 +340,7 @@ public sealed partial class VisuEditor
             case "string":
                 var plain = SingleLine(path, value ?? "");
                 text = SetStatic(text, property.Id, $"<v n=\"Value\">{Quote(plain)}</v>");
-                return path == "Texts.Text" ? SetTextId(text, plain) : text;
+                return path == "Texts.Text" ? SetTextId(text, plain, TextId) : text;
             default:
                 throw new ToolException($"{path} cannot be written. Nothing was changed.");
         }
@@ -406,21 +407,21 @@ public sealed partial class VisuEditor
         return text.Insert(flag.LineStart, Member(flag.Indent, id, xml));
     }
 
-    private string SetTextId(string text, string plain)
+    private string SetTextId(string text, string plain, long idMember)
     {
         if (plain.Length == 0)
         {
-            return Find(text, TextId)?.Remove() ?? text; // like XAE
+            return Find(text, idMember)?.Remove() ?? text; // like XAE
         }
 
         var xml = $"<v n=\"Value\">{Quote(_texts.IdOf(plain))}</v>";
-        if (ValueOf(text, TextId) is { } current)
+        if (ValueOf(text, idMember) is { } current)
         {
             return current.Replace(xml);
         }
 
         var last = Members(XmlSpan.Parse(text))[^1];
-        return text.Insert(last.LineEnd, Member(last.Indent, TextId, xml));
+        return text.Insert(last.LineEnd, Member(last.Indent, idMember, xml));
     }
 
     private string Member(string indent, long id, string value)
@@ -736,7 +737,7 @@ public sealed partial class VisuEditor
     private static Dictionary<string, string> Lines(VisuElement e)
     {
         var lines = new Dictionary<string, string>();
-        foreach (var m in e.Members.Where(m => m.Id is not (TextId or IsStatic)).OrderByDescending(m => m.Property?.Verified == true))
+        foreach (var m in e.Members.Where(m => m.Id is not (TextId or VisuTextIds.TooltipId or IsStatic)).OrderByDescending(m => m.Property?.Verified == true))
         {
             // The second member with the same path keeps its number, so that no change is lost.
             if (!lines.TryAdd(m.Property?.Path ?? $"#{m.Id}", m.Value))
@@ -774,6 +775,6 @@ public sealed partial class VisuEditor
         }
     }
 
-    [GeneratedRegex("""<v n="Id">823443203L</v>\s*<v n="Value">[^<]*</v>""")]
+    [GeneratedRegex("""<v n="Id">(?:823443203|3438453433)L</v>\s*<v n="Value">[^<]*</v>""")]
     private static partial Regex TextIdMember();
 }

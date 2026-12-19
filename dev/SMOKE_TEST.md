@@ -134,7 +134,9 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-17 | same, `smoke_all.py` twice | first run stopped in `smoke_multi.py`: XAE "Assertion Failed ... DivideByZeroException" at the build after reopening (`PROBES.md`); the second did not start, because that XAE was still open |
 | 2026-12-17 | same, `smoke_all.py` twice | 846 checks, ALL PASSED; then the same XAE assertion in `smoke_multi.py` |
 | 2026-12-18 | `smoke_multi.py` alone, 0.6.0 and 0.6.1-dev alternately, four times each | the assertion once with 0.6.0, never with 0.6.1-dev; all other runs ALL PASSED |
-| 2026-12-19 | 0.6.2-dev, `smoke_visutexts.py` | 51 checks, ALL PASSED; XAE left the texts of the first PLC project out of its list as in `PROBES.md` T1, the repair after reopening took them in |
+| 2026-12-19 | 0.6.2-dev, `smoke_visutexts.py` | 50 checks, ALL PASSED; XAE left the texts of the first PLC project out of its list as in `PROBES.md` T1, the repair after reopening took them in |
 | 2026-12-19 | 0.6.2-dev, `smoke_all.py` | 2 of 896 FAILED in `smoke_visu.py`: at the second wrong variable on one element, XAE stored another content than was written; the server put the old content back. Not seen before; `smoke_visu.py` alone then 109 checks, ALL PASSED. The error now names the elements that differ |
 | 2026-12-19 | 0.6.2 with that message, `smoke_all.py` twice | 897 checks each, ALL PASSED |
 | 2026-12-19 | 0.6.2, `smoke_restore.py` with the test build, no other XAE | 141 checks, ALL PASSED. The 125 checks of 2026-12-17 (0.6.1-dev) came from an XAE of the pilot that was open: the script then leaves out 16 checks on purpose; the PASS lines of both runs differ only there |
+| 2026-12-19 | 0.6.3-dev (review of 0.6.2), `smoke_visutexts.py` | 50 checks, ALL PASSED |
+| 2026-12-19 | 0.6.3-dev with tooltips and IEC escapes, `smoke_visutexts.py`; the hand-made probe page checked and built | 50 checks, ALL PASSED; the probe page clean, build 0 errors, no warning |

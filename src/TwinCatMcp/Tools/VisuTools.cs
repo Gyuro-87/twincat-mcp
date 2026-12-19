@@ -163,7 +163,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
                 text.Append(CultureInfo.InvariantCulture, $"and {libraries.Count} library files ({libraries.Sum(f => f.Value) / 1e6:F0} MB) in _Libraries.\n");
             }
 
-            return text.Append("A build compiles a visualization only if a client (TargetVisualization, WebVisualization) shows it. The user adds a client in XAE.").ToString();
+            return text.Append("A build checks visualizations only if the PLC project has a client (TargetVisualization, WebVisualization). The user adds a client in XAE.").ToString();
         }, cancellationToken, ProjectTools.ConnectTimeout);
 
     [McpServerTool(Name = "update_visu_elements", Destructive = true, OpenWorld = false)]
@@ -254,7 +254,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 
             node = w.ChangeStructure(_ => w.Visualizations.Replace(node, after));
             return $"{TextWarning(node)}Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{diff}{check}"
-                + "Run compile_project. It checks a visualization only if a client shows it, directly or in a frame.";
+                + "Run compile_project. It checks visualizations only if the PLC project has a client (TargetVisualization, WebVisualization).";
         }, cancellationToken);
 
     [McpServerTool(Name = "check_visualizations", Destructive = true, OpenWorld = false)]
@@ -289,7 +289,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         + "in an XAE that this server started, otherwise ask the user to do it in XAE. Then run check_visualizations with repair: true.";
 
     /// <summary>The check after a write that can set a text (SPEC_0_6 section 4.2). Empty when every text is in the list.</summary>
-    internal static string TextWarning(PlcNode node)
+    internal static string TextWarning(PlcNode node) => AfterTheChange(() =>
     {
         var wrong = VisuTextIds.AgainstList(Visualizations.TextList(node), VisuTextIds.PageTexts(node.Path, Visualizations.ReadText(node)));
         return wrong.Count == 0 ? "" :
@@ -297,6 +297,22 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             + string.Join("; ", wrong.Take(10).Select(w => $"{w.Uid} (\"{w.Name}\") \"{w.Text}\" id {(w.Id.Length > 0 ? w.Id : "none")}"))
             + (wrong.Count > 10 ? $"; and {wrong.Count - 10} more" : "")
             + $". At runtime such an element may show no text or the text of another element. {RepairStep}\n";
+    }, $"the text ids of {node.Path}");
+
+    /// <summary>
+    /// A check that runs after a change or build is done. Whatever it fails on, the change stays a success: the reply gets a
+    /// note instead of an error. Only a lost XAE goes on, so that the gateway resets the session.
+    /// </summary>
+    internal static string AfterTheChange(Func<string> check, string what)
+    {
+        try
+        {
+            return check();
+        }
+        catch (Exception e) when (!XaeGateway.IsGone(e))
+        {
+            return $"Note: {what} were not checked: {e.Message.Trim()}\n";
+        }
     }
 
     private string Repair(XaeSession s, string? plcProject, bool dryRun)
@@ -346,14 +362,18 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         });
 
         text.Append($"Imported and saved {changes.Count} visualizations. Check after the repair:\n");
-        var left = false;
-        foreach (var (project, nodes) in Projects(writer.Reader, visualizations, plcProject))
+        return text.Append(AfterTheChange(() =>
         {
-            text.Append(Describe(visualizations, project, nodes, out var findings));
-            left |= findings.NotInList.Count > 0;
-        }
+            var check = new StringBuilder();
+            var left = false;
+            foreach (var (project, nodes) in Projects(writer.Reader, visualizations, plcProject))
+            {
+                check.Append(Describe(visualizations, project, nodes, out var findings));
+                left |= findings.NotInList.Count > 0;
+            }
 
-        return text.Append(left ? $"XAE did not take every text into the list. {RepairStep}\n" : "Run compile_project to renew the runtime text list.\n").ToString();
+            return check.Append(left ? $"XAE did not take every text into the list. {RepairStep}\n" : "Run compile_project to renew the runtime text list.\n").ToString();
+        }, "the text ids after the repair")).ToString();
     }
 
     /// <summary>The PLC projects with their visualizations, in tree order.</summary>

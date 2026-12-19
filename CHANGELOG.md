@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.3 - 2026-12-19
+
+Fixes from the review of 0.6.2. The page changes of `dev/SPEC_0_6.md` move to 0.6.4, frames with parameters to 0.6.5.
+
+### Fixed
+
+- The check of text ids after a change of a visualization, after a repair and after `compile_project` runs when the change or build is done. A file it cannot read or understand made the successful call an error; now the reply gets a note.
+- The ids of a PLC project counted every `.TcVIS` and `.TcGTLO` in its folder, also copies that the project does not list. Now only the files of the `.plcproj` count, and a file that cannot be read is named.
+- Tooltips have text ids of their own, which XAE takes into the same GlobalTextList. They were not counted: a new text could get the id of a tooltip. They are now counted as used, and `check_visualizations` checks and repairs them.
+- `compile_project` and `check_visualizations` reported a label of several lines as missing from the runtime text list, which writes a line break as `$R$N`. The escapes are now read.
+- The replies, the README and the workflow guide said that a build checks only the visualizations that a client shows. In the pilot it compiled pages that nothing showed; they now say to expect that (`dev/PROBES.md`).
+
 ## 0.6.2 - 2026-12-19
 
 Section 4 of `dev/SPEC_0_6.md` (M26): text ids of visualizations. Found in pilot B2; the server reported success and the build 0 errors, while the texts could be wrong at runtime. Pages move to 0.6.3, frames with parameters to 0.6.4.
