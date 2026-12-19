@@ -31,6 +31,8 @@ $env:PYTHONIOENCODING = "utf-8"
 
 `smoke_restore.py` (0.5.1) is not part of `smoke_all.py`, because it needs a second exe, a test build in which replacing a visualization fails (`dev/smoke/VisuFaults.cs`). Never release that build; its version ends with `-faults`.
 
+Its number of checks depends on the machine: when another XAE runs at the start, it leaves out the 16 checks of the automatic connection to an XAE in which the project was opened by hand (4 tools, each with the status call, for the `.sln` and the `.tsproj`), because that connection would be ambiguous. 141 checks without another XAE, 125 with one.
+
 ```powershell
 dotnet publish src/TwinCatMcp -c Release --self-contained -p:PublishSingleFile=true -p:VisuFaults=true --artifacts-path <temp folder> -o <faults folder>
 .venv\Scripts\python.exe dev/smoke/smoke_restore.py <twincat-mcp.exe> <faults folder>\twincat-mcp.exe <empty folder>
@@ -135,3 +137,4 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-19 | 0.6.2-dev, `smoke_visutexts.py` | 51 checks, ALL PASSED; XAE left the texts of the first PLC project out of its list as in `PROBES.md` T1, the repair after reopening took them in |
 | 2026-12-19 | 0.6.2-dev, `smoke_all.py` | 2 of 896 FAILED in `smoke_visu.py`: at the second wrong variable on one element, XAE stored another content than was written; the server put the old content back. Not seen before; `smoke_visu.py` alone then 109 checks, ALL PASSED. The error now names the elements that differ |
 | 2026-12-19 | 0.6.2 with that message, `smoke_all.py` twice | 897 checks each, ALL PASSED |
+| 2026-12-19 | 0.6.2, `smoke_restore.py` with the test build, no other XAE | 141 checks, ALL PASSED. The 125 checks of 2026-12-17 (0.6.1-dev) came from an XAE of the pilot that was open: the script then leaves out 16 checks on purpose; the PASS lines of both runs differ only there |
