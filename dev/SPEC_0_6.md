@@ -162,7 +162,7 @@ Results, 2026-12-19 (throwaway project, details in `dev/PROBES.md`):
 
 Not in 0.6.2: languages, own text lists, the content of the list beyond the ids of static texts.
 
-Done when: unit tests for the id rule over several pages and two PLC projects; `smoke_visu.py` builds pages in two PLC projects over several server sessions, and every id is unique, the list complete and the runtime list complete after the build; a page with a colliding id written on purpose is found and repaired; the pilot project repaired with the released exe: `check_visualizations` clean, build 0 errors, the runtime list of each PLC project holds every static text. The README says that the display at runtime was not verified on a target.
+Done when: unit tests for the id rule over several pages and two PLC projects; `smoke_visutexts.py` builds pages in two PLC projects over several server sessions, and every id is unique, the list complete and the runtime list complete after the build; a page with a colliding id written on purpose is found and repaired; the pilot project repaired with the released exe: `check_visualizations` clean, build 0 errors, the runtime list of each PLC project holds every static text. The README says that the display at runtime was not verified on a target.
 
 ## 5. Release 0.6.3 - several pages
 

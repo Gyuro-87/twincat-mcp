@@ -27,6 +27,7 @@ $env:PYTHONIOENCODING = "utf-8"
 8. `smoke_visu.py` (0.5): create, list, read, rename and delete visualizations; the elements to read come from the unit test fixtures. One element of each type is added, changed and partly deleted; wrong variables are reported by the compiler; build with 0 errors before and after reopening. The client is added over COM (`dev/load/xae.ps1 -Action client`).
 9. `smoke_visurefs.py` (0.6): names in visualizations, with and without a client: find, rename a variable, a variable list and a function block, refusals with frame parameters, correction of an interface, build with 0 errors before and after reopening. With the test build of `smoke_restore.py` as a third argument, a rename over two visualizations also fails at the second one and everything must come back; `smoke_all.py` does not do that part.
 10. `smoke_visucheck.py` (0.6): the variable check against the compiler, in a project with a client: expressions of every supported form, right and wrong, and a right and a wrong name in all 193 variable properties.
+11. `smoke_visutexts.py` (0.6.2): text ids in two PLC projects over three server sessions and two XAE sessions. Pages of the first PLC project made after the second one got a visualization: unique ids, the warning, `check_visualizations`. A colliding and an empty id written into a page between the sessions: found, dry run, repair, the list complete, build 0 errors, the runtime lists complete, a new text after that.
 
 `smoke_restore.py` (0.5.1) is not part of `smoke_all.py`, because it needs a second exe, a test build in which replacing a visualization fails (`dev/smoke/VisuFaults.cs`). Never release that build; its version ends with `-faults`.
 
@@ -131,3 +132,6 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-17 | same, `smoke_all.py` twice | first run stopped in `smoke_multi.py`: XAE "Assertion Failed ... DivideByZeroException" at the build after reopening (`PROBES.md`); the second did not start, because that XAE was still open |
 | 2026-12-17 | same, `smoke_all.py` twice | 846 checks, ALL PASSED; then the same XAE assertion in `smoke_multi.py` |
 | 2026-12-18 | `smoke_multi.py` alone, 0.6.0 and 0.6.1-dev alternately, four times each | the assertion once with 0.6.0, never with 0.6.1-dev; all other runs ALL PASSED |
+| 2026-12-19 | 0.6.2-dev, `smoke_visutexts.py` | 51 checks, ALL PASSED; XAE left the texts of the first PLC project out of its list as in `PROBES.md` T1, the repair after reopening took them in |
+| 2026-12-19 | 0.6.2-dev, `smoke_all.py` | 2 of 896 FAILED in `smoke_visu.py`: at the second wrong variable on one element, XAE stored another content than was written; the server put the old content back. Not seen before; `smoke_visu.py` alone then 109 checks, ALL PASSED. The error now names the elements that differ |
+| 2026-12-19 | 0.6.2 with that message, `smoke_all.py` twice | 897 checks each, ALL PASSED |

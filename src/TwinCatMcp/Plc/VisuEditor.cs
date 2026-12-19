@@ -9,40 +9,6 @@ namespace TwinCatMcp.Plc;
 public sealed record NewVisuElement(
     string Type, int X, int Y, int Width, int Height, string? Name = null, string? Text = null, IReadOnlyDictionary<string, string?>? Props = null);
 
-/// <summary>Texts of the global text list. XAE keeps the list itself; a visualization only needs the right id (PROBES V7).</summary>
-public sealed class VisuTexts
-{
-    private readonly Dictionary<string, string> _ids = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _used = new(StringComparer.Ordinal);
-
-    public static VisuTexts Parse(IEnumerable<string> textLists)
-    {
-        var texts = new VisuTexts();
-        foreach (var row in textLists.SelectMany(t => Rows(XmlSpan.Parse(t.TrimStart('\uFEFF')))))
-        {
-            var id = VisuEditor.Plain(row.Child("TextID"));
-            texts._used.Add(id);
-            texts._ids.TryAdd(VisuEditor.Plain(row.Child("TextDefault")), id);
-        }
-
-        return texts;
-    }
-
-    /// <summary>The id of the same text, or the lowest free number, which XAE takes into the list.</summary>
-    public string IdOf(string text)
-    {
-        if (!_ids.TryGetValue(text, out var id))
-        {
-            id = Enumerable.Range(1, int.MaxValue).Select(i => i.ToString(CultureInfo.InvariantCulture)).First(_used.Add);
-            _ids.Add(text, id);
-        }
-
-        return id;
-    }
-
-    private static IEnumerable<XmlSpan> Rows(XmlSpan span) => span.Child("TextID") is not null ? [span] : span.Children.SelectMany(Rows);
-}
-
 /// <summary>
 /// Changes the text of a .TcVIS file. Only the named values change, everything else stays byte for byte. The forms of the
 /// values and the places of new members are those seen in files of XAE 4024.78 (dev/PROBES.md, V6 and M17).
@@ -60,7 +26,7 @@ public sealed partial class VisuEditor
     private const string Toggle = "Input configuration.Toggle.Variable";
     private const string ReferencePlaceholder = "VIS_Reference";
 
-    private const long TextId = 823443203;
+    private const long TextId = VisuTextIds.TextId;
     private const long ToggleColor = 1999528970;
 
     /// <summary>When true, the compiler ignores every variable of the element without a message.</summary>
@@ -187,6 +153,33 @@ public sealed partial class VisuEditor
                     count += found;
                     _elements[i] = string.Concat(_elements[i].AsSpan(0, value.ContentStart), Quote(StLexer.Replace(text, oldName, newName)), _elements[i].AsSpan(value.ContentEnd));
                 }
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Gives every static text the id that the texts decide (SPEC_0_6 section 4.2), also in elements of types that this
+    /// server cannot change otherwise. Returns the number of changed elements.
+    /// </summary>
+    public int RenumberTexts()
+    {
+        var count = 0;
+        for (var i = 0; i < _elements.Count; i++)
+        {
+            var members = Members(XmlSpan.Parse(_elements[i]));
+            var text = Plain(members.FirstOrDefault(m => Number(m.Child("Id")) == VisuTextIds.StaticText)?.Child("Value"));
+            if (text.Length == 0)
+            {
+                continue;
+            }
+
+            var id = Plain(members.FirstOrDefault(m => Number(m.Child("Id")) == TextId)?.Child("Value"));
+            if (id != _texts.IdOf(text))
+            {
+                _elements[i] = SetTextId(_elements[i], text);
+                count++;
             }
         }
 
@@ -631,6 +624,13 @@ public sealed partial class VisuEditor
 
     private static Dictionary<string, string> TypesOf(string text) =>
         Archive(text).Children.Single(c => c.Tag == "TypeList").Children.ToDictionary(t => t.Name!, t => t.Content, StringComparer.Ordinal);
+
+    /// <summary>Each element of the file on its own, in z-order.</summary>
+    internal static List<XmlSpan> ElementSpans(string text) => ElementsOf(text.TrimStart('\uFEFF')).Select(XmlSpan.Parse).ToList();
+
+    internal static List<XmlSpan> MembersOf(XmlSpan element) => Members(element);
+
+    internal static long IdOfMember(XmlSpan member) => Number(member.Child("Id"));
 
     private static List<string> ElementsOf(string text) => List(text).Children.Select(e => text[e.LineStart..e.LineEnd]).ToList();
 

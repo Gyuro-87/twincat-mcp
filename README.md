@@ -150,6 +150,7 @@ A PLC variable is written as in the code (`GVL_IO.stIn.aB[1]`), a channel as the
 | `add_visu_elements` | Add elements on top; `dryRun` |
 | `update_visu_elements` | Change properties: position, text, colours, variables, tap and toggle; `dryRun` |
 | `delete_visu_elements` | Delete elements by `uid` or name; `dryRun` |
+| `check_visualizations` | Text ids of the static texts against the GlobalTextList and the runtime text list; `repair` gives unique ids and imports pages again; `dryRun` |
 
 Supported are `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp` and `Frame`. Other elements are listed and stay unchanged. Each change is all or nothing and is first imported under a temporary name, so content that XAE cannot load does not touch the original.
 
@@ -203,6 +204,7 @@ A build message:
 - **Visualizations:** these are the PLC visualizations (`.TcVIS`), not TwinCAT HMI (TE2000). Only properties that were verified on 4024.78 can be written.
 - **A build checks a visualization only if a TargetVisualization or WebVisualization shows it.** The server does not create these clients.
 - **The variable check is no build:** `get_visualization` with `check`, and the tools that change elements or names, compare names with the declarations of the PLC project. `missing` means that the name is certainly not there. Library types, calls, pointers, bit access and lists with `{IF}` are `not checked`, and types are never compared. A missing variable does not stop a change.
+- **Text ids:** every static text has an id in the GlobalTextList of its PLC project, and the runtime shows the text of that id. XAE takes the texts of an imported page into the list only in some sessions: with two PLC projects, only for the one whose visualization manager was added last. The server gives unique ids itself and warns when a text is missing from the list; closing and opening the solution and `check_visualizations` with `repair` correct it. `compile_project` warns when the runtime text list lacks a text. What a page shows on a target for a missing or doubled id was not verified.
 - **Renames over many visualizations take time:** 50 visualizations took 29 s with `rename_symbol` and 35 s with `rename_object`. The dry run gives an estimate above 50.
 - **Other programs must not keep project files open:** XAE cannot save then. Changes wait 5 s and then refuse with the name of the file. A build is not protected by this, and neither is a file that is opened in the moment of saving.
 - **Frames:** a new frame can show only a visualization without parameters; the reference of an existing frame cannot be changed.

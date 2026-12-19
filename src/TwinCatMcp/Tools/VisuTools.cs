@@ -253,9 +253,135 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             node = w.ChangeStructure(_ => w.Visualizations.Replace(node, after));
-            return $"Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{diff}{check}"
+            return $"{TextWarning(node)}Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{diff}{check}"
                 + "Run compile_project. It checks a visualization only if a client shows it, directly or in a frame.";
         }, cancellationToken);
+
+    [McpServerTool(Name = "check_visualizations", Destructive = true, OpenWorld = false)]
+    [Description("Check the text ids of visualizations against the GlobalTextList and the runtime list. repair gives unique ids and imports pages again.")]
+    public Task<string> CheckVisualizations(
+        [Description("PLC project; default: all.")] string? plcProject = null,
+        [Description("Give every colliding text a free id, import again each page with a wrong id or a text missing from the list, check again.")] bool repair = false,
+        [Description(DryRunHelp)] bool dryRun = false,
+        CancellationToken cancellationToken = default)
+        => !repair
+            ? gateway.CallAsync("check_visualizations", s =>
+            {
+                s.EnsureProject();
+                var visualizations = new Visualizations(s);
+                var text = new StringBuilder();
+                foreach (var (project, nodes) in Projects(new PlcReader(s), visualizations, plcProject))
+                {
+                    s.Abandoned.ThrowIfCancellationRequested();
+                    var unsaved = visualizations.Unsaved(nodes);
+                    text.Append(Describe(visualizations, project, nodes, out _))
+                        .Append(unsaved.Count > 0 ? $"Unsaved edits in XAE are not counted: {string.Join(", ", unsaved)}\n" : "");
+                }
+
+                return text.Length > 0 ? text.ToString() : "No visualizations.";
+            }, cancellationToken, ProjectTools.ConnectTimeout)
+            : runner.RunAsync("check_visualizations", s => Repair(s, plcProject, dryRun), cancellationToken, RepairTimeout);
+
+    private static readonly TimeSpan RepairTimeout = TimeSpan.FromMinutes(20);
+
+    /// <summary>What to do when XAE has left texts out of the list (PROBES T1).</summary>
+    internal const string RepairStep = "XAE takes texts into the list again after the solution was closed and opened: close_project and open_project "
+        + "in an XAE that this server started, otherwise ask the user to do it in XAE. Then run check_visualizations with repair: true.";
+
+    /// <summary>The check after a write that can set a text (SPEC_0_6 section 4.2). Empty when every text is in the list.</summary>
+    internal static string TextWarning(PlcNode node)
+    {
+        var wrong = VisuTextIds.AgainstList(Visualizations.TextList(node), VisuTextIds.PageTexts(node.Path, Visualizations.ReadText(node)));
+        return wrong.Count == 0 ? "" :
+            $"Warning: the GlobalTextList of {Visualizations.ProjectOf(node)} does not hold {wrong.Count} static texts of this page with their id: "
+            + string.Join("; ", wrong.Take(10).Select(w => $"{w.Uid} (\"{w.Name}\") \"{w.Text}\" id {(w.Id.Length > 0 ? w.Id : "none")}"))
+            + (wrong.Count > 10 ? $"; and {wrong.Count - 10} more" : "")
+            + $". At runtime such an element may show no text or the text of another element. {RepairStep}\n";
+    }
+
+    private string Repair(XaeSession s, string? plcProject, bool dryRun)
+    {
+        var writer = new PlcWriter(s);
+        var visualizations = writer.Visualizations;
+        var text = new StringBuilder(dryRun ? "Dry run, nothing was changed.\n" : "");
+        var changes = new List<(PlcNode Node, string Content)>();
+        var projects = Projects(writer.Reader, visualizations, plcProject);
+        foreach (var (project, nodes) in projects)
+        {
+            var unsaved = visualizations.Unsaved(nodes);
+            if (unsaved.Count > 0)
+            {
+                throw new ToolException($"Unsaved edits in XAE: {string.Join(", ", unsaved)}. Nothing was changed. Ask the user to save them, or use save_project.");
+            }
+
+            text.Append(Describe(visualizations, project, nodes, out var findings));
+            if (findings.PagesToRepair.Count == 0)
+            {
+                continue;
+            }
+
+            var texts = VisuTexts.Of(Visualizations.TextList(nodes[0]), Visualizations.PageTexts(nodes));
+            foreach (var node in nodes.Where(n => findings.PagesToRepair.Contains(n.Path)))
+            {
+                var before = Visualizations.ReadText(node);
+                var editor = new VisuEditor(before, texts);
+                editor.RenumberTexts();
+                var after = editor.Result();
+                var ids = VisuTextIds.PageTexts(node.Path, before).Zip(VisuTextIds.PageTexts(node.Path, after))
+                    .Where(p => p.First.Id != p.Second.Id).Select(p => $"{p.First.Uid} \"{p.First.Text}\" id {(p.First.Id.Length > 0 ? p.First.Id : "none")} -> {p.Second.Id}").ToList();
+                text.Append($"{(dryRun ? "Would import" : "Import")} {node.Path} again{(ids.Count > 0 ? $", new ids: {string.Join(", ", ids)}" : ", ids stay")}\n");
+                changes.Add((node, after));
+            }
+        }
+
+        if (dryRun || changes.Count == 0)
+        {
+            return text.Append(changes.Count == 0 ? "Nothing to repair.\n" : "").ToString();
+        }
+
+        writer.ChangeStructure(_ =>
+        {
+            visualizations.ReplaceAll(changes, null);
+            return changes.Count;
+        });
+
+        text.Append($"Imported and saved {changes.Count} visualizations. Check after the repair:\n");
+        var left = false;
+        foreach (var (project, nodes) in Projects(writer.Reader, visualizations, plcProject))
+        {
+            text.Append(Describe(visualizations, project, nodes, out var findings));
+            left |= findings.NotInList.Count > 0;
+        }
+
+        return text.Append(left ? $"XAE did not take every text into the list. {RepairStep}\n" : "Run compile_project to renew the runtime text list.\n").ToString();
+    }
+
+    /// <summary>The PLC projects with their visualizations, in tree order.</summary>
+    private static List<(string Project, List<PlcNode> Nodes)> Projects(PlcReader reader, Visualizations visualizations, string? plcProject)
+    {
+        var roots = reader.Roots(string.IsNullOrWhiteSpace(plcProject) ? null : plcProject);
+        if (roots.Any(r => r.Depth != 0))
+        {
+            throw new ToolException($"{roots[0].Path} is not a PLC project.");
+        }
+
+        return roots.Select(r => (r.Path, visualizations.Find(r.Path).ToList())).Where(p => p.Item2.Count > 0).ToList();
+    }
+
+    /// <summary>One PLC project: counts and findings.</summary>
+    private static string Describe(Visualizations visualizations, string project, List<PlcNode> nodes, out TextFindings findings)
+    {
+        var list = Visualizations.TextList(nodes[0]);
+        var pages = Visualizations.PageTexts(nodes);
+        var client = visualizations.HasClient(project);
+        var runtime = client ? visualizations.RuntimeTexts(nodes[0]) : null;
+        findings = VisuTextIds.Check(list, pages, runtime?.Rows);
+        var text = new StringBuilder($"=== {project}: {nodes.Count} visualizations, {pages.Count} static texts, {list.Count} rows in the GlobalTextList\n");
+        text.Append(runtime is { } r ? $"Runtime text list: {r.File} ({r.Rows.Count} rows, {File.GetLastWriteTime(r.File):yyyy-MM-dd HH:mm})\n"
+            : client ? "No runtime text list yet: run compile_project.\n"
+            : "No client (TargetVisualization, WebVisualization): a build writes no runtime text list.\n");
+        return text.Append(findings.Clean ? "Text ids are clean.\n" : findings.Format()).ToString();
+    }
 
     /// <summary>The form of a frame reference is proven only for a visualization without parameters.</summary>
     private static void CheckReference(Visualizations visualizations, PlcNode node, string name)

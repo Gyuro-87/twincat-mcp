@@ -17,7 +17,11 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
         [Description(WarningsHelp)] int maxWarnings = 20,
         [Description(ErrorsHelp)] int maxErrors = 50,
         CancellationToken cancellationToken = default)
-        => runner.RunAsync("compile_project", s => Report(builder.Build(s), null, maxWarnings, maxErrors, stale: null), cancellationToken, cli.BuildTimeout);
+        => runner.RunAsync("compile_project", s =>
+        {
+            var result = builder.Build(s);
+            return Report(result, null, maxWarnings, maxErrors, stale: null, result.Errors == 0 ? RuntimeTexts(s) : []);
+        }, cancellationToken, cli.BuildTimeout);
 
     [McpServerTool(Name = "get_compile_messages", ReadOnly = true, OpenWorld = false)]
     [Description("Messages of the last compile_project without a new build, optionally for one object. stale: the code has changed since.")]
@@ -51,7 +55,42 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
             return Report(Builder.CheckAllObjects(s, Libraries.Project(s, plcProject)), null, maxWarnings, maxErrors, stale: null);
         }, cancellationToken, cli.BuildTimeout);
 
-    internal static string Report(BuildResult result, string? scope, int maxWarnings, int maxErrors, bool? stale)
+    /// <summary>
+    /// Compares the runtime text lists that the build wrote with the static texts of the visualizations (SPEC_0_6 section 4.2).
+    /// The build compiles every visualization of a PLC project with a client.
+    /// </summary>
+    internal static List<string> RuntimeTexts(XaeSession session)
+    {
+        var notes = new List<string>();
+        try
+        {
+            var visualizations = new Visualizations(session);
+            foreach (var root in new PlcReader(session).Roots(null))
+            {
+                var nodes = visualizations.Find(root.Path).ToList();
+                if (nodes.Count == 0 || !visualizations.HasClient(root.Path) || Visualizations.PageTexts(nodes) is not { Count: > 0 } pages)
+                {
+                    continue;
+                }
+
+                var missing = VisuTextIds.Check(Visualizations.TextList(nodes[0]), pages, visualizations.RuntimeTexts(nodes[0])?.Rows ?? new Dictionary<string, string>()).NotInRuntime!;
+                if (missing.Count > 0)
+                {
+                    notes.Add($"Warning: the runtime text list of {root.Path} lacks {missing.Count} of the {pages.Count} static texts of its visualizations, "
+                        + $"or has another text for them, e.g. {string.Join("; ", missing.Take(5))}. At runtime these elements may show no text or another one. "
+                        + "The build result does not show this. Run check_visualizations.");
+                }
+            }
+        }
+        catch (ToolException e)
+        {
+            notes.Add($"The texts of the visualizations were not compared with the runtime text list: {e.Message}");
+        }
+
+        return notes;
+    }
+
+    internal static string Report(BuildResult result, string? scope, int maxWarnings, int maxErrors, bool? stale, IReadOnlyList<string>? texts = null)
     {
         var messages = scope is null
             ? result.Messages
@@ -85,6 +124,8 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
         {
             notes.Add($"The compiler counted {count} errors, {errors.Count} could be read.");
         }
+
+        notes.AddRange(texts ?? []);
 
         return ProjectTools.Serialize(new
         {

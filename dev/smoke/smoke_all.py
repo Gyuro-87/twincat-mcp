@@ -67,7 +67,7 @@ async def main():
     solution = await fixture(FOLDER / "read")
     if solution.exists():
         run("smoke_read.py", solution)
-    for name in ("write", "build", "library", "tasks", "refs", "checks", "io", "multi", "visu", "visurefs", "visucheck"):
+    for name in ("write", "build", "library", "tasks", "refs", "checks", "io", "multi", "visu", "visurefs", "visucheck", "visutexts"):
         (FOLDER / name).mkdir()
         run(f"smoke_{name}.py", FOLDER / name)
     finish()

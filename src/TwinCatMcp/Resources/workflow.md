@@ -24,7 +24,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | Tasks | `list_tasks`, `configure_task` (cycle time, priority, program calls) |
 | I/O links | `list_io_links` (`unlinked` shows what is free; in a large project with `side` or a terminal name as `filter`), `link_io`, `unlink_io` |
 | Move objects between projects | `export_plcopen`, then `import_plcopen` in the other project |
-| Visualizations | `list_visualizations`, `get_visualization`, `create_visualization`, `add_visu_elements`, `update_visu_elements`, `delete_visu_elements`; see below |
+| Visualizations | `list_visualizations`, `get_visualization`, `create_visualization`, `add_visu_elements`, `update_visu_elements`, `delete_visu_elements`, `check_visualizations`; see below |
 | Delete | `delete_object`: read the uses it lists first |
 
 - Paths look like `Plc1/POUs/FB_Motor/Reset`; the PLC project name may be left out when there is only one.
@@ -52,6 +52,8 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 4. `compile_project` checks a visualization only if a TargetVisualization or WebVisualization shows it, directly or in a frame. Without one, 0 errors prove nothing: say so. Only the user can add a client in XAE.
    The reply of a change lists variables that are `missing` in the declarations: correct them, or tell the user if they are to be created later. `not checked` is no error. `get_visualization` with `check` does it for a whole visualization, for example in a project without a client.
 5. Ask the user to look at the page in XAE. The server cannot see it.
+
+- A reply that starts with "Warning: the GlobalTextList" means that XAE left texts out of its list: they may show wrong at runtime. Follow the step it gives: close and open the solution (or ask the user), then `check_visualizations` with `repair: true`, first with `dryRun`. Run `check_visualizations` also on a project from elsewhere before relying on its texts.
 
 - Address an element by `uid` when names repeat, and always for a `Line`: lines cannot have a name of their own.
 - Only the saved file can be read and changed. If the user has unsaved edits in the editor, ask them to save; a change closes the open editor of the visualization.

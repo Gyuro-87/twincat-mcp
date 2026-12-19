@@ -119,9 +119,50 @@ public sealed partial class Visualizations(XaeSession session)
             .SelectMany(f => StartVisu().Matches(File.ReadAllText(f)))
             .Any(m => m.Groups[1].Value.Equals(node.Name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Texts of the PLC project of the visualization.</summary>
+    /// <summary>Text ids of the PLC project of the visualization: its list and all its pages on the disk (SPEC_0_6 section 4.2).</summary>
     public static VisuTexts Texts(PlcNode node) => VisuTexts.Parse(
-        Directory.EnumerateFiles(ProjectFolder(node), "*.TcGTLO", SearchOption.AllDirectories).Select(File.ReadAllText));
+        TextListFiles(node).Select(File.ReadAllText),
+        Directory.EnumerateFiles(ProjectFolder(node), "*.TcVIS", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase).Select(File.ReadAllText));
+
+    /// <summary>Rows of the GlobalTextList of the PLC project of the visualization.</summary>
+    public static List<TextRow> TextList(PlcNode node) => TextListFiles(node).SelectMany(f => VisuTextIds.ListRows(File.ReadAllText(f))).ToList();
+
+    /// <summary>The static texts of the saved visualizations, in tree order.</summary>
+    public static List<PageText> PageTexts(IEnumerable<PlcNode> nodes) => nodes.SelectMany(n => VisuTextIds.PageTexts(n.Path, ReadText(n))).ToList();
+
+    /// <summary>
+    /// The runtime text list that the last build wrote for the PLC project of the visualization (PROBES T3), or null when there
+    /// is none. Where: _Boot/&lt;target&gt;/Plc/Port_&lt;AMS port&gt;/Visu next to the TwinCAT project.
+    /// </summary>
+    public (string File, Dictionary<string, string> Rows)? RuntimeTexts(PlcNode node)
+    {
+        var folder = ProjectFolder(node);
+        var plcProjects = Directory.EnumerateFiles(folder, "*.plcproj").Select(Path.GetFileName).OfType<string>().ToList();
+        foreach (var system in session.TwinCatProjects().Select(p => Path.GetDirectoryName(p.FullName)!).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var files = Directory.EnumerateFiles(system, "*.tsproj").Concat(Directory.EnumerateFiles(system, "*.xti", SearchOption.AllDirectories));
+            var port = files.SelectMany(f => plcProjects.Select(p => VisuTextIds.AmsPort(File.ReadAllText(f), p))).FirstOrDefault(p => p is not null);
+            var boot = Path.Combine(system, "_Boot");
+            if (port is null || !Directory.Exists(boot))
+            {
+                continue;
+            }
+
+            var name = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"port_{port}.globaltextlist.txt");
+            var list = Directory.EnumerateDirectories(boot)
+                .Select(t => new FileInfo(Path.Combine(t, "Plc", $"Port_{port}", "Visu", name)))
+                .Where(f => f.Exists).OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
+            if (list is not null)
+            {
+                return (list.FullName, VisuTextIds.RuntimeRows(File.ReadAllBytes(list.FullName)));
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> TextListFiles(PlcNode node) =>
+        Directory.EnumerateFiles(ProjectFolder(node), "*.TcGTLO", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase);
 
     public static string ReadText(PlcNode node) => File.ReadAllText(FileOf(node));
 

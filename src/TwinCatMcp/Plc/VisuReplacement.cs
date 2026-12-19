@@ -148,12 +148,15 @@ internal static class VisuReplacement
             if (target.Import(name, Encode(content)))
             {
                 target.Save();
-                if (VisuEditor.SameContent(content, Decode(target.Read())))
+                var stored = Decode(target.Read());
+                if (VisuEditor.SameContent(content, stored))
                 {
                     return;
                 }
 
-                failure = $"XAE stored another content than was written for {path}.";
+                // What differs, so that a rare case can be told from another (smoke run of 2026-12-19).
+                var diff = VisuEditor.Diff(content, stored).Trim();
+                failure = $"XAE stored another content than was written for {path}: {(diff.Length > 0 ? diff.Replace("\n", "; ") : "only internal members or the interface differ")}.";
             }
             else
             {

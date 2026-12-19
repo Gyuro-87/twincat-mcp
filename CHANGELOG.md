@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.2 - 2026-12-19
+
+Section 4 of `dev/SPEC_0_6.md` (M26): text ids of visualizations. Found in pilot B2; the server reported success and the build 0 errors, while the texts could be wrong at runtime. Pages move to 0.6.3, frames with parameters to 0.6.4.
+
+### Added
+
+- `check_visualizations`: compares the static texts of the visualizations of a PLC project with its GlobalTextList and with the runtime text list of the last build. It names ids with different texts, texts missing from the list or without an id, and texts that the list holds twice. With `repair` (and `dryRun`) it gives colliding texts free ids and imports again each page with a wrong id or a text missing from the list, then checks again. It never runs a command of the text list editor of XAE: "Check" opens a dialog and "Update" empties ids (`PROBES.md`, T2).
+- `add_visu_elements` and `update_visu_elements` read the GlobalTextList after the save. A reply that starts with "Warning:" names the texts that XAE did not take into the list, with the step that helps: close and open the solution, then `check_visualizations` with `repair`.
+- `compile_project` compares the runtime text list with the texts of the visualizations of each PLC project with a client and names the missing ones in its notes. The build result stays as XAE gives it.
+
+### Changed
+
+- When XAE stores another content of a visualization than the server wrote, the error names the elements and properties that differ. Seen once in a smoke run, not explained yet.
+
+### Fixed
+
+- A new text got the lowest id that was not in the GlobalTextList. In one XAE session, XAE takes the texts of an import into the list only for the PLC project whose visualization manager was added last (`PROBES.md`, T1). In a project with two PLC projects every page of the other one numbered its texts from 1, so the ids collided between pages and the runtime list held almost none of them. A new text now gets the id of the same text in the list or on any page of the PLC project, otherwise the lowest number that neither the list nor any page uses.
+
 ## 0.6.1 - 2026-12-18
 
 Fixes found in pilot A on an open-source library project. The page changes of `dev/SPEC_0_6.md` move to 0.6.2, frames with parameters to 0.6.3.

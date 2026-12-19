@@ -205,6 +205,7 @@ public sealed class VisuReplacementTests : IDisposable
         var target = new FakeTarget { Stores = c => c.AsSpan().SequenceEqual(Old) ? c : other };
         var error = Fails(target);
         Assert.Contains("stored another content", error.Message);
+        Assert.Matches("for \\S+: \\S", error.Message); // says what differs
         AssertRestored(target, error);
         AssertKept(error);
     }
