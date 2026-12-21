@@ -337,6 +337,14 @@ An open-source solution saved with 4022.14, opened on 4024.78 with the version c
 - In `smoke_all.py`: `smoke_multi.py` (two PLC projects), the build right after reopening the solution opened "Assertion Failed: Abort=Quit, Retry=Debug, Ignore=Continue - System.DivideByZeroException" from `LDictionary.FindEntry` in `MessageStorage.RemoveMessages` of the compiler.
 - The server did what it should: `compile_project` failed with the text of the dialog, and `shutdown_xae` refused while it was open. XAE had to be ended by its process id. Seen three times in the release tests, always at the same step. Then `smoke_multi.py` alone, alternately with 0.6.0 and 0.6.1, four times each: once with 0.6.0, never with 0.6.1. So it is XAE, not a change of 0.6.1.
 
+## XAE crash while a variable list is written (0.6.3, pilot B3 step 0.2)
+
+- In the second of two `smoke_all.py` runs in a row (2026-12-21 16:20), in `smoke_io.py`, step "rename an unlinked variable": `set_pou_code` on `GVL_IO` with the declaration in which `bStart` became `bBegin`. Before it: three `unlink_io` calls and their save, all passed. The I/O links of the other variables of that list were still in place.
+- XAE ended during the call. Event log: .NET Runtime 1025, `Environment.FailFast` from `System.StubHelpers.MngdNativeArrayMarshaler.ConvertContentsToManaged` in `Microsoft.VisualStudio.Shell.Interop.IVsQueryEditQuerySave2.QueryEditFiles`; Application Error 1000, `VCRUNTIME140_CLR0400.dll`, exception 0xc0000005. So XAE crashed while it asked whether the file may be edited, before the text was written.
+- The server did what it should: "XAE is no longer running (closed or crashed). The session was reset", and the later steps failed fast. The throwaway project was not damaged.
+- Eleven minutes later, in `smoke_visutexts.py`, a new XAE did not answer in `create_project` (timeout after 360 s, "outcome unknown"), without a visible dialog; it still did not answer four hours later and was ended by its process id. Not known whether it is related to the crash.
+- Not seen again: `smoke_io.py` three times and `smoke_visutexts.py` once alone, then `smoke_all.py` twice, all passed. Taken as a fault of XAE in a long series, like the assertion above; the cause is not known.
+
 ## Text ids of visualizations (M26, probes T1 - T4)
 
 Throwaway project, XAE 4024.78, pages written by the server 0.6.1 over several sessions, then a second PLC project added over COM. Nothing activated. Found in pilot B2 (SPEC_0_6, section 4).
