@@ -140,3 +140,6 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-19 | 0.6.2, `smoke_restore.py` with the test build, no other XAE | 141 checks, ALL PASSED. The 125 checks of 2026-12-17 (0.6.1-dev) came from an XAE of the pilot that was open: the script then leaves out 16 checks on purpose; the PASS lines of both runs differ only there |
 | 2026-12-19 | 0.6.3-dev (review of 0.6.2), `smoke_visutexts.py` | 50 checks, ALL PASSED |
 | 2026-12-19 | 0.6.3-dev with tooltips and IEC escapes, `smoke_visutexts.py`; the hand-made probe page checked and built | 50 checks, ALL PASSED; the probe page clean, build 0 errors, no warning |
+| 2026-12-21 | 0.6.3, `smoke_all.py` twice (pilot B3, step 0.2) | first run 897 checks, ALL PASSED; the second stopped: XAE crashed in `smoke_io.py` during `set_pou_code` (.NET FailFast in `IVsQueryEditQuerySave2.QueryEditFiles`, access violation in `VCRUNTIME140_CLR0400.dll`; the server reported "XAE is no longer running"), then in `smoke_visutexts.py` `create_project` timed out after 360 s with a new XAE that did not answer, and the script waited for hours (no overall time limit) |
+| 2026-12-21 | same, `smoke_io.py` three times, `smoke_visutexts.py` once | 83 checks each and 50 checks, ALL PASSED; neither fault came back |
+| 2026-12-21 | same, `smoke_all.py` twice | 897 checks each, ALL PASSED |
