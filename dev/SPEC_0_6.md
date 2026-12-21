@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; pages move to 0.6.5, frames to 0.6.6. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -11,8 +11,9 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 | **0.6.1** | Fixes from pilot A: lexer after `..`, what `rename_object` leaves, notes on version changes | no |
 | **0.6.2** | Unique text ids of visualizations, a complete text list, a repair of existing pages | done, gate G10 failed |
 | **0.6.3** | Fixes from the review of 0.6.2: tooltip ids, runtime list with line breaks, checks that never fail a change, only files of the PLC project | done, by hand: tooltip and label of two lines |
-| **0.6.4** | Change of page by a button, start visualization | yes, gate G6 and G7 |
-| **0.6.5** | Interfaces, frames with parameters | yes, gate G8 and G9 |
+| **0.6.4** | Fixes from pilot B3: what `rename_object` leaves in bounds (H9), graphical bodies named (H8), unexpected errors logged (H10) | yes, probe H9-1 |
+| **0.6.5** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.6** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
 Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
 
@@ -165,9 +166,69 @@ Not in 0.6.2: languages, own text lists, the content of the list beyond the ids 
 
 Done when: unit tests for the id rule over several pages and two PLC projects; `smoke_visutexts.py` builds pages in two PLC projects over several server sessions, and every id is unique, the list complete and the runtime list complete after the build; a page with a colliding id written on purpose is found and repaired; the pilot project repaired with the released exe: `check_visualizations` clean, build 0 errors, the runtime list of each PLC project holds every static text. The README says that the display at runtime was not verified on a target.
 
-## 5. Release 0.6.4 - several pages
+## 5. Release 0.6.4 - fixes from pilot B3
 
-### 5.1 Probes (M22)
+Pilot B3 (2026-12-21) found one defect of level B and two that make the reply less useful. 0.6.4 fixes only these; nothing else changes.
+
+### 5.1 H9: `rename_object` doubles the new name in bounds (level B)
+
+**Found:** `rename_object GVL_Const -> GVL_Constants` on a copy of a real project. The reply said success; the build gave 67 errors. 39 places in 15 objects read `GVL_Constants.GVL_Constants.x`: every array bound and every `STRING(...)` length. Subranges such as `INT(0..GVL_Constants.x)` were right. The diff is kept as evidence in the pilot repo (commit `0634ed7`, not in this repo).
+
+**Cause, as far as known:** the correction of 0.6.1 (pilot H4) assumes that XAE never renames a qualified name in a bound. `RenameLeftovers.InArray` matches every array bound, not only expressions as its comment says. On 4024.78 XAE does rename simple array bounds and `STRING` lengths, at a time the server does not see. A `STRING` length is not touched by the server at all and was doubled too, so the doubling is not only the server's write. Probe H9-1 decides.
+
+**Probe H9-1, first, on a throwaway project.** A GVL of constants and one object that uses them in: a simple array bound `ARRAY[1..G.n]`, an expression `ARRAY[0..G.n - 1]`, a `STRING(G.n)` length, a subrange `INT(0..G.n)`, in a variable, an input, a structure field and an alias. Rename the GVL with XAE's rename, through COM as the server does, and read the declaration text and the file after each step:
+
+| Step | Read |
+|---|---|
+| 1 | Right after the rename, before any save: the text through COM, the file on disk |
+| 2 | After the save of the object, after the save of everything |
+| 3 | After a build (which consumes `.tmcRefac`, hard fact 8) |
+| 4 | The same with the 0.6.3 server: where the doubling comes from |
+
+The H4 case is part of the probe: a subrange bound that XAE leaves (pilot H4, 0.6.1) must still be corrected.
+
+Pass: for each of the four forms it is known when XAE renames it, whether it does so at all, and what makes the name double. The result goes into `PROBES.md`; if it contradicts the rules below, this section is changed first.
+
+**Rules:**
+
+1. The correction runs **after** the save of everything that XAE changed, on the text read again after that save. It changes only an old name that is still there then.
+2. Only the forms that H9-1 shows XAE leaves are corrected, among them the subrange bound of pilot H4. A form that XAE renames itself is never touched.
+3. After the correction the file must not change any more: the server saves, reads the text again, and compares. If it still changes, the reply says so at the top.
+4. **Check at the end**, over the code of the PLC project: neither the old name nor the doubled form `New.New.` may remain (comments excluded). If one does, the reply starts with a WARNING that lists the places. The rename is not undone; the user decides.
+5. The reply lists the objects the server corrected, as today.
+
+**Tests:** unit tests for one declaration with an array bound, an expression bound, a `STRING` length and a subrange, in each state that H9-1 finds (renamed, not renamed, doubled); the doubled form is reported, and the subrange that XAE leaves (H4) is still corrected. `smoke_refs.py` gets the H9-1 project: rename, build 0 errors, no old and no doubled name.
+
+### 5.2 H8: name the graphical objects (level D)
+
+Today `find_references`, `rename_symbol` and `rename_object` say only "3 graphical bodies were not searched". The bodies of FBD, LD and SFC objects cannot be read as code through COM.
+
+- The server reads the saved `.TcPOU` file of each graphical object as text, **read only**, and looks for the name as a whole word (`StLexer`) in the body.
+- The reply names the objects in which the name occurs as text, with the number of places: "found as text in graphical bodies, not changed: PRG_Batch (2), PRG_Interlock (1)". It says that this is a text match in the saved file, which can also be a comment or the title of a network.
+- Every other graphical object is named in a list "not searched". An object with unsaved changes, or a file that cannot be read, is always in this list.
+- `rename_symbol`: a hit as text in a graphical body is a hit that cannot be written, so the rule of section 3.1 applies: it refuses before anything is changed, names the objects, and suggests a `scope` without them or a rename by hand in XAE.
+- `rename_object`: the hits go into the WARNING at the top, like other leftovers.
+- The file is never written.
+
+Tests: unit tests on a saved FBD, LD and SFC file with and without the name; `smoke_refs.py` with one graphical object.
+
+### 5.3 H10: unexpected errors with their place (level C)
+
+`check_visualizations` failed once with "Unexpected error: OverflowException: Value was either too large or too small for a UInt32", 0.0 s after a reopening; it could not be repeated. The stack went only to stderr of the client and was lost.
+
+- An unexpected error (not a `ToolException`, not a COM error of XAE) is written with its full stack to `%LOCALAPPDATA%\twincat-mcp\logs\errors.log`: time, version, tool, arguments without code text, stack. The file is cut to its last 1 MB.
+- The reply keeps "Unexpected error: Type: message" and adds the place: the first method of the server in the stack, with line if the `.pdb` is there. The stack stays in the local log only; the reply, the repo and the docs carry only the type and the place.
+- Nothing else changes in the handling.
+
+Test: a unit test that forces an exception through the gateway and checks the reply and the log line. The cause of H10 is looked for only when the log shows it.
+
+### 5.4 Done when
+
+Unit tests green, `smoke_refs.py` passes, `smoke_all.py` twice. Then the pilot B3 is finished with 0.6.4 on the pilot copy: 3.10, a repeat of 3.9, 4.7 with the maintainer, part 5 (plan first), then the decision table, then M22.
+
+## 6. Release 0.6.5 - several pages
+
+### 6.1 Probes (M22)
 
 Throwaway project with a TargetVisualization added as in `smoke_visu.py`. Nothing is activated.
 
@@ -185,22 +246,22 @@ N3 has a reason: in CODESYS an action on the last element was stored and shown b
 | G6 change of page | N1, N2 and N3 pass | No `actions`; existing ones are shown and kept |
 | G7 start visualization | N4 passes without writing a file in place | No `set_start_visualization`; the reply of `list_visualizations` shows it as today |
 
-### 5.2 Tools (M23)
+### 6.2 Tools (M23)
 
 - `add_visu_elements` and `update_visu_elements` get `actions`, with the names of `codesys-mcp`: `{ "event": "...", "type": "ChangeShownVisualization", "visualization": "VIS_Page2" }`. The target must exist in the same PLC project and must have no interface. `visualizationExpression` only if N1 and N2 cover it.
 - `get_visualization` shows such actions readably. Other action types are named and stay unchanged.
 - `set_start_visualization` (new, tool 50): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
 - `rename_object` and `delete_object` take the targets of these actions into account.
 
-Not in 0.6.4: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+Not in 0.6.5: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
 
 Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
 
-## 6. Release 0.6.5 - frames with parameters
+## 7. Release 0.6.6 - frames with parameters
 
 This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
 
-### 6.1 Probes (M24)
+### 7.1 Probes (M24)
 
 | # | Question | Pass |
 |---|---|---|
@@ -215,7 +276,7 @@ This is the hardest part. 0.5 found the reference in three places and the parame
 | G8 values | I4 passes | Parameter values stay read-only |
 | G9 new frames | I1, I2 and I3 pass at least for `BOOL`, `INT`, `REAL`, `STRING` and FB or structure by `VAR_IN_OUT` | No parameters; the user makes such frames in XAE and, with G8, the server changes the values |
 
-### 6.2 Tools (M25)
+### 7.2 Tools (M25)
 
 - `set_visualization_interface` (new, tool 51): reads or replaces the interface, `dryRun`. The text is checked before writing. Refused while a frame shows the visualization, unless I5 gives a safe way.
 - `update_visu_elements`: values of frame parameters as `References.<visualization>.<parameter>`, the path of `codesys-mcp`.
@@ -223,7 +284,7 @@ This is the hardest part. 0.5 found the reference in three places and the parame
 
 Done when: one visualization shown in three frames with different FB instances, 0 errors before and after reopening, and edited by hand in XAE afterwards.
 
-## 7. The maintainer's part
+## 8. The maintainer's part
 
 | When | What | Once |
 |---|---|---|
@@ -231,9 +292,9 @@ Done when: one visualization shown in three frames with different FB instances, 
 | Before each release | Look at the pages in XAE and edit one by hand | per release |
 | Pilot, from 0.5.1 on | Use the server on a **copy under git** of a real 4024 project: read, rename, change a page | parallel to 0.6 |
 
-The pilot decides the order of 0.6.4, 0.6.5 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
+The pilot decides the order of 0.6.5, 0.6.6 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
 
-## 8. Safety
+## 9. Safety
 
 - The guards, the trial import and the hash check of 0.5 apply to every new way of writing.
 - Visualization files and client files are never written in place. If N4 needs the import route for a client, the backup of section 2 covers it too.
@@ -241,7 +302,7 @@ The pilot decides the order of 0.6.4, 0.6.5 and later work. The fixes it found a
 - Unit tests for the exact tool list (51 at the end) and the forbidden calls stay.
 - A probe result that contradicts this file is written here first, then the code is changed.
 
-## 9. Milestones
+## 10. Milestones
 
 | M | Content | Release |
 |---|---|---|
@@ -251,16 +312,17 @@ The pilot decides the order of 0.6.4, 0.6.5 and later work. The fixes it found a
 | - | Pilot A fixes | **0.6.1** |
 | M26 | Probes T1 - T4 done, G10 failed; ids, checks, `check_visualizations`; docs; `smoke_all.py` twice | **0.6.2** |
 | - | Review of 0.6.2: fixes | **0.6.3** |
+| - | Pilot B3 fixes: H9-1, H9, H8, H10; `smoke_all.py` twice | **0.6.4** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
-| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.4** |
+| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.5** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
-| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.5** |
+| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.6** |
 
-## 10. Not in 0.6
+## 11. Not in 0.6
 
 Text lists beyond the ids of section 4, image pools, further element types, `WriteVariable` and `ExecuteST` actions, visualization styles, creating clients, 4026, online access.
 
-## 11. Risks
+## 12. Risks
 
 | Risk | Answer |
 |---|---|
