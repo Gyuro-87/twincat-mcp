@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; pages move to 0.6.5, frames to 0.6.6. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); pages move to 0.6.5, frames to 0.6.6. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -174,7 +174,7 @@ Pilot B3 (2026-12-21) found one defect of level B and two that make the reply le
 
 **Found:** `rename_object GVL_Const -> GVL_Constants` on a copy of a real project. The reply said success; the build gave 67 errors. 39 places in 15 objects read `GVL_Constants.GVL_Constants.x`: every array bound and every `STRING(...)` length. Subranges such as `INT(0..GVL_Constants.x)` were right. The diff is kept as evidence in the pilot repo (commit `0634ed7`, not in this repo).
 
-**Cause, as far as known:** the correction of 0.6.1 (pilot H4) assumes that XAE never renames a qualified name in a bound. `RenameLeftovers.InArray` matches every array bound, not only expressions as its comment says. On 4024.78 XAE does rename simple array bounds and `STRING` lengths, at a time the server does not see. A `STRING` length is not touched by the server at all and was doubled too, so the doubling is not only the server's write. Probe H9-1 decides.
+**Cause, after probe H9-1** (`PROBES.md`, 2026-12-22): XAE doubles the name itself. On a copy of the pilot project, XAE's own rename through COM, without the server, gives the doubled form at the same 39 places; it happens only when the new name starts with the old one, and it could not be reproduced in a small project. XAE renames simple array bounds, `STRING` lengths, aliases and code; it leaves expression bounds and subranges. The 0.6.3 server corrected exactly the 9 subranges that XAE left, which was right; the defect is that it did not see the doubled result and reported success.
 
 **Probe H9-1, first, on a throwaway project.** A GVL of constants and one object that uses them in: a simple array bound `ARRAY[1..G.n]`, an expression `ARRAY[0..G.n - 1]`, a `STRING(G.n)` length, a subrange `INT(0..G.n)`, in a variable, an input, a structure field and an alias. Rename the GVL with XAE's rename, through COM as the server does, and read the declaration text and the file after each step:
 
@@ -191,13 +191,13 @@ Pass: for each of the four forms it is known when XAE renames it, whether it doe
 
 **Rules:**
 
-1. The correction runs **after** the save of everything that XAE changed, on the text read again after that save. It changes only an old name that is still there then.
-2. Only the forms that H9-1 shows XAE leaves are corrected, among them the subrange bound of pilot H4. A form that XAE renames itself is never touched.
+1. The correction runs **after** the save of everything that XAE changed, on the text read again after that save. It changes only an old name that is still there then, and the doubled form of rule 2.
+2. Corrected are the forms that H9-1 shows XAE leaves (expression bounds and subranges, among them the subrange bound of pilot H4), and the doubled form `New.New.` that XAE makes, which becomes `New.`. The doubled form is corrected only if the renamed object has no member named `New`, so that `New.New.` cannot be a valid reference; otherwise it is only reported (rule 4). A form that XAE renamed correctly is never touched.
 3. After the correction the file must not change any more: the server saves, reads the text again, and compares. If it still changes, the reply says so at the top.
 4. **Check at the end**, over the code of the PLC project: neither the old name nor the doubled form `New.New.` may remain (comments excluded). If one does, the reply starts with a WARNING that lists the places. The rename is not undone; the user decides.
-5. The reply lists the objects the server corrected, as today.
+5. The reply lists the objects the server corrected, as today, and says separately how many doubled names of XAE it corrected.
 
-**Tests:** unit tests for one declaration with an array bound, an expression bound, a `STRING` length and a subrange, in each state that H9-1 finds (renamed, not renamed, doubled); the doubled form is reported, and the subrange that XAE leaves (H4) is still corrected. `smoke_refs.py` gets the H9-1 project: rename, build 0 errors, no old and no doubled name.
+**Tests:** unit tests for one declaration with an array bound, an expression bound, a `STRING` length and a subrange, in each state that H9-1 finds (renamed, not renamed, doubled); the doubled form is corrected, and only reported when the object has a member of the new name; comments are not touched; the subrange that XAE leaves (H4) is still corrected. `smoke_refs.py` gets the H9-1 project: rename, build 0 errors, no old and no doubled name. The doubling could not be reproduced in a small project, so only the unit tests cover it.
 
 ### 5.2 H8: name the graphical objects (level D)
 
@@ -224,7 +224,7 @@ Test: a unit test that forces an exception through the gateway and checks the re
 
 ### 5.4 Done when
 
-Unit tests green, `smoke_refs.py` passes, `smoke_all.py` twice. Then the pilot B3 is finished with 0.6.4 on the pilot copy: 3.10, a repeat of 3.9, 4.7 with the maintainer, part 5 (plan first), then the decision table, then M22.
+Unit tests green, `smoke_refs.py` passes, `smoke_all.py` twice. Then the pilot B3 is finished with 0.6.4 on the pilot copy: a repeat of 3.9, then 3.10; 4.7 and part 5 are accepted from 0.6.3 (part 5 made no rename). Then the decision table, then M22.
 
 ## 6. Release 0.6.5 - several pages
 
