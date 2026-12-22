@@ -97,7 +97,7 @@ These options are the limits a model cannot change.
 | `create_or_replace_pou` | One ST POU or interface with its methods, properties and actions in one call |
 | `create_pou`, `create_method`, `create_property`, `create_action` | One new object or member |
 | `create_dut`, `create_gvl`, `create_folder` | Data type, global variable list, folder |
-| `rename_object` | Rename; XAE rewrites the references, the reply lists the changed objects and visualizations, and the places that keep the old name |
+| `rename_object` | Rename; XAE rewrites the references, the reply lists the changed objects and visualizations, and the places that keep the old name; `dryRun` lists them first |
 | `delete_object` | Delete; the reply lists where the name is still used, in visualizations with element and property |
 
 ### References
@@ -190,6 +190,7 @@ A build message:
 
 - **4024 only.** 4026 is not verified.
 - **Structured Text only.** Graphical bodies (FBD, LD, SFC, CFC) are reported, never written. `find_references`, `rename_symbol` and `rename_object` read their saved files as text: a hit there can also be a comment or the title of a network, and an object with unsaved changes is listed as not searched. `rename_symbol` refuses a name that is in a graphical body.
+- **Places in visualizations that the server cannot write**, such as the data array type and the bounds of a table: XAE does not rename them either. They are found as text in the saved page (not in static texts or tooltips) and reported; `rename_symbol` refuses them, `rename_object` warns at the top (its `dryRun` lists them before), and the user changes them in XAE.
 - **A build saves everything** in XAE, also unsaved edits of the engineer, as a build in the IDE does. The reply lists them.
 - **"Up to date":** when the code is that of XAE's last successful compile, XAE does not compile and reports 0 warnings. The server repeats the warnings of its own last compile of the same code, for each PLC project, or says that they are unknown.
 - **The compiler stops after syntax errors.** Type errors elsewhere appear only in the next build.

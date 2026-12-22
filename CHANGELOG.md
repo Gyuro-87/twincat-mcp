@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.5 - 2026-12-22
+
+Fix from pilot B3, section 6 of `dev/SPEC_0_6.md` (H11). The page changes move to 0.6.6, frames with parameters to 0.6.7.
+
+### Fixed
+
+- `rename_object` of a variable list reported success while the build failed: the configuration of a table on a page kept the old name in its data array type and in an array bound. XAE does not rename these places and the server did not search them. Now `find_references`, `rename_symbol` and `rename_object` also search every other value of an element of the saved page as text, read only; static texts, tooltips and other texts for the operator are not searched. Such a place is named with page, element and property, as a text match in the saved file.
+  - `find_references` lists these places separately.
+  - `rename_symbol` refuses before changing anything, and suggests a rename by hand in XAE or a scope without these pages.
+  - `rename_object` starts its reply with a WARNING when the old name is still there after the rename, and says what to do by hand in XAE. The server never changes these places.
+
+### Added
+
+- `rename_object` has `dryRun`: it changes nothing and lists the uses in visualizations and the places that will keep the old name.
+
 ## 0.6.4 - 2026-12-22
 
 Fixes from pilot B3, section 5 of `dev/SPEC_0_6.md`. The page changes move to 0.6.5, frames with parameters to 0.6.6.

@@ -145,3 +145,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-21 | same, `smoke_all.py` twice | 897 checks each, ALL PASSED |
 | 2026-12-22 | 0.6.4-dev (pilot B3 fixes), `smoke_refs.py` extended by the forms of H9-1 (structure field, alias, input) and an FBD program | first run 12 FAILED by the test itself: a `STRING(GVL.n)` input of a PROGRAM did not compile, and the PLCopen file without project structure was refused with a folder; then 61 checks, ALL PASSED |
 | 2026-12-22 | same, `smoke_all.py` twice, no other XAE | 915 checks each, ALL PASSED (06:46-07:40) |
+| 2026-12-22 | 0.6.5-dev (H11), `smoke_visurefs.py` with a table made by the maintainer in XAE (fixture `VIS_Table`), `smoke_refs.py` | 117 and 61 checks, ALL PASSED |
+| 2026-12-22 | same, `smoke_all.py` twice, no other XAE | 939 checks each, ALL PASSED (08:31-09:13) |

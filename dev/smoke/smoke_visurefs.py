@@ -273,6 +273,50 @@ async def frames(home):
         await shutdown(a, pid)
 
 
+async def table(home):
+    """A table made by hand in XAE (fixture VIS_Table): its configuration names the variable list as text (SPEC_0_6 6, pilot H11)."""
+    print("\n----- a table", flush=True)
+    before = set(shells())
+    home.root.mkdir()
+    home.init()
+    async with Server(SERVER) as a:
+        await a.ok("create_project", "create_project", directory=str(home.root), name="Smoke")
+        pid = next(iter(set(shells()) - before))
+        await a.ok("size", "create_gvl", path="Plc1/GVLs/GVL_TabSize", declaration="{attribute 'qualified_only'}\nVAR_GLOBAL CONSTANT\n\tnRows : INT := 8;\nEND_VAR\n")
+        await a.ok("row", "create_dut", path="Plc1/DUTs/ST_Row", type="struct", declaration="TYPE ST_Row :\nSTRUCT\n\tnId : INT;\n\tsName : STRING;\nEND_STRUCT\nEND_TYPE\n")
+        await a.ok("data", "create_gvl", path="Plc1/GVLs/GVL_TabData", declaration="{attribute 'qualified_only'}\nVAR_GLOBAL\n\taRows : ARRAY[1..GVL_TabSize.nRows] OF ST_Row;\nEND_VAR\n")
+        await a.ok("VIS_Table", "create_visualization", ["VIS_Table"], path="Plc1/VISUs/VIS_Table")
+        add_client(pid)
+        await a.ok("save the client", "save_project")
+        await shutdown(a, pid)
+    fill(home, "VIS_Table")
+    start_with(home.plc, "VIS_Table")
+    async with Server(SERVER) as a:
+        pid = await opened(a, home, "open")
+        await a.ok("table builds", "compile_project", CLEAN)
+        await a.ok("save what the build has added", "save_project")
+        home.commit("table")
+        text = await a.ok("found as text in the table", "find_references", ["GVL_TabSize found as text in visualizations, at places the server cannot change",
+                                                                            "a text match in the saved file", "GenElemInst_2 (VisuFbElemTable", "DataVariableInformation.DataArrayType | ARRAY [1..GVL_TabSize.nRows] OF ST_Row",
+                                                                            "DataVariableInformation.Bounds.Identifier | GVL_TabSize.nRows"], name="GVL_TabSize")
+        print(text)
+        await a.refused("rename_symbol of a name in the table", "rename_symbol", ["cannot change", "nothing was changed", "by hand in XAE", "scope without these visualizations",
+                                                                                  "Plc1/VISUs/VIS_Table | GenElemInst_2"], oldName="nRows", newName="nCount")
+        check("the refusal leaves git clean", home.status() == "", home.status())
+        text = await a.ok("dry run of rename_object", "rename_object", ["Dry run, nothing was changed", "will keep GVL_TabSize", "set the array variable again", "DataArrayType"],
+                          path="GVL_TabSize", newName="GVL_TabLen", dryRun=True)
+        print(text)
+        check("the dry run leaves git clean", home.status() == "", home.status())
+        text = await a.ok("rename_object warns about the table", "rename_object", ["Renamed to Plc1/GVLs/GVL_TabLen", "set the array variable again", "VIS_Table | GenElemInst_2"],
+                          path="GVL_TabSize", newName="GVL_TabLen")
+        print(text)
+        check("the warning comes first", text.startswith("WARNING: GVL_TabSize is still in visualizations"), text[:300])
+        build = await a.ok("the build reports the table", "compile_project", ["configuration of table"])
+        check("only the table fails", '"errors": 1' in build, build[:600])
+        home.commit("renamed, table not corrected")
+        await shutdown(a, pid)
+
+
 async def main():
     if not FOLDER.is_dir() or any(FOLDER.iterdir()):
         sys.exit("The folder must exist and be empty.")
@@ -280,6 +324,7 @@ async def main():
     await names(first)
     backups = await put_back(first) if FAULTS else set()
     await frames(Home("frames"))
+    await table(Home("table"))
     if not failures:
         for file in backups:
             file.unlink()

@@ -91,6 +91,7 @@ public sealed class EditTools(ChangeRunner runner)
     public Task<string> RenameObject(
         [Description(PathHelp)] string path,
         [Description("New name without path.")] string newName,
+        [Description("Only list what is known before: uses in visualizations and places there that keep the old name.")] bool dryRun = false,
         CancellationToken cancellationToken = default)
         => runner.RunAsync("rename_object", w =>
         {
@@ -131,6 +132,20 @@ public sealed class EditTools(ChangeRunner runner)
                 }
             }
 
+            // Places that XAE does not rename and this server cannot change, such as the configuration of a table (SPEC_0_6 6.2).
+            var asText = usesBefore.Where(u => u.Hit.IsText).ToList();
+            if (dryRun)
+            {
+                var known = usesBefore.Count - asText.Count;
+                return $"Dry run, nothing was changed. {node.Path} would become {newName}. XAE renames the uses in the code itself; the server then corrects what it leaves in bounds. "
+                    + (known > 0 ? $"{known} places in {usesBefore.Where(u => !u.Hit.IsText).Select(u => u.Node.Path).Distinct().Count()} visualizations use {oldName}. " : "")
+                    + (asText.Count > 0
+                        ? $"\nThese places in visualizations will keep {oldName}: XAE does not rename them and this server cannot change them (a text match in the saved file). "
+                            + $"After the rename the user must change them by hand in XAE; for a table: open its configuration and set the array variable again.\n{Places(asText)}"
+                        : "No place in visualizations that would keep the old name.");
+            }
+
+            var top = new List<string>();
             var reply = w.ChangeStructure(_ =>
             {
                 var before = Snapshot(w);
@@ -141,9 +156,10 @@ public sealed class EditTools(ChangeRunner runner)
                     .ToList();
                 return $"Renamed to {newPath} and saved. "
                     + (changed.Count > 0 ? $"XAE changed the uses in: {string.Join(", ", changed)}" : "No other object with code was changed.")
-                    + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind)) : "");
+                    + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind), top) : "");
             });
-            return node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? reply : InCode(w, node, project, oldName, newName, reply);
+            var result = node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? reply : InCode(w, node, project, oldName, newName, reply);
+            return string.Concat(top.Select(t => $"{t}\n\n")) + result;
         }, cancellationToken);
 
     [McpServerTool(Name = "delete_object", Destructive = true, OpenWorld = false)]
@@ -197,7 +213,7 @@ public sealed class EditTools(ChangeRunner runner)
 
     /// <summary>What XAE changed in visualizations, what is corrected here, and what keeps the old name (SPEC_0_6 3.1, rules 2 and 5 to 7).</summary>
     private static string InVisualizations(
-        PlcWriter w, string project, List<VisuUse> before, string oldName, string newName, bool client, bool member)
+        PlcWriter w, string project, List<VisuUse> before, string oldName, string newName, bool client, bool member, List<string> top)
     {
         // Visualizations can be read only from their files.
         w.SaveProject();
@@ -227,6 +243,13 @@ public sealed class EditTools(ChangeRunner runner)
             }
 
             left = Visualizations.Uses(w.Visualizations.Find(project), oldName);
+        }
+
+        if (left.Where(u => u.Hit.IsText).ToList() is { Count: > 0 } asText)
+        {
+            top.Add($"WARNING: {oldName} is still in visualizations, at places that XAE did not rename and this server cannot change (a text match in the saved file). "
+                + $"If it is a reference, the build fails. Change them by hand in XAE; for a table: open its configuration and set the array variable again.\n{Places(asText)}");
+            left = left.Where(u => !u.Hit.IsText).ToList();
         }
 
         if (left.Count > 0)
@@ -350,6 +373,9 @@ public sealed class EditTools(ChangeRunner runner)
 
         return text.ToString();
     }
+
+    private static string Places(List<VisuUse> uses) =>
+        string.Join('\n', uses.Take(MaxUses)) + (uses.Count > MaxUses ? "\n..." : "");
 
     private static Dictionary<string, string> Snapshot(PlcWriter writer) =>
         writer.Reader.CodeNodes(null).ToDictionary(n => n.Path, n => PlcReader.Read(n).Hash, StringComparer.OrdinalIgnoreCase);

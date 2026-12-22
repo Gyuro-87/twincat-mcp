@@ -48,14 +48,22 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             text.Append(hits.Count > MaxHits ? "...\n" : "");
-            if (uses.Count > 0)
+            var known = uses.Where(u => !u.Hit.IsText).ToList();
+            var asText = uses.Where(u => u.Hit.IsText).ToList();
+            if (known.Count > 0)
             {
-                text.Append($"{uses.Count} places in {uses.Select(u => u.Node.Path).Distinct().Count()} visualizations\n")
-                    .AppendJoin("", uses.Take(MaxHits).Select(u => $"{u}\n")).Append(uses.Count > MaxHits ? "...\n" : "");
+                text.Append($"{known.Count} places in {known.Select(u => u.Node.Path).Distinct().Count()} visualizations\n")
+                    .AppendJoin("", known.Take(MaxHits).Select(u => $"{u}\n")).Append(known.Count > MaxHits ? "...\n" : "");
             }
             else if (pages.Count > 0)
             {
                 text.Append($"No place in {pages.Count} visualizations\n");
+            }
+
+            if (asText.Count > 0)
+            {
+                text.Append($"{name} found as text in visualizations, at places the server cannot change (a text match in the saved file; static texts and tooltips are not searched):\n")
+                    .AppendJoin("", asText.Take(MaxHits).Select(u => $"{u}\n")).Append(asText.Count > MaxHits ? "...\n" : "");
             }
 
             if (visualizations.Unsaved(pages) is { Count: > 0 } unsaved)
@@ -137,8 +145,8 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             var blocked = uses.Select(u => (Use: u, Reason: writer.Visualizations.BlockedBy(u))).Where(b => b.Reason is not null).ToList();
             if (blocked.Count > 0)
             {
-                throw new ToolException($"{oldName} is used in visualizations at places that this server cannot change, so nothing was changed. The user can change them in XAE, "
-                    + $"or limit the scope.\n{string.Join('\n', blocked.Take(MaxHits).Select(b => $"{b.Use} ({b.Reason})"))}");
+                throw new ToolException($"{oldName} is used in visualizations at places that this server cannot change, so nothing was changed. The user can rename it by hand in XAE, "
+                    + $"or call again with a scope without these visualizations.\n{string.Join('\n', blocked.Take(MaxHits).Select(b => $"{b.Use} ({b.Reason})"))}");
             }
 
             var usedIn = uses.Select(u => u.Node).DistinctBy(n => n.Path).ToList();

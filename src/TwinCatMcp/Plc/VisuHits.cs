@@ -21,6 +21,14 @@ public sealed record VisuHit(string? Uid, string Element, string Place, string T
     /// <summary>The type of a frame parameter. XAE keeps it in the frame, apart from the interface of the visualization.</summary>
     public bool IsFrameType { get; init; }
 
+    /// <summary>
+    /// Found only as text in the saved file, in a value that the server does not understand, such as the configuration of a table
+    /// (SPEC_0_6 6.2). XAE does not rename it and the server cannot change it.
+    /// </summary>
+    public bool IsText { get; init; }
+
+    public const string TextBlocked = "a text match in the saved file, at a place this server cannot change";
+
     public override string ToString() => Uid is null ? $"{Place} | {Text}" : $"{Uid} ({Element}) | {Place} | {Text}";
 }
 
@@ -41,7 +49,11 @@ public sealed partial class VisuDocument
             {
                 if (StLexer.Find(text, name).Count() is var count and > 0)
                 {
-                    hits.Add(new VisuHit(element.Uid, $"{element.Type} \"{element.Name}\"", place, text, count, blocked) { IsFrameType = kind == PlaceKind.FrameType });
+                    hits.Add(new VisuHit(element.Uid, $"{element.Type} \"{element.Name}\"", place, text, count, blocked)
+                    {
+                        IsFrameType = kind == PlaceKind.FrameType,
+                        IsText = kind == PlaceKind.Text,
+                    });
                 }
             }
         }
@@ -71,6 +83,7 @@ public sealed partial class VisuDocument
         Expression,
         Statement,
         FrameType,
+        Text,
     }
 
     /// <summary>The member is an expression that the change tools may write.</summary>
@@ -155,7 +168,28 @@ public sealed partial class VisuDocument
                 yield return ("element inside of this element", text, "contained elements are not supported", PlaceKind.Statement);
             }
         }
+
+        // Every other value of a member that is an object or a list, such as the configuration of a table: searched as text only.
+        // Static texts, tooltips and other texts for the operator (labels, names, fonts) are not references.
+        foreach (var member in members.Where(m => !parameters.Contains(Id(m)) && Id(m) is not (StaticText or StaticTooltip or FrameReferences or FirstFrameReference)))
+        {
+            var id = Id(member);
+            var property = VisuMap.Property(type, id);
+            if (property?.Kind is "string" or "enum" or "int" || Member(member, "Value") is not { Name.LocalName: "o" or "a" or "l" or "d" } value || Expression(value) is not null)
+            {
+                continue;
+            }
+
+            foreach (var v in value.Descendants("v").Where(v => (string?)v.Attribute("n") != "Id"))
+            {
+                yield return ($"{property?.Path ?? $"#{id}"}{((string?)value.Attribute("t") is { } t ? $" {t}" : "")}.{PathIn(value, v)}", Unquote(v.Value), VisuHit.TextBlocked, PlaceKind.Text);
+            }
+        }
     }
+
+    /// <summary>The names from the value down to the item, e.g. "Bounds.Identifier"; unnamed list items are left out.</summary>
+    private static string PathIn(XElement root, XElement item) =>
+        string.Join('.', item.AncestorsAndSelf().TakeWhile(a => a != root).Reverse().Select(a => (string?)a.Attribute("n")).OfType<string>()) is { Length: > 0 } path ? path : "value";
 
     private static IEnumerable<XElement> FrameNodes(Dictionary<long, XElement> members) =>
         (members.TryGetValue(FrameReferences, out var root) ? root.Descendants("v") : []).Where(v => (string?)v.Attribute("n") == "VisNodeRefs33").Select(v => v.Parent!);

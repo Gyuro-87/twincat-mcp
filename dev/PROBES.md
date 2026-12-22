@@ -410,3 +410,11 @@ Consequences for 0.6.4: the doubled form cannot be prevented by the server; it m
 An FBD program imported as PLCopen XML, whose body reads `GVL_Limit.nMax` in an input variable. `rename_object GVL_Limit -> GVL_Top`: XAE renames the use in the FBD body itself; after the save the `.TcPOU` holds no `GVL_Limit`, and the build gives 0 errors. The saved body stores operands as quoted values of an XML archive (`<v n="Operand">"..."</v>`), so a whole-word search over these values finds them; comments and network titles are values of the same kind. The snapshot of `rename_object` compares only code read through COM, so an FBD object never appears in "XAE changed the uses in".
 
 Not examined: LD, SFC and CFC bodies after a rename; a graphical body that XAE leaves unrenamed.
+
+## Rename of a variable list used by a table (0.6.5, pilot H11)
+
+A Table element made by hand in XAE 4024.78, with the data array `GVL_TabData.aRows : ARRAY[1..GVL_TabSize.nRows] OF ST_Row`. The saved page keeps in the member `3234392039` an object `DataVariableInformation` with `DataArrayType` (`"ARRAY [1..GVL_TabSize.nRows] OF ST_Row"`), `ColumnNames` (unquoted, `GVL_TabData.aRows[INDEX].nId`) and `Bounds` with `Identifier` (`"GVL_TabSize.nRows"`) and the value of the bound.
+
+`rename_object GVL_TabSize -> GVL_TabLen`: XAE renames the declaration of the array, but not the page; the build then fails with "The type of array variable GVL_TabData.aRows in the configuration of table GenElemInst_2 is different to the current declaration of the variable. Please update the array variable in the configuration of table." The same in the pilot project. The server cannot write a table; since 0.6.5 it finds such places as text and warns.
+
+Not examined: a rename of the array variable itself or of its structure, and what XAE does with `ColumnNames` then.
