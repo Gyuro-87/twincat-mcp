@@ -13,6 +13,9 @@ Change of page by a button, sections 7.2 and 7.3 of `dev/SPEC_0_6.md` (probes N1
 - `rename_object` of a visualization: XAE renames fixed targets itself; the server corrects one that XAE left. Elements whose target comes from a variable get a WARNING at the top, since at runtime they look for the name the variable gives.
 - `delete_object` refuses a visualization that is the target of a change of page, and names the elements.
 - `find_references` lists targets and expressions of a change of page; `rename_symbol` renames a variable in such an expression and refuses a target.
+- `delete_object` has `dryRun`: it says whether the object would be deleted, or why not, and where its name is used.
+- The dry run of `rename_object` names the fixed targets of a visualization, and still lists what it knows when the rename would be refused (a visualization shown in frames).
+- `shutdown_xae` also closes an XAE that an earlier instance of the server started, for example before the client reconnected, once that instance has ended. A second server that runs at the same time still never closes it. The server keeps the process ids with the start times in `%LOCALAPPDATA%\twincat-mcp\launched.txt`.
 - `create_visualization` and `compile_project` say when a client has no start visualization, with the way in XAE. The server does not set it: it is stored only in the file of the visualization manager, which no interface of XAE changes.
 
 ## 0.6.5 - 2026-12-22

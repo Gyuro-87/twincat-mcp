@@ -294,6 +294,12 @@ Start visualization (G7 closed):
 8. No `set_start_visualization`. `list_visualizations` shows the start visualization of each client as today.
 9. `create_visualization` and `compile_project` say when a client has no start visualization (`compile_project` with the warning of XAE), with the way in XAE: Visualization Manager > the client > Start Visualization.
 
+From the pilot of 0.6.6 (maintainer's approval 2026-12-22, before the release):
+
+10. The dry run of `rename_object` names the fixed targets of a visualization (page, element). A refusal (frames) no longer stops the dry run: it comes first, then what is known.
+11. `delete_object` gets `dryRun` (default false): it says whether the object would be deleted, or why not, and where its name is used.
+12. `shutdown_xae` also closes an XAE that an earlier instance of the server started, for example before a reconnect of the client. The server keeps the process id and the start time of each XAE it starts, and those of itself, in `%LOCALAPPDATA%\twincat-mcp\launched.txt`. Such an XAE counts only once the server that started it has ended: a second server that runs at the same time still never closes it (`smoke_read.py`). A reused process id does not count.
+
 Not in 0.6.6: writing `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
 
 Tests: unit tests with the forms of N1 (the pilot's four kinds, made up names), refusals, checks of targets; `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening, and a rename and a delete of a target.

@@ -44,7 +44,7 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 
 ## Session
 
-- **Adopt first:** `RunningObjectTable` finds a shell (`!TcXaeShell.DTE.15.0:<pid>`) that has the solution open. Otherwise `DesktopLauncher` starts `TcXaeShell.exe <solution>` with Explorer as parent and the user's environment, so the window belongs to the user and survives the server.
+- **Adopt first:** `RunningObjectTable` finds a shell (`!TcXaeShell.DTE.15.0:<pid>`) that has the solution open. Otherwise `DesktopLauncher` starts `TcXaeShell.exe <solution>` with Explorer as parent and the user's environment, so the window belongs to the user and survives the server. `LaunchedShells` notes the process id and start time of each started shell in `%LOCALAPPDATA%\twincat-mcp\launched.txt`, with those of the server, so that `shutdown_xae` of a later server instance may close it once the first has ended; any other shell is never closed.
 - **Ownership:** only an instance this server started may be closed (`shutdown_xae`: `Solution.Close`, `DTE.Quit`, then up to 15 s until the process has ended). An adopted one is left as it was.
 - **Version guard:** `SolutionFiles` reads `TcVersion` and `TcVersionFixed` from the `.tsproj` before opening, so XAE never silently moves a project to another TwinCAT version.
 

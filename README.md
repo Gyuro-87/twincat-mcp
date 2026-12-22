@@ -70,7 +70,7 @@ These options are the limits a model cannot change.
 | Tool | Description |
 |---|---|
 | `launch_xae` | Adopt the running XAE that has the solution open, or start one |
-| `shutdown_xae` | Close an XAE that this server started; refused for one started by the user |
+| `shutdown_xae` | Close an XAE that this server started, also before its restart; refused for one started by the user or by another running server |
 | `get_xae_status` | Connection, solution, login state, unsaved items, pending call, open dialog. Works while XAE is blocked |
 
 ### Project
@@ -98,7 +98,7 @@ These options are the limits a model cannot change.
 | `create_pou`, `create_method`, `create_property`, `create_action` | One new object or member |
 | `create_dut`, `create_gvl`, `create_folder` | Data type, global variable list, folder |
 | `rename_object` | Rename; XAE rewrites the references, the reply lists the changed objects and visualizations, and the places that keep the old name; `dryRun` lists them first |
-| `delete_object` | Delete; the reply lists where the name is still used, in visualizations with element and property |
+| `delete_object` | Delete; the reply lists where the name is still used, in visualizations with element and property; `dryRun` |
 
 ### References
 

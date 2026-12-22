@@ -149,3 +149,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-22 | same, `smoke_all.py` twice, no other XAE | 939 checks each, ALL PASSED (08:31-09:13) |
 | 2026-12-22 | 0.6.6-dev (M23, change of page), `smoke_visu.py` | 145 checks, ALL PASSED; XAE renamed the fixed target itself, so the correction of the server did not run |
 | 2026-12-22 | same, `smoke_all.py` twice | 975 checks each, ALL PASSED (11:26 - 12:10) |
+| 2026-12-22 | 0.6.6-dev with the fixes from its pilot (dry runs, `shutdown_xae` after a restart), `smoke_visu.py` and `smoke_all.py` twice | 152 checks, ALL PASSED; `smoke_all.py` 4 FAILED in `smoke_read.py` in both runs: a second server that ran at the same time closed the XAE of the first; changed so that such an XAE counts only once its server has ended |
+| 2026-12-22 | same, changed, `smoke_visu.py` and `smoke_all.py` twice | 152 checks and 982 checks each, ALL PASSED (13:30 - 14:16) |

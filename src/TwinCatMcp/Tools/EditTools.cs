@@ -109,10 +109,16 @@ public sealed class EditTools(ChangeRunner runner)
             }
 
             // XAE renames the reference in a frame but drops the variables passed to it, and the build fails (PROBES, 0.5).
+            // A dry run still lists what it knows, with the refusal first (pilot 0.6.6).
+            var refusals = new List<string>();
             if (node.Kind == PlcKinds.Visualization && w.Visualizations.ShownIn(node) is { Count: > 0 } frames)
             {
-                throw new ToolException($"{node.Path} is shown in frames of {string.Join(", ", frames)}. XAE would drop the parameters of these frames. "
+                refusals.Add($"{node.Path} is shown in frames of {string.Join(", ", frames)}. XAE would drop the parameters of these frames. "
                     + "Nothing was changed. Ask the user to rename it in XAE and to set the frames again.");
+                if (!dryRun)
+                {
+                    throw new ToolException(refusals[0]);
+                }
             }
 
             var oldName = node.Name;
@@ -127,8 +133,12 @@ public sealed class EditTools(ChangeRunner runner)
                     .SelectMany(u => w.Visualizations.FramesOf(u.Node).Select(f => $"{f} shows {u.Node.Path} with '{u.Hit.Text}'")).ToList();
                 if (lost.Count > 0)
                 {
-                    throw new ToolException($"{oldName} is used in the interface of visualizations that are shown in frames. XAE would open a dialog and drop the parameters of these frames. "
+                    refusals.Add($"{oldName} is used in the interface of visualizations that are shown in frames. XAE would open a dialog and drop the parameters of these frames. "
                         + $"Nothing was changed. Ask the user to rename it in XAE and to set the frames again:\n{string.Join('\n', lost)}");
+                    if (!dryRun)
+                    {
+                        throw new ToolException(refusals[^1]);
+                    }
                 }
             }
 
@@ -143,15 +153,20 @@ public sealed class EditTools(ChangeRunner runner)
                 ? $"WARNING: these elements change the page to the name that a variable gives at runtime. Where it gives '{oldName}', it must give '{newName}' after the rename; "
                     + $"the server cannot see the values:\n{string.Join('\n', byExpression)}"
                 : null;
+            var targets = node.Kind == PlcKinds.Visualization && !newName.Equals(oldName, StringComparison.OrdinalIgnoreCase)
+                ? w.Visualizations.TargetsOf(project, oldName, except: node.Path)
+                : [];
             if (dryRun)
             {
                 var known = usesBefore.Count - asText.Count;
-                return $"Dry run, nothing was changed. {node.Path} would become {newName}. XAE renames the uses in the code itself; the server then corrects what it leaves in bounds. "
+                return (refusals.Count > 0 ? $"Dry run: the rename would be refused.\n{string.Join('\n', refusals)}\nWhat is known about the uses:\n" : "")
+                    + $"Dry run, nothing was changed. {node.Path} would become {newName}. XAE renames the uses in the code itself; the server then corrects what it leaves in bounds. "
                     + (known > 0 ? $"{known} places in {usesBefore.Where(u => !u.Hit.IsText).Select(u => u.Node.Path).Distinct().Count()} visualizations use {oldName}. " : "")
                     + (asText.Count > 0
                         ? $"\nThese places in visualizations will keep {oldName}: XAE does not rename them and this server cannot change them (a text match in the saved file). "
                             + $"After the rename the user must change them by hand in XAE; for a table: open its configuration and set the array variable again.\n{Places(asText)}"
                         : "No place in visualizations that would keep the old name.")
+                    + (targets.Count > 0 ? $"\nFixed targets of a change of page; XAE renames them and the server corrects one that it leaves:\n{string.Join('\n', targets)}" : "")
                     + (expressionWarning is null ? "" : $"\n{expressionWarning}");
             }
 
@@ -176,6 +191,7 @@ public sealed class EditTools(ChangeRunner runner)
     [Description("Delete one object with its members, or an empty folder, and save. The reply lists where its name is still used.")]
     public Task<string> DeleteObject(
         [Description("Full object path, e.g. Plc1/POUs/FB_Old.")] string path,
+        [Description("Only check: say whether it would be deleted and where its name is used.")] bool dryRun = false,
         CancellationToken cancellationToken = default)
         => runner.RunAsync("delete_object", w =>
         {
@@ -195,14 +211,20 @@ public sealed class EditTools(ChangeRunner runner)
             // XAE only warns at the next build about a change of page to a visualization that is gone (PROBES, M22 N2).
             if (node.Kind == PlcKinds.Visualization && w.Visualizations.TargetsOf(Visualizations.ProjectOf(node), node.Name, except: node.Path) is { Count: > 0 } targets)
             {
-                throw new ToolException($"{node.Path} is the target of a change of page in: {string.Join("; ", targets)}. Nothing was deleted. "
-                    + "Change or remove these actions first, with update_visu_elements and actions.");
+                var refusal = $"{node.Path} is the target of a change of page in: {string.Join("; ", targets)}. Nothing was deleted. "
+                    + "Change or remove these actions first, with update_visu_elements and actions.";
+                return dryRun ? $"Dry run: the deletion would be refused. {refusal}" : throw new ToolException(refusal);
             }
 
             var uses = node.Kind == PlcKinds.Folder || PlcKinds.IsAccessor(node.Kind) ? "" : w.DescribeUses(node);
             if (node.Kind == PlcKinds.Visualization && Visualizations.IsStart(node))
             {
                 uses = $"It was the start visualization; the user must choose another one in XAE. {uses}";
+            }
+
+            if (dryRun)
+            {
+                return $"Dry run, nothing was deleted. {node.Path} can be deleted. {uses.Replace("It was the start", "It is the start", StringComparison.Ordinal)}";
             }
 
             return w.ChangeStructure(_ =>

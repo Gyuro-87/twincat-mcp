@@ -38,8 +38,8 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
 
     public string? ProgId { get; private set; }
 
-    /// <summary>True when this server started the instance; only then may it be closed.</summary>
-    public bool Owned => _launched.Contains(_processId);
+    /// <summary>True when this server, or an earlier instance of it, started the XAE; only then may it be closed.</summary>
+    public bool Owned => _launched.Contains(_processId) || LaunchedShells.Contains(_processId);
 
     public bool IsConnected => _dte is not null;
 
@@ -248,6 +248,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         Reset();
         _processId = processId;
         _launched.Add(processId);
+        LaunchedShells.Add(processId);
         logger.LogInformation("Started {Executable} pid {Pid}", executable, processId);
         using var process = FindProcess(processId);
         ConnectTo(process);
@@ -481,7 +482,7 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         var dte = Dte;
         if (!Owned)
         {
-            throw new ToolException("This XAE was started by the user, so this server never closes it or its solution. Ask the user to do it.");
+            throw new ToolException("This XAE was started by the user or by another server that is still running, so this server never closes it or its solution. Ask the user to do it.");
         }
 
         if (dte.Solution.IsOpen)
@@ -511,6 +512,11 @@ public sealed class XaeSession(Cli cli, ILogger<XaeSession> logger)
         using var process = OpenProcess(processId);
         dte.Quit();
         var ended = HasEnded(process, QuitLimit);
+        if (ended)
+        {
+            LaunchedShells.Remove(processId);
+        }
+
         Reset();
         return ended ? null : processId;
     }

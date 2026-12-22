@@ -257,9 +257,12 @@ async def pages(a, pid):
     check("no dialog after the pages", not modal_windows(pid))
     commit("pages built")
 
+    await a.ok("dry run of a delete of a target", "delete_object", ["Dry run: the deletion would be refused", '(Button \"btnTo2\")'], path="VIS_Nav2", dryRun=True)
+    await a.ok("dry run of a delete of a page that is no fixed target", "delete_object", ["Dry run, nothing was deleted. Plc1/VISUs/VIS_Nav3 can be deleted"], path="VIS_Nav3", dryRun=True)
     await a.refused("delete of a target", "delete_object", ["is the target of a change of page", "Plc1/VISUs/VIS_Nav1 | GenElemInst_1 (Button \"btnTo2\")", "Nothing was deleted"], path="VIS_Nav2")
     check("the refusal changes nothing", status() == "", status())
-    dry = await a.ok("dry run of a rename of a target", "rename_object", ["Dry run", "WARNING: these elements change the page to the name that a variable gives", "GVL_Pages.sTarget"],
+    dry = await a.ok("dry run of a rename of a target", "rename_object", ["Dry run", "Fixed targets of a change of page", "Plc1/VISUs/VIS_Nav1 | GenElemInst_1 (Button \"btnTo2\")",
+                      "WARNING: these elements change the page to the name that a variable gives", "GVL_Pages.sTarget"],
                      path="VIS_Nav2", newName="VIS_NavTwo", dryRun=True)
     print(dry)
     text = await a.ok("rename of a target", "rename_object", ["Renamed to Plc1/VISUs/VIS_NavTwo", "btnTo3"], path="VIS_Nav2", newName="VIS_NavTwo")
@@ -273,6 +276,8 @@ async def pages(a, pid):
 
 
 async def change(a):
+    await a.ok("dry run of a rename of a framed one", "rename_object", ["Dry run: the rename would be refused", "shown in frames of Plc1/VISUs/VIS_Page", "Dry run, nothing was changed"],
+               path="VIS_Part", newName="VIS_Other", dryRun=True)
     await a.refused("rename of a framed one", "rename_object", ["shown in frames of Plc1/VISUs/VIS_Page"], path="VIS_Part", newName="VIS_Other")
     check("nothing changed", status() == "", status())
     await a.ok("rename", "rename_object", ["Renamed to Plc1/VISUs/VIS_Start"], path="VIS_Page", newName="VIS_Start")
@@ -338,8 +343,14 @@ async def main():
         await a.ok("same content", "list_visualizations", ["Plc1/VISUs/VIS_Start"])
         await a.ok("elements are there", "get_visualization", ["elFrame", "y=160 width=150 height=60"], path="VIS_Edit")
         check("no dialog after reopening", not modal_windows(pid))
-        await a.ok("shutdown_xae", "shutdown_xae", save=False)
+    # The server ended without closing XAE; the next one still knows that a server started it (pilot 0.6.6).
+    check("XAE still runs after the server ended", pid in shells())
+    async with Server(SERVER) as a:
+        await a.ok("a new server connects", "open_project", ['"startedByServer": true'], solutionPath=str(FOLDER / "Smoke" / "Smoke.sln"))
+        check("the same XAE", set(shells()) >= {pid} and len(set(shells()) - before) == 1, shells())
+        await a.ok("and closes it", "shutdown_xae", save=False)
         await closed(pid)
+    check("XAE ended", pid not in shells())
     finish()
 
 
