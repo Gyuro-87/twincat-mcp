@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); 0.6.4 was implemented and tested on 2026-12-22; pages move to 0.6.5, frames to 0.6.6. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); 0.6.4 was implemented, tested and released on 2026-12-22. The repeat of 3.9 with 0.6.4 found H11; section 6 (0.6.5) was added on 2026-12-22 from the maintainer's points and four additions and **approved** the same day; pages move to 0.6.6, frames to 0.6.7. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -12,8 +12,9 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 | **0.6.2** | Unique text ids of visualizations, a complete text list, a repair of existing pages | done, gate G10 failed |
 | **0.6.3** | Fixes from the review of 0.6.2: tooltip ids, runtime list with line breaks, checks that never fail a change, only files of the PLC project | done, by hand: tooltip and label of two lines |
 | **0.6.4** | Fixes from pilot B3: what `rename_object` leaves in bounds (H9), graphical bodies named (H8), unexpected errors logged (H10) | yes, probe H9-1 |
-| **0.6.5** | Change of page by a button, start visualization | yes, gate G6 and G7 |
-| **0.6.6** | Interfaces, frames with parameters | yes, gate G8 and G9 |
+| **0.6.5** | Fix from pilot B3: names in places of visualizations that the server cannot write, such as a table (H11) | no |
+| **0.6.6** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.7** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
 Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
 
@@ -226,9 +227,35 @@ Test: a unit test that forces an exception through the gateway and checks the re
 
 Unit tests green, `smoke_refs.py` passes, `smoke_all.py` twice. Then the pilot B3 is finished with 0.6.4 on the pilot copy: a repeat of 3.9, then 3.10; 4.7 and part 5 are accepted from 0.6.3 (part 5 made no rename). Then the decision table, then M22.
 
-## 6. Release 0.6.5 - several pages
+## 6. Release 0.6.5 - names in places that the server cannot write (H11)
 
-### 6.1 Probes (M22)
+### 6.1 Finding (level B)
+
+The repeat of 3.9 with 0.6.4 on the pilot copy: `rename_object GVL_Const -> GVL_Constants`. The server corrected 40 doubled names and the subranges; no old and no doubled name was left in the code; the reply had no warning. The build gave 1 error: "The type of array variable ... in the configuration of table ... is different to the current declaration of the variable". The saved page still had the old name in the configuration of a table element: in its data array type (`ARRAY [1..Old.n] OF ...`) and in an identifier (`Old.n`). XAE does not rename these places, and the server does not search them: it reads the expressions, frame parameters and inputs of an element, not the configuration of a table. The same error was among the 67 errors of the first 3.9 with 0.6.3, hidden by the doubled names. Evidence: pilot repo, branch `b3-rename3`, commit `e7b745e` (not in this repo).
+
+### 6.2 Rules
+
+1. **Text search in the saved page.** `find_references`, `rename_symbol` and `rename_object` search, besides the places they know, every text value of the saved `.TcVIS` for the name as a whole word (`StLexer`), read only. Static texts and tooltips are not searched: they are texts for the operator, and a name there is not a reference. A hit outside the known places is a place the server cannot write, such as the data array type or an identifier of a table.
+2. **The reply says what it is:** it names the page, the element (uid, type and name) and the property, and says that this is a text match in the saved file.
+3. **`find_references`** lists these places separately: "found as text in visualizations, at places the server cannot change".
+4. **`rename_symbol`** refuses before anything is changed when the name is at such a place, names page and element, and suggests a rename by hand in XAE or a `scope` without these pages. As with graphical bodies (5.2).
+5. **`rename_object`** gets `dryRun` (default false, so calls of 0.6.4 work as before). The dry run changes nothing and lists in advance the places of rule 1 that will keep the old name, with the other facts that are known before the rename (frames, uses in visualizations).
+6. **After `rename_object`**, the saved pages are searched again. If the old name is still at such a place, the reply starts with a WARNING that names page, element and property, and says what to do by hand in XAE; for a table: open the configuration of the table and set the array variable again. The rename is not undone.
+7. **No correction by the server.** A table is an element that the server does not support, and its configuration is not changed by text. The server only finds and reports.
+
+### 6.3 Tests
+
+- Unit tests with a saved `.TcVIS` that has a table: hits in the data array type and in an identifier are found; a static text and a tooltip with the same word are not; a known place is not reported twice.
+- `smoke_visurefs.py`: a page with a table, made once by hand in XAE by the maintainer in a throwaway project (invented names, list below), kept as a fixture and imported by the test. `rename_object` of the variable list used in the bound of the table's array: the dry run names the table, the reply starts with the WARNING, the build reports the error of the table; `rename_symbol` of a name in the table is refused and `git status` is clean.
+- For the fixture, the maintainer makes in a throwaway project that this server prepares: a constant list `GVL_TabSize` with `nRows`, a structure `ST_Row`, a list `GVL_TabData` with `aRows : ARRAY[1..GVL_TabSize.nRows] OF ST_Row`, a client, and on page `VIS_Table` one Table element with the data array `GVL_TabData.aRows` and two columns; save, build 0/0, close.
+
+### 6.4 Done when
+
+Unit tests green, `smoke_refs.py` and `smoke_visurefs.py` pass, `smoke_all.py` twice; the maintainer's live test. Then, on the pilot copy, on a new branch from `alapallapot`: 3.9 and 3.10 run with 0.6.5; at 3.9 the reply starts with a WARNING about the table of the alarm page. The maintainer corrects the table by hand in XAE, timed; then the build is 0/0. Then the end of B3: the summary in `naplo-plant.md`, the decision table with the real numbers, and the summary without names in `dev/pilot/B3.md` here. Then M22.
+
+## 7. Release 0.6.6 - several pages
+
+### 7.1 Probes (M22)
 
 Throwaway project with a TargetVisualization added as in `smoke_visu.py`. Nothing is activated.
 
@@ -246,22 +273,22 @@ N3 has a reason: in CODESYS an action on the last element was stored and shown b
 | G6 change of page | N1, N2 and N3 pass | No `actions`; existing ones are shown and kept |
 | G7 start visualization | N4 passes without writing a file in place | No `set_start_visualization`; the reply of `list_visualizations` shows it as today |
 
-### 6.2 Tools (M23)
+### 7.2 Tools (M23)
 
 - `add_visu_elements` and `update_visu_elements` get `actions`, with the names of `codesys-mcp`: `{ "event": "...", "type": "ChangeShownVisualization", "visualization": "VIS_Page2" }`. The target must exist in the same PLC project and must have no interface. `visualizationExpression` only if N1 and N2 cover it.
 - `get_visualization` shows such actions readably. Other action types are named and stay unchanged.
 - `set_start_visualization` (new, tool 50): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
 - `rename_object` and `delete_object` take the targets of these actions into account.
 
-Not in 0.6.5: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+Not in 0.6.6: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
 
 Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
 
-## 7. Release 0.6.6 - frames with parameters
+## 8. Release 0.6.7 - frames with parameters
 
 This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
 
-### 7.1 Probes (M24)
+### 8.1 Probes (M24)
 
 | # | Question | Pass |
 |---|---|---|
@@ -276,7 +303,7 @@ This is the hardest part. 0.5 found the reference in three places and the parame
 | G8 values | I4 passes | Parameter values stay read-only |
 | G9 new frames | I1, I2 and I3 pass at least for `BOOL`, `INT`, `REAL`, `STRING` and FB or structure by `VAR_IN_OUT` | No parameters; the user makes such frames in XAE and, with G8, the server changes the values |
 
-### 7.2 Tools (M25)
+### 8.2 Tools (M25)
 
 - `set_visualization_interface` (new, tool 51): reads or replaces the interface, `dryRun`. The text is checked before writing. Refused while a frame shows the visualization, unless I5 gives a safe way.
 - `update_visu_elements`: values of frame parameters as `References.<visualization>.<parameter>`, the path of `codesys-mcp`.
@@ -284,7 +311,7 @@ This is the hardest part. 0.5 found the reference in three places and the parame
 
 Done when: one visualization shown in three frames with different FB instances, 0 errors before and after reopening, and edited by hand in XAE afterwards.
 
-## 8. The maintainer's part
+## 9. The maintainer's part
 
 | When | What | Once |
 |---|---|---|
@@ -292,9 +319,9 @@ Done when: one visualization shown in three frames with different FB instances, 
 | Before each release | Look at the pages in XAE and edit one by hand | per release |
 | Pilot, from 0.5.1 on | Use the server on a **copy under git** of a real 4024 project: read, rename, change a page | parallel to 0.6 |
 
-The pilot decides the order of 0.6.5, 0.6.6 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
+The pilot decides the order of 0.6.6, 0.6.7 and later work. The fixes it found are released first, as 0.6.1 (maintainer, 2026-12-17). Results are written down without names, code or data of the project: size, what failed, what was missing.
 
-## 9. Safety
+## 10. Safety
 
 - The guards, the trial import and the hash check of 0.5 apply to every new way of writing.
 - Visualization files and client files are never written in place. If N4 needs the import route for a client, the backup of section 2 covers it too.
@@ -302,7 +329,7 @@ The pilot decides the order of 0.6.5, 0.6.6 and later work. The fixes it found a
 - Unit tests for the exact tool list (51 at the end) and the forbidden calls stay.
 - A probe result that contradicts this file is written here first, then the code is changed.
 
-## 10. Milestones
+## 11. Milestones
 
 | M | Content | Release |
 |---|---|---|
@@ -313,16 +340,17 @@ The pilot decides the order of 0.6.5, 0.6.6 and later work. The fixes it found a
 | M26 | Probes T1 - T4 done, G10 failed; ids, checks, `check_visualizations`; docs; `smoke_all.py` twice | **0.6.2** |
 | - | Review of 0.6.2: fixes | **0.6.3** |
 | - | Pilot B3 fixes: H9-1, H9, H8, H10; `smoke_all.py` twice | **0.6.4** |
+| - | Pilot B3 fix H11: names in places of visualizations that the server cannot write; `smoke_all.py` twice | **0.6.5** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
-| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.5** |
+| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.6** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
-| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.6** |
+| M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.7** |
 
-## 11. Not in 0.6
+## 12. Not in 0.6
 
 Text lists beyond the ids of section 4, image pools, further element types, `WriteVariable` and `ExecuteST` actions, visualization styles, creating clients, 4026, online access.
 
-## 12. Risks
+## 13. Risks
 
 | Risk | Answer |
 |---|---|
