@@ -55,4 +55,65 @@ public sealed class RenameLeftoversTests
         const string text = "VAR\n\tn : INT(0..nMax);\n\tm : INT(0..nMax.x);\nEND_VAR\n";
         Assert.Equal([3], RenameLeftovers.InBounds(text, "nMax").Select(w => w.Line));
     }
+
+    /// <summary>
+    /// The states that probe H9-1 found after XAE renamed GVL_A to GVL_AB: simple bounds and STRING lengths renamed, expression bounds
+    /// and subranges left, and on some projects the doubled name made by XAE.
+    /// </summary>
+    private const string AfterXae = """
+        TYPE ST_Rec :
+        STRUCT
+        	aRenamed : ARRAY[1..GVL_AB.nMax] OF INT;
+        	aExpr : ARRAY[0..GVL_A.nMax - 1] OF INT;
+        	sRenamed : STRING(GVL_AB.nLen);
+        	nSub : INT(0..GVL_A.nMax);
+        	aDoubled : ARRAY[1..GVL_AB.GVL_AB.nMax] OF INT;
+        	sDoubled : STRING(GVL_AB . GVL_AB.nLen);
+        	nBoth : UINT(1..GVL_AB.GVL_AB.nMax); // GVL_AB.GVL_AB.nMax in a comment stays
+        	sText : STRING := 'GVL_AB.GVL_AB.x';
+        	nOther : INT := ST_X.GVL_AB.GVL_AB.n;
+        END_STRUCT
+        END_TYPE
+        """;
+
+    [Fact]
+    public void Doubled_names_are_found_outside_comments_strings_and_members()
+    {
+        Assert.Equal([7, 8, 9], RenameLeftovers.Doubled(AfterXae, "gvl_ab").Select(w => w.Line));
+        Assert.Empty(RenameLeftovers.Doubled("x := GVL_AB.GVL_AB;", "GVL_AB")); // a member of the list, not doubled
+    }
+
+    [Fact]
+    public void Bounds_and_doubled_names_are_corrected_and_nothing_else()
+    {
+        var after = RenameLeftovers.FixDoubled(RenameLeftovers.FixBounds(AfterXae, "GVL_A", "GVL_AB"), "GVL_AB");
+        Assert.Contains("aRenamed : ARRAY[1..GVL_AB.nMax] OF INT;", after);
+        Assert.Contains("aExpr : ARRAY[0..GVL_AB.nMax - 1] OF INT;", after);
+        Assert.Contains("sRenamed : STRING(GVL_AB.nLen);", after);
+        Assert.Contains("nSub : INT(0..GVL_AB.nMax);", after); // pilot H4: still corrected
+        Assert.Contains("aDoubled : ARRAY[1..GVL_AB.nMax] OF INT;", after);
+        Assert.Contains("sDoubled : STRING(GVL_AB.nLen);", after);
+        Assert.Contains("nBoth : UINT(1..GVL_AB.nMax); // GVL_AB.GVL_AB.nMax in a comment stays", after);
+        Assert.Contains("sText : STRING := 'GVL_AB.GVL_AB.x';", after);
+        Assert.Contains("nOther : INT := ST_X.GVL_AB.GVL_AB.n;", after);
+        Assert.Empty(RenameLeftovers.InBounds(after, "GVL_A"));
+        Assert.Empty(RenameLeftovers.Doubled(after, "GVL_AB"));
+        Assert.Equal(after, RenameLeftovers.FixDoubled(after, "GVL_AB"));
+    }
+
+    [Fact]
+    public void Doubled_names_in_an_implementation_are_corrected()
+    {
+        Assert.Equal("n := GVL_AB.nMax + GVL_AB.nLen;\n", RenameLeftovers.FixDoubled("n := GVL_AB.GVL_AB.nMax + GVL_AB.GVL_AB.GVL_AB.nLen;\n", "GVL_AB"));
+    }
+
+    [Fact]
+    public void A_member_of_the_new_name_makes_the_doubled_form_valid()
+    {
+        Assert.False(RenameLeftovers.HasMember("VAR_GLOBAL CONSTANT\n\tnMax : INT := 5;\nEND_VAR\n", [], "GVL_AB"));
+        Assert.True(RenameLeftovers.HasMember("VAR_GLOBAL\n\tGVL_AB : ST_Rec;\nEND_VAR\n", [], "GVL_AB"));
+        Assert.False(RenameLeftovers.HasMember("TYPE ST_AB :\nSTRUCT\n\tn : INT;\nEND_STRUCT\nEND_TYPE\n", [], "ST_AB"));
+        Assert.False(RenameLeftovers.HasMember("FUNCTION_BLOCK FB_AB // FB_AB in a comment\nVAR\nEND_VAR\n", ["M_Run"], "FB_AB"));
+        Assert.True(RenameLeftovers.HasMember("FUNCTION_BLOCK FB_AB\nVAR\nEND_VAR\n", ["fb_ab"], "FB_AB"));
+    }
 }

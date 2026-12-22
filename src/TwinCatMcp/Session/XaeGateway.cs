@@ -74,7 +74,7 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
         catch (Exception e) when (e is not ToolException || IsGone(e))
         {
             logger.LogWarning(e, "{Tool} failed", tool);
-            throw await TranslateAsync(e).ConfigureAwait(false);
+            throw await TranslateAsync(tool, e).ConfigureAwait(false);
         }
         finally
         {
@@ -144,7 +144,7 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
     private string DialogSuffix() =>
         session.ProcessId is { } processId && DialogProbe.Find(processId) is { } dialog ? $" Open dialog: {dialog}." : "";
 
-    private async Task<ToolException> TranslateAsync(Exception error)
+    private async Task<ToolException> TranslateAsync(string tool, Exception error)
     {
         if (IsGone(error))
         {
@@ -160,7 +160,16 @@ public sealed class XaeGateway(StaThread sta, XaeSession session, Cli cli, ILogg
 
         return error is COMException com
             ? new ToolException($"XAE reported an error: {com.Message.Trim()}{(IsRejected(com) ? " XAE is busy, retry later." : "")}{(com.Message.Contains("Name mismatch", StringComparison.Ordinal) ? " The name is probably a reserved word." : "")}{DialogSuffix()}", com)
-            : new ToolException($"Unexpected error: {error.GetType().Name}: {error.Message}", error);
+            : Unexpected(tool, error);
+    }
+
+    /// <summary>The type and the place in the reply; the stack only in the local log (SPEC_0_6 5.3).</summary>
+    internal static ToolException Unexpected(string tool, Exception error)
+    {
+        var place = ErrorLog.Place(error);
+        var logged = ErrorLog.Write(tool, error);
+        return new ToolException($"Unexpected error: {error.GetType().Name}: {error.Message}{(place is null ? "" : $" (at {place})")}. "
+            + (logged ? "The stack is in the local error log of the server (errors.log)." : "The local error log could not be written."), error);
     }
 
     private static bool IsRejected(COMException error) => unchecked((uint)error.HResult) is 0x80010001 or 0x8001010A;

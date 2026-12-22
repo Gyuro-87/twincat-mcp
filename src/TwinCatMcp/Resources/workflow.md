@@ -68,5 +68,6 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 - "XAE dialog is open": ask the user to answer the dialog in XAE. The server never clicks.
 - "XAE is logged in": changes and builds are refused until the user logs out in XAE.
 - "The outcome of ... is unknown": read the object before trying again.
+- "Unexpected error: ... (at ...)": an error of the server. Tell the user; the stack is in the local `errors.log` of the server.
 - There is no tool to activate, restart, log in, download or write variables. Ask the user to do it in XAE. Task settings and I/O links reach the target only after activation.
 - Never change library versions or add libraries unless the user asked; `add_library` without `version` uses the newest installed (`*`), like the template.

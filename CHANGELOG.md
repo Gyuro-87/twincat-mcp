@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.4 - 2026-12-22
+
+Fixes from pilot B3, section 5 of `dev/SPEC_0_6.md`. The page changes move to 0.6.5, frames with parameters to 0.6.6.
+
+### Fixed
+
+- `rename_object` of a variable list reported success while the build failed with 67 errors: 39 places read `New.New.x`. Probe H9-1 showed that XAE makes the doubled name itself, on some projects and only when the new name starts with the old one (`dev/PROBES.md`). After the save of everything the server now corrects `New.New.` to `New.`, unless the renamed object has a member of its own new name; then the doubled form can be valid and is only reported. The old name in bounds of subrange types and array bounds, which XAE leaves (pilot H4), is still corrected. Then the server saves, reads the code again and puts at the top of the reply a warning for any old or doubled name left, and for a corrected object that changed again after the save.
+- A range before a doubled name (`ARRAY[1..New.New.x]`) is not taken for a member access.
+
+### Changed
+
+- `find_references`, `rename_symbol` and `rename_object` read the saved file of each graphical object (FBD, LD, SFC, CFC) as text, read only, and name the objects in which the name occurs, with the number of places. It is a text match in the saved file: it can also be a comment or the title of a network. Objects with unsaved changes, or whose file cannot be read, are listed as not searched. `rename_symbol` refuses before changing anything when the name is in a graphical body, and suggests a scope without those objects or a rename by hand in XAE. `rename_object` puts such places in the warning at the top.
+- An unexpected error (not an error of XAE) gives its type, message and the place in the server; the full stack, the time, the version, the tool and its arguments without code go to `%LOCALAPPDATA%\twincat-mcp\logs\errors.log`, which keeps its last 1 MB. Before, the stack went only to the stderr of the client.
+
 ## 0.6.3 - 2026-12-19
 
 Fixes from the review of 0.6.2. The page changes of `dev/SPEC_0_6.md` move to 0.6.4, frames with parameters to 0.6.5.

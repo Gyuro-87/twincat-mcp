@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>TwinCatMcp</RootNamespace>
     <AssemblyName>twincat-mcp</AssemblyName>
-    <Version>0.6.3</Version>
+    <Version>0.6.4</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -26,7 +26,7 @@
 
   <!-- Only for the live test of the restore (dev/smoke/smoke_restore.py): a build that makes a replacement fail. Never released. -->
   <PropertyGroup Condition="'$(VisuFaults)' == 'true'">
-    <Version>0.6.3-faults</Version>
+    <Version>0.6.4-faults</Version>
     <DefineConstants>$(DefineConstants);VISU_FAULTS</DefineConstants>
   </PropertyGroup>
 

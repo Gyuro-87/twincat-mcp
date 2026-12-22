@@ -143,7 +143,7 @@ public sealed class EditTools(ChangeRunner runner)
                     + (changed.Count > 0 ? $"XAE changed the uses in: {string.Join(", ", changed)}" : "No other object with code was changed.")
                     + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind)) : "");
             });
-            return node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? reply : InCode(w, project, oldName, newName, reply);
+            return node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? reply : InCode(w, node, project, oldName, newName, reply);
         }, cancellationToken);
 
     [McpServerTool(Name = "delete_object", Destructive = true, OpenWorld = false)]
@@ -250,33 +250,75 @@ public sealed class EditTools(ChangeRunner runner)
     }
 
     /// <summary>
-    /// The old name in the code of the PLC project after XAE has renamed the object. Bounds of subrange types, which XAE leaves, are
-    /// corrected; anything else is put in front of the reply, because a build fails on it or it is another symbol (PROBES, pilot H4).
+    /// What XAE left in the code of the PLC project after renaming the object (SPEC_0_6 5.1, PROBES H9-1). Runs after the save of
+    /// everything. Corrected are the old name in bounds of subrange types and in array bounds, which XAE leaves, and the doubled
+    /// "New.New." that XAE makes on some projects. Then everything is read again: an object that changed after its save, an old
+    /// or doubled name, or a hit in a graphical body is put in front of the reply, because a build fails on it or it is another symbol.
     /// </summary>
-    private static string InCode(PlcWriter w, string project, string oldName, string newName, string reply)
+    private static string InCode(PlcWriter w, PlcNode renamed, string project, string oldName, string newName, string reply)
     {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { oldName };
+        // "New.New." is a valid reference if the object has a member of its own name; then it is only reported.
+        var member = RenameLeftovers.HasMember(
+            PlcKinds.HasDeclaration(renamed.Kind) ? PlcReader.Read(renamed).Declaration : null,
+            XaeSession.Children(renamed.Item).Select(c => c.Name),
+            newName);
         var corrected = new List<string>();
-        var left = new List<CodeHit>();
-        var graphical = new List<string>();
+        var written = new List<PlcCode>();
+        var doubled = 0;
         foreach (var node in w.Reader.CodeNodes(project).ToList())
         {
             var code = PlcReader.Read(node);
-            if (code.GraphicalLanguage is not null)
+            var declaration = code.Declaration is { } d ? RenameLeftovers.FixBounds(d, oldName, newName) : null;
+            var implementation = code.Implementation;
+            if (!member)
             {
-                graphical.Add(code.Path);
+                doubled += (declaration is null ? 0 : RenameLeftovers.Doubled(declaration, newName).Count)
+                    + (implementation is null ? 0 : RenameLeftovers.Doubled(implementation, newName).Count);
+                declaration = declaration is null ? null : RenameLeftovers.FixDoubled(declaration, newName);
+                implementation = implementation is null ? null : RenameLeftovers.FixDoubled(implementation, newName);
             }
 
-            if (code.Declaration is { } declaration && RenameLeftovers.InBounds(declaration, oldName).Count > 0)
+            if (declaration != code.Declaration || implementation != code.Implementation)
             {
-                code = w.SetText(node, RenameLeftovers.FixBounds(declaration, oldName, newName), null);
+                written.Add(w.SetText(node, declaration != code.Declaration ? declaration : null, implementation != code.Implementation ? implementation : null, code.Hash));
                 corrected.Add(code.Path);
             }
-
-            left.AddRange(SymbolSearch.Find(code, names));
         }
 
+        // Rule 3: after a save of everything, the corrected text must still be there.
+        var moved = new List<string>();
+        if (written.Count > 0)
+        {
+            w.SaveProject();
+            moved = written.Where(c => PlcReader.Read(w.Reader.Resolve(c.Path)).Hash != c.Hash).Select(c => c.Path).ToList();
+        }
+
+        // Rule 4: the check at the end, on the code read again.
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { oldName };
+        var codes = w.Reader.CodeNodes(project).Select(PlcReader.Read).ToList();
+        var left = codes.SelectMany(c => SymbolSearch.Find(c, names)).ToList();
+        var twice = codes.SelectMany(c => SymbolSearch.Sections(c).SelectMany(x =>
+        {
+            var lines = PlcCode.Lines(x.Text);
+            return RenameLeftovers.Doubled(x.Text, newName).Select(h => h.Line).Distinct().Select(l => new CodeHit(c.Path, x.Section, l, lines[l - 1].Trim()));
+        })).ToList();
+        var graphical = GraphicalBodies.Search(w.Session, w.Reader, codes,
+            t => StLexer.Find(t, oldName).Count() + (member ? 0 : RenameLeftovers.Doubled(t, newName).Count));
+
         var text = new StringBuilder();
+        if (moved.Count > 0)
+        {
+            text.Append($"WARNING: the corrected text changed again after saving everything: {string.Join(", ", moved)}. Read these objects and build.\n\n");
+        }
+
+        if (twice.Count > 0)
+        {
+            text.Append($"WARNING: the doubled name {newName}.{newName}. is in the code at {twice.Count} places. "
+                + (member ? $"{newName} has a member {newName}, so it can be a valid reference and was not corrected. " : "")
+                + $"If it means the renamed object, the build fails: check each one and change it with replace_in_pou.\n"
+                + $"{string.Join('\n', twice.Take(MaxUses))}{(twice.Count > MaxUses ? "\n..." : "")}\n\n");
+        }
+
         if (left.Count > 0)
         {
             text.Append($"WARNING: {oldName} is still in the code at {left.Count} places. If they mean the renamed object, the build fails. "
@@ -284,15 +326,26 @@ public sealed class EditTools(ChangeRunner runner)
                 + $"{string.Join('\n', left.Take(MaxUses))}{(left.Count > MaxUses ? "\n..." : "")}\n\n");
         }
 
+        if (graphical.Found.Count > 0)
+        {
+            text.Append($"WARNING: {graphical.FoundText(member ? oldName : $"{oldName} or {newName}.{newName}.", MaxUses)} Change them by hand in XAE.\n\n");
+        }
+
         text.Append(reply);
         if (corrected.Count > 0)
         {
-            text.Append($"\nAlso renamed in bounds of arrays and subrange types such as ARRAY[0..({oldName}.x - 1)] or INT(0..{oldName}.x), which XAE leaves: {string.Join(", ", corrected)}");
+            text.Append($"\nAlso corrected, after saving everything: {string.Join(", ", corrected)}");
+            text.Append($"\n- {oldName} in bounds of arrays and subrange types such as ARRAY[0..({oldName}.x - 1)] or INT(0..{oldName}.x), which XAE leaves");
+            text.Append(doubled > 0 ? $"\n- {doubled} doubled names {newName}.{newName}. that XAE made, now {newName}." : "");
         }
 
-        if (graphical.Count > 0)
+        if (graphical.NotSearched.Count > 0)
         {
-            text.Append($"\nThe bodies of graphical objects were not searched for {oldName}: {string.Join(", ", graphical.Take(MaxUses))}{(graphical.Count > MaxUses ? ", ..." : "")}");
+            text.Append($"\nGraphical bodies not searched for {oldName} (unsaved or unreadable): {graphical.NotSearchedList(MaxUses)}");
+        }
+        else if (graphical.Searched > 0 && graphical.Found.Count == 0)
+        {
+            text.Append($"\n{oldName} is not in the {graphical.Searched} graphical bodies (searched as text in their saved files).");
         }
 
         return text.ToString();

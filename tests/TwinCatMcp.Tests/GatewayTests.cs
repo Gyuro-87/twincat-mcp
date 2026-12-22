@@ -80,6 +80,59 @@ public sealed class GatewayTests : IDisposable
     }
 
     [Fact]
+    public async Task Unexpected_error_gives_type_and_place_and_keeps_the_stack_in_the_local_log()
+    {
+        var folder = Directory.CreateTempSubdirectory("twincat-mcp-log").FullName;
+        ErrorLog.FolderOverride = folder;
+        try
+        {
+            ErrorLog.Arguments.Value = new Dictionary<string, System.Text.Json.JsonElement>
+            {
+                ["path"] = System.Text.Json.JsonDocument.Parse("\"Plc1/VIS_Main\"").RootElement,
+                ["declaration"] = System.Text.Json.JsonDocument.Parse("\"VAR secret : INT; END_VAR\"").RootElement,
+            };
+            var error = await Assert.ThrowsAsync<ToolException>(() => Call("check_visualizations", _ => Overflow()));
+            Assert.StartsWith("Unexpected error: OverflowException: Value was either too large or too small for a UInt32. (at GatewayTests.Overflow", error.Message);
+            Assert.Contains("local error log", error.Message);
+            Assert.DoesNotContain(" at ", error.Message.Replace("(at ", "", StringComparison.Ordinal), StringComparison.Ordinal);
+
+            var log = File.ReadAllText(Path.Combine(folder, "errors.log"));
+            Assert.Contains($"twincat-mcp {ServerInfo.Version} check_visualizations", log);
+            Assert.Contains("path=\"Plc1/VIS_Main\", declaration=(25 characters)", log);
+            Assert.DoesNotContain("secret", log);
+            Assert.Contains("System.OverflowException", log);
+            Assert.Contains("GatewayTests.Overflow", log);
+        }
+        finally
+        {
+            ErrorLog.FolderOverride = null;
+            ErrorLog.Arguments.Value = null;
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static int Overflow() => throw new OverflowException("Value was either too large or too small for a UInt32.");
+
+    [Fact]
+    public void Error_log_keeps_its_last_megabyte_from_an_entry_on()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            var entry = $"=== entry\n{new string('x', 1000)}\n\n";
+            File.WriteAllText(file, string.Concat(Enumerable.Repeat(entry, 1200)));
+            ErrorLog.Trim(file);
+            Assert.True(new FileInfo(file).Length <= ErrorLog.MaxBytes);
+            Assert.StartsWith("=== entry\n", File.ReadAllText(file));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public async Task Lost_XAE_behind_an_explained_error_keeps_the_message()
     {
         var cause = new COMException("x", unchecked((int)0x800706BE));

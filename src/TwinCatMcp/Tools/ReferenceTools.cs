@@ -35,7 +35,13 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             text.Append(hits.Count == 0 ? $"No occurrence of {name} in {codes.Count} objects" : $"{hits.Count} lines in {hits.Select(h => h.Path).Distinct().Count()} objects");
-            text.Append(Graphical(codes)).Append('\n');
+            var graphical = GraphicalBodies.Search(s, reader, codes, t => StLexer.Find(t, name).Count());
+            text.Append(Graphical(graphical)).Append('\n');
+            if (graphical.Found.Count > 0)
+            {
+                text.Append(graphical.FoundText(name, MaxHits)).Append('\n');
+            }
+
             foreach (var hit in hits.Take(MaxHits))
             {
                 text.Append(hit).Append('\n');
@@ -110,6 +116,14 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
                     + "Rename there in XAE. Nothing was changed.");
             }
 
+            // Bodies of graphical objects cannot be written: a place there is refused before anything is changed (SPEC_0_6 5.2).
+            var graphical = GraphicalBodies.Search(s, reader, codes, t => StLexer.Find(t, oldName).Count());
+            if (graphical.Found.Count > 0)
+            {
+                throw new ToolException($"{graphical.FoundText(oldName, MaxHits)} This server cannot change a graphical body, so nothing was changed. "
+                    + "Call again with a scope without these objects and rename there by hand in XAE, or rename everything by hand in XAE.");
+            }
+
             var changes = codes.Select(c => (Code: c, Hits: SymbolSearch.Find(c, Set(oldName)).ToList(),
                     Count: SymbolSearch.Sections(c).Sum(x => StLexer.Find(x.Text, oldName).Count())))
                 .Where(x => x.Count > 0).ToList();
@@ -147,7 +161,7 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
             if (dryRun)
             {
                 return $"Dry run, nothing was changed. {count} occurrences in {where} would become {newName}"
-                    + $"{Graphical(codes)}. {Duration(usedIn.Count)}Check that they are one symbol; then call again with dryRun=false and expectedCount={count}.\n{list}";
+                    + $"{Graphical(graphical)}. {Duration(usedIn.Count)}Check that they are one symbol; then call again with dryRun=false and expectedCount={count}.\n{list}";
             }
 
             if (expectedCount is { } expected && expected != count)
@@ -227,6 +241,8 @@ public sealed class ReferenceTools(XaeGateway gateway, ChangeRunner runner)
 
     private static string Parent(string path) => path[..path.LastIndexOf('/')];
 
-    private static string Graphical(List<PlcCode> codes) =>
-        codes.Count(c => c.GraphicalLanguage is not null) is var n and > 0 ? $"; {n} graphical bodies were not searched" : "";
+    /// <summary>Which graphical bodies were searched as text and which were not.</summary>
+    internal static string Graphical(GraphicalSearch graphical) =>
+        (graphical.Searched > graphical.NotSearched.Count ? $"; {graphical.Searched - graphical.NotSearched.Count} graphical bodies searched as text in their saved files" : "")
+        + (graphical.NotSearched.Count > 0 ? $"; graphical bodies not searched (unsaved or unreadable): {graphical.NotSearchedList(MaxHits)}" : "");
 }

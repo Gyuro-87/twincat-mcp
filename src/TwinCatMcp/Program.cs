@@ -50,6 +50,12 @@ builder.Services
         o.ServerInfo = new() { Name = ServerInfo.Name, Version = ServerInfo.Version };
         o.ServerInstructions = ServerInfo.Instructions;
     })
+    .WithRequestFilters(f => f.AddCallToolFilter(next => (context, cancellationToken) =>
+    {
+        // For the log of unexpected errors; flows into the call.
+        ErrorLog.Arguments.Value = context.Params?.Arguments;
+        return next(context, cancellationToken);
+    }))
     .WithStdioServerTransport()
     .WithToolsFromAssembly()
     .WithResourcesFromAssembly();

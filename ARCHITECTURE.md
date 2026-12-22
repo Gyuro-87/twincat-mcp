@@ -40,6 +40,7 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 - **One STA thread** (`StaThread`) owns every COM object and has an `IOleMessageFilter` that retries calls the shell rejects while busy (`RPC_E_CALL_REJECTED`) until the timeout.
 - **`XaeGateway.CallAsync`** runs one tool at a time on that thread. While it waits it asks `DialogProbe` every few seconds whether the main window is disabled by a visible window of its own process (this covers `#32770` and WPF dialogs). Then the tool fails at once with the title, text and buttons of the dialog. The COM call itself stays pending; until it returns, other tools fail fast with "XAE is blocked by ...". `get_xae_status` keeps working.
 - **`ChangeRunner.RunAsync`** wraps every tool that changes a project: open project, `ChangeGuard` (git work tree unless `--allow-no-git`, not logged in to a PLC), facts for the model once per solution (a work tree with uncommitted changes, a project saved with another TwinCAT version). A change tool that ends early reports "outcome unknown".
+- **Unexpected errors** (not a `ToolException`, not a COM error) are answered with type, message and the first method of the server in the stack; `ErrorLog` writes the full stack with time, version, tool and the arguments without code to `%LOCALAPPDATA%\twincat-mcp\logs\errors.log`. The arguments come from a call-tool filter through an `AsyncLocal`.
 
 ## Session
 

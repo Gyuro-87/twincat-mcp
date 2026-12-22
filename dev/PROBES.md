@@ -404,3 +404,9 @@ After the save and a build the leftovers stay: 11 errors. 0.6.3 corrects both ki
 Not reproduced in the small project with the same pair of names, nor with another pair where the new name starts with the old one: 0 doubled. What in the pilot project makes XAE double the name is **not known**: not the names, not objects edited before, not the visualization element. A build does not change the text further (`.tmcRefac` is written, the text stays).
 
 Consequences for 0.6.4: the doubled form cannot be prevented by the server; it must be found after the save. `RenameLeftovers` takes every array bound, but after XAE's rename only the expression bounds still have the old name, so it changes nothing wrong. The check of SPEC_0_6 5.1 rule 4 is the defence.
+
+## Rename of a variable list used in an FBD body (0.6.4, `smoke_refs.py`)
+
+An FBD program imported as PLCopen XML, whose body reads `GVL_Limit.nMax` in an input variable. `rename_object GVL_Limit -> GVL_Top`: XAE renames the use in the FBD body itself; after the save the `.TcPOU` holds no `GVL_Limit`, and the build gives 0 errors. The saved body stores operands as quoted values of an XML archive (`<v n="Operand">"..."</v>`), so a whole-word search over these values finds them; comments and network titles are values of the same kind. The snapshot of `rename_object` compares only code read through COM, so an FBD object never appears in "XAE changed the uses in".
+
+Not examined: LD, SFC and CFC bodies after a rename; a graphical body that XAE leaves unrenamed.

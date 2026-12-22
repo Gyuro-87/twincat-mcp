@@ -47,6 +47,8 @@ Claude Code, `.mcp.json` of the project or `claude mcp add`:
 | `--build-timeout <ms>` | Build timeout | `300000` |
 | `--detect` | Print installed shells, TwinCAT version and an MCP configuration, then exit | |
 | `--verbose`, `--debug` | More logging on stderr | off |
+
+An unexpected error of the server (not an error of XAE) is answered with its type and place; the full stack is written only to `%LOCALAPPDATA%\twincat-mcp\logs\errors.log` (last 1 MB kept, arguments without code). Attach the lines of that file to a report if you are willing to share them.
 | `--version`, `--help` | | |
 
 These options are the limits a model cannot change.
@@ -187,7 +189,7 @@ A build message:
 ## Known limitations
 
 - **4024 only.** 4026 is not verified.
-- **Structured Text only.** Graphical bodies (FBD, LD, SFC, CFC) are reported, never written.
+- **Structured Text only.** Graphical bodies (FBD, LD, SFC, CFC) are reported, never written. `find_references`, `rename_symbol` and `rename_object` read their saved files as text: a hit there can also be a comment or the title of a network, and an object with unsaved changes is listed as not searched. `rename_symbol` refuses a name that is in a graphical body.
 - **A build saves everything** in XAE, also unsaved edits of the engineer, as a build in the IDE does. The reply lists them.
 - **"Up to date":** when the code is that of XAE's last successful compile, XAE does not compile and reports 0 warnings. The server repeats the warnings of its own last compile of the same code, for each PLC project, or says that they are unknown.
 - **The compiler stops after syntax errors.** Type errors elsewhere appear only in the next build.
@@ -197,7 +199,7 @@ A build message:
 - **Reserved words** (`Do`, `ST`, ...) cannot be object names; XAE answers "Name mismatch".
 - **Library contents** come from the Automation Interface, which gives functions, function blocks and GVLs with their inputs, outputs and comments, but no methods, properties, interfaces, struct fields or enum values, and only for referenced libraries.
 - **`rename_symbol` and `find_references` are textual**: two variables with the same name in different blocks are one word to them. Limit `scope`, read the dry run, build after. A named argument `F(nSpeed := 1)` of another function is renamed too if it is in scope.
-- **`rename_object` checks what XAE left:** XAE does not rename a qualified name in a bound of a subrange type (`INT(0..GVL_Par.nMax)`) or in an array bound that is an expression (`ARRAY[0..(GVL_Par.nMax - 1)]`); the server corrects these. Any other place that still has the old name is listed at the start of the reply, because it can also be another symbol. Bodies of graphical objects are not searched, and the reply says which ones.
+- **`rename_object` checks what XAE left:** XAE does not rename a qualified name in a bound of a subrange type (`INT(0..GVL_Par.nMax)`) or in an array bound that is an expression (`ARRAY[0..(GVL_Par.nMax - 1)]`); the server corrects these. On some projects XAE itself writes the new name twice (`New.New.x`, `dev/PROBES.md` H9-1); the server corrects that too, unless the object has a member of its own new name. Any other place that still has the old or the doubled name is listed at the start of the reply, because it can also be another symbol.
 - **Task settings** reach the target only after activation, which stays with the engineer. Deleting a task stays in XAE.
 - `add_library` makes XAE copy the library into `<plc>/_Libraries`, which is usually ignored by git. It also writes a `PlaceholderResolution` entry with the same `*`, which the XAE dialog does not; the Automation Interface leaves no way around it, and it changes no version.
 - **PLCopen files from CODESYS**: export with declarations as plain text. Otherwise XAE reformats the declarations and drops the attributes of a GVL that mixes `VAR_GLOBAL` with `CONSTANT` or `RETAIN` blocks; `import_plcopen` warns about those.

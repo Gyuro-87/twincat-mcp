@@ -16,6 +16,8 @@ public sealed class PlcWriter(XaeSession session)
 
     public PlcReader Reader { get; } = new(session);
 
+    public XaeSession Session => session;
+
     public Visualizations Visualizations { get; } = new(session);
 
     // ---- text

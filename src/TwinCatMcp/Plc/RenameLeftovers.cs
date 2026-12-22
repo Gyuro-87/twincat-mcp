@@ -32,6 +32,91 @@ public static class RenameLeftovers
         return result.Append(declaration, at, declaration.Length - at).ToString();
     }
 
+    /// <summary>Header keywords before the name of the object itself.</summary>
+    private static readonly HashSet<string> Headers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "PROGRAM", "FUNCTION_BLOCK", "FUNCTION", "TYPE", "INTERFACE", "METHOD", "PROPERTY", "ACTION",
+    };
+
+    /// <summary>
+    /// The doubled form "New.New." that XAE itself makes when it renames a variable list on some projects (PROBES, probe H9-1).
+    /// Each hit is the first of the two words. Comments and strings are skipped; "X.New.New." is a member of X and not a hit.
+    /// </summary>
+    public static List<StWord> Doubled(string text, string name)
+    {
+        var words = StLexer.Words(text).ToList();
+        var hits = new List<StWord>();
+        for (var i = 0; i + 1 < words.Count; i++)
+        {
+            var (first, second) = (words[i], words[i + 1]);
+            if (first.Text.Equals(name, StringComparison.OrdinalIgnoreCase) && second.Text.Equals(name, StringComparison.OrdinalIgnoreCase)
+                && IsQualified(text, first) && IsQualified(text, second)
+                && text.AsSpan(first.Index + first.Text.Length, second.Index - first.Index - first.Text.Length).Trim().SequenceEqual(".")
+                && !AfterDot(text, first.Index))
+            {
+                hits.Add(first);
+            }
+        }
+
+        return hits;
+    }
+
+    /// <summary>"New.New.x" becomes "New.x"; nothing else changes.</summary>
+    public static string FixDoubled(string text, string name)
+    {
+        var hits = Doubled(text, name);
+        if (hits.Count == 0)
+        {
+            return text;
+        }
+
+        var words = StLexer.Words(text).ToList();
+        var result = new System.Text.StringBuilder(text.Length);
+        var at = 0;
+        foreach (var hit in hits)
+        {
+            // Drop "New." up to the second word.
+            var second = words[words.FindIndex(w => w.Index == hit.Index) + 1];
+            result.Append(text, at, hit.Index - at);
+            at = second.Index;
+        }
+
+        // "New.New.New." loses one "New." per pass.
+        return FixDoubled(result.Append(text, at, text.Length - at).ToString(), name);
+    }
+
+    /// <summary>
+    /// True when the renamed object may have a member of its own new name, so that "New.New." can be a valid reference and is
+    /// not corrected. Conservative: any use of the name in its declaration counts, except the name in the header line.
+    /// </summary>
+    public static bool HasMember(string? declaration, IEnumerable<string> children, string name)
+    {
+        if (children.Any(c => c.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        if (declaration is null)
+        {
+            return false;
+        }
+
+        var words = StLexer.Words(declaration).ToList();
+        return words.Where((w, i) => w.Text.Equals(name, StringComparison.OrdinalIgnoreCase) && !(i > 0 && Headers.Contains(words[i - 1].Text))).Any();
+    }
+
+    private static bool AfterDot(string text, int index)
+    {
+        var i = index - 1;
+        while (i >= 0 && text[i] is ' ' or '\t')
+        {
+            i--;
+        }
+
+        // "1..New" is a range, not a member access.
+        return i >= 0 && text[i] == '.' && (i == 0 || text[i - 1] != '.');
+    }
+
     private static bool IsQualified(string text, StWord word)
     {
         var i = word.Index + word.Text.Length;
