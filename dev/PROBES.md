@@ -516,3 +516,24 @@ Throwaway project with a client (TargetVisualization): `E_Lvl` (enum), `ST_Box` 
 - The frame whose dialog was closed with OK: XAE also wrote the values into the nodes of `m_References` (`<v n="BasicTypeNodeValue">"GVL_Par.bRun"</v>` in place of the empty `<n n="BasicTypeNodeValue" />`), the same values as in the other two places. So the tree may be empty or hold the values.
 - Build 0 errors afterwards; `get_visualization` of 0.6.6 reads every frame.
 - `IsStatic` true on a frame (as XAE saves it) does not hide its parameters from the compiler: with a `VAR_IN_OUT` FB set to an `INT` variable the build gives "Cannot convert type 'REFERENCE TO FB_Box' to type 'INT'", as with `IsStatic` false. (For other elements, true makes the compiler ignore their variables.)
+
+## Frames with parameters: types of `VAR_INPUT` (probe I7, 2026-12-22)
+
+Throwaway project, XAE 4024.78. A page with 14 `VAR_INPUT` parameters, written by import; the maintainer put a frame on it by hand, gave each parameter the variable of the same type and saved.
+
+- `TypeClass` of an elementary type is its name in the casing of the CODESYS type classes:
+
+  | Type | `TypeClass` | Type | `TypeClass` |
+  |---|---|---|---|
+  | `WSTRING` | `WString` | `BYTE` | `Byte` |
+  | `STRING(80)` | `String` | `WORD` | `Word` |
+  | `DINT` | `DInt` | `DWORD` | `DWord` |
+  | `UDINT` | `UDInt` | `LINT` | `LInt` |
+  | `UINT` | `UInt` | `LREAL` | `LReal` |
+  | `SINT` | `SInt` | `TIME` | `Time` |
+
+  With M24: `BOOL` `Bool`, `INT` `Int`, `REAL` `Real`, `STRING` `String`. Not seen: `USINT`, `ULINT`, `LWORD`, `LTIME`, `DATE`, `TOD`, `DT`, `WSTRING(n)`.
+- `STRING(80)`: `QualifiedName` and `Name` are `"STRING(80)"`, as written in the interface; no other field holds the length.
+- A structure (`ST_Box`) and an alias (`T_Name`, `STRING(20)`) are `Userdef`, like an enumeration. The node of a structure has no children: its members are not listed.
+- All 14 nodes have the same structure; only `Flags`, the texts of the type and the name differ. Ids follow the CRC-32 rule of I2; the flat members stand after IsStatic, which XAE sets to true.
+- The interface of the probe had `END_VAR` twice (an error of the probe script, which added one to the kept last line). The build without a frame gave 0 errors; with the frame it gave 1 error, which the maintainer corrected in the interface. A visualization that no frame shows is not compiled through its interface.

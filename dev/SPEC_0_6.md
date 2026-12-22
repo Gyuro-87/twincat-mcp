@@ -367,6 +367,24 @@ Done when: unit tests green, the smoke tests and `smoke_all.py` twice pass, the 
 
 Estimate: M24 about 2 h of scripts and 5 min by hand; M25 about 4 h of code and 1.5 h of smoke tests.
 
+### 8.4 More types of parameters (0.6.8, probes I7 and I8, M27)
+
+0.6.7 refuses a `VAR_INPUT` of a type that M24 did not see. Probe I7 (`dev/PROBES.md`) showed 14 more on a frame made by hand: the node is the same for every type, only `TypeClass`, `QualifiedName` and `Name` differ.
+
+1. **Types written** (`TypeClass` as in I7): `BOOL`, `INT`, `REAL`, `STRING`, `WSTRING`, `DINT`, `UDINT`, `UINT`, `SINT`, `BYTE`, `WORD`, `DWORD`, `LINT`, `LREAL`, `TIME`, and `Userdef` for an enumeration, a structure or an alias of the PLC project. Every `VAR_IN_OUT` stays `Reference`.
+2. **`STRING(n)`** with a number: `TypeClass` `String`, `QualifiedName` and `Name` as written. A length given by a constant (`STRING(GVL_Const.nLen)`) and `WSTRING(n)` were not probed and are refused for a frame.
+3. **Still refused**, never guessed: `USINT`, `ULINT`, `LWORD`, `LTIME`, `DATE`, `TOD`, `DT`, a union, a function block or an interface as `VAR_INPUT`, and types of libraries. The reply names the possible types.
+4. **`set_visualization_interface`** also takes `STRING(n)` and `WSTRING(n)` with a number; the rest of rule 8.3.1 stays. A type that a frame cannot take is written with a note.
+5. **Type comparison of values** (8.3 rule 4) follows probe I8 before the code: in the probe project, values of other types are put into the frame by import and built: `STRING` into `WSTRING` and back, a `DINT` into `TIME`, an `INT` into `LREAL`, a `UDINT` into `INT`. The server refuses only what that build refuses; the rest is left to the build, as now.
+6. **The note on a STRING literal with letters outside ASCII** (8.3 rule 14) is given only for a `STRING` parameter. For a `WSTRING` parameter the reply recommends the literal in double quotes (`"Tank ő"`), if I8 shows that XAE builds a single-quoted one with a warning or an error.
+7. An interface whose blocks do not close (`END_VAR` twice) is refused as now; I7 showed that XAE builds it without a message until a frame shows it.
+
+Tests: unit tests with the frame of I7 (`VIS_TypesHand`, invented names): every node of a server frame equals the hand-made one; the refusals of rule 3. `smoke_visu.py` gets a page with `WSTRING`, `STRING(80)`, `DINT`, `LREAL`, `TIME` and a structure in one frame, build 0/0 before and after reopening.
+
+Done when: unit tests green, `smoke_visu.py` and `smoke_all.py` twice pass, the maintainer opens the parameter dialog of the smoke frame in XAE without a change; on a new branch of the pilot copy one frame with a type of rule 1 is added, build 0/0, checked by the maintainer.
+
+Estimate: I8 about 30 min of scripts; M27 about 1.5 h of code and 1 h of smoke tests.
+
 ## 9. The maintainer's part
 
 | When | What | Once |
@@ -401,6 +419,7 @@ The pilot decides the order of 0.6.6, 0.6.7 and later work. The fixes it found a
 | M23 | Change of page (G6); a note on a missing start visualization (G7 closed); docs; `smoke_all.py` twice | **0.6.6** |
 | M24 | Probes I1 - I6 by script, one frame by hand; G8 and G9 open, G11 closed (2026-12-22) | |
 | M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.7** |
+| M27 | Probe I7 (done 2026-12-22) and I8; more types of frame parameters (8.4); docs; `smoke_all.py` twice | **0.6.8** |
 
 ## 12. Not in 0.6
 
