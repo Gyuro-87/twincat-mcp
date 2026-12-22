@@ -418,3 +418,35 @@ A Table element made by hand in XAE 4024.78, with the data array `GVL_TabData.aR
 `rename_object GVL_TabSize -> GVL_TabLen`: XAE renames the declaration of the array, but not the page; the build then fails with "The type of array variable GVL_TabData.aRows in the configuration of table GenElemInst_2 is different to the current declaration of the variable. Please update the array variable in the configuration of table." The same in the pilot project. The server cannot write a table; since 0.6.5 it finds such places as text and warns.
 
 Not examined: a rename of the array variable itself or of its structure, and what XAE does with `ColumnNames` then.
+
+## Change of page and start visualization (M22, probes N1 - N4, 2026-12-22)
+
+Throwaway project with a TargetVisualization, pages `VIS_A` (rectangle, button, lamp, button as the last element), `VIS_B`, `VIS_C`; and the pilot copy's four buttons made by hand in manual block 2. Nothing activated.
+
+**N1, the form.** XAE 4024.78 writes the actions of an element into its `VisualElementInputActions`, until then `<d n="VisualElementInputActions" t="Hashtable" />`:
+
+```xml
+<d n="VisualElementInputActions" t="Hashtable" ckt="String" cvt="IInputAction[]">
+  <v>OnMouseClick</v>
+  <a cet="ChangeVisuInputAction">
+    <o>
+      <v n="AssignExpr">""</v>
+      <n n="Assign" />
+      <v n="Assign33">"VIS_Target"</v>
+      <v n="Type" t="ChangeVisuType">Assignment</v>
+    </o>
+  </a>
+</d>
+```
+
+- Target by expression: `AssignExpr` holds the expression (a STRING variable), `Assign33` is `""`, `Type` is `AssignExpression`.
+- Two actions on one event: `<a et="IInputAction">` with one `<o t="ChangeVisuInputAction">` and one `<o t="STSnippetInputAction"><v n="STSnippet">"..."</v></o>`.
+- A rectangle has the same form as a button.
+- The TypeList gets `ChangeVisuInputAction`, `ChangeVisuType`, `IInputAction[]` (and `IInputAction`, `STSnippetInputAction` for the mixed array). When XAE saves the page again it writes `cvt="ChangeVisuInputAction[]"` for an array of one type and lists `ChangeVisuInputAction[]` (`VisualElem.plugin, Version=3.5.13.32`) instead; both forms are read.
+- Otherwise: the member `2597686782` of the element may change (seen before on saves by hand), and the page-level `GeneratedLMMDescriptions` gets the methods `HasInputAccessIntern` and `HasVisibilityAccessIntern` on the first save by hand. The saved page holds no generated code.
+
+**N2, by import.** The form above, written into a page that is imported as in 0.5 (`DeleteChild`, `CreateChild` 58), on a button (fixed target) and a rectangle (expression): the import succeeds, the saved file is the imported one byte for byte, the GUID stays; build 0 errors; kept after reopening; the maintainer sees all three actions in the dialog and an edit by hand keeps them. **A target that does not exist is only a warning:** "The visualization <VIS_Nope> does not exist." The build succeeds.
+
+**N3, the last element.** With the action on the last element, by import and by hand on the same state, a build in a fresh XAE gives `Port_851.app` of the same size (1 028 476 bytes; +128 bytes for the action, also in the build of the session that imported it). Two fresh builds of one state are equal in size and equal in the first 925 KB; the rest differs from build to build. Between the import and the hand-made one the first 925 KB differ only in the two copies of a header id, in one byte that is the page width (301 after the import, 300 after the save by hand) and in one 32-bit constant that is the same in two builds of one state. A build in the same session after earlier imports gave a larger file: only builds in a fresh XAE are comparable. Not verified at runtime.
+
+**N4, start visualization.** It is stored only in `Visualization Manager.TcVMO`: `StartVisu33` in the manager and `StartVisu` in each client object, both in that one file. The client's tree item shows no such property (`ProduceXml`), `ConsumeXml` refuses ("The XML content has no meaning for the tree item"), and the server's PLCopen export does not take the manager or the client. Without a start visualization a build warns "No start visualization is configured. An arbitrary one will be displayed." Not probed: an import of the whole manager file, since the pages depend on the manager in the `.plcproj`.

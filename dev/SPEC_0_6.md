@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); 0.6.4 was implemented, tested and released on 2026-12-22. The repeat of 3.9 with 0.6.4 found H11; section 6 (0.6.5) was added on 2026-12-22 from the maintainer's points and four additions and **approved** the same day; 0.6.5 was implemented and tested on 2026-12-22; pages move to 0.6.6, frames to 0.6.7. M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); 0.6.4 was implemented, tested and released on 2026-12-22. The repeat of 3.9 with 0.6.4 found H11; section 6 (0.6.5) was added on 2026-12-22 from the maintainer's points and four additions and **approved** the same day; 0.6.5 was implemented and tested on 2026-12-22; pages move to 0.6.6, frames to 0.6.7. M22 ran on 2026-12-22: G6 opens, G7 stays closed (7.2, 7.3, approved with five additions the same day). M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -13,7 +13,7 @@ Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not brea
 | **0.6.3** | Fixes from the review of 0.6.2: tooltip ids, runtime list with line breaks, checks that never fail a change, only files of the PLC project | done, by hand: tooltip and label of two lines |
 | **0.6.4** | Fixes from pilot B3: what `rename_object` leaves in bounds (H9), graphical bodies named (H8), unexpected errors logged (H10) | yes, probe H9-1 |
 | **0.6.5** | Fix from pilot B3: names in places of visualizations that the server cannot write, such as a table (H11) | no |
-| **0.6.6** | Change of page by a button, start visualization | yes, gate G6 and G7 |
+| **0.6.6** | Change of page by a button; a note when the start visualization is missing | done: G6 open, G7 closed |
 | **0.6.7** | Interfaces, frames with parameters | yes, gate G8 and G9 |
 
 Each release is complete on its own and is released before the next one starts. If a gate fails, its tools are dropped and the reason is written here.
@@ -273,16 +273,32 @@ N3 has a reason: in CODESYS an action on the last element was stored and shown b
 | G6 change of page | N1, N2 and N3 pass | No `actions`; existing ones are shown and kept |
 | G7 start visualization | N4 passes without writing a file in place | No `set_start_visualization`; the reply of `list_visualizations` shows it as today |
 
-### 7.2 Tools (M23)
+### 7.2 Results of M22 and the gates
 
-- `add_visu_elements` and `update_visu_elements` get `actions`, with the names of `codesys-mcp`: `{ "event": "...", "type": "ChangeShownVisualization", "visualization": "VIS_Page2" }`. The target must exist in the same PLC project and must have no interface. `visualizationExpression` only if N1 and N2 cover it.
-- `get_visualization` shows such actions readably. Other action types are named and stay unchanged.
-- `set_start_visualization` (new, tool 50): `visualization`, `client`, `dryRun`. It refuses an unknown visualization, one with an interface, and a project without a client. It never creates a client.
-- `rename_object` and `delete_object` take the targets of these actions into account.
+The probes ran on 2026-12-22 (`PROBES.md`, "Change of page and start visualization"). N1, N2 and N3 passed; N2 showed that a target that does not exist is only a warning of the build. N4 failed: the start visualization is only in `Visualization Manager.TcVMO`, and no tree item, `ConsumeXml` or PLCopen route sets it. Decided with the maintainer on 2026-12-22: **G6 opens** within the limits below, **G7 stays closed**.
 
-Not in 0.6.6: `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+### 7.3 Tools (M23)
 
-Done when: `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening; the maintainer checks the dialogs in XAE.
+Change of page:
+
+1. `add_visu_elements` and `update_visu_elements` get `actions`, with the names of `codesys-mcp`: `{ "event": "OnMouseClick", "type": "ChangeShownVisualization", "visualization": "VIS_Page2" }` or `{ ..., "visualizationExpression": "GVL.sPage" }`. Only this type and this event, in the form of N1. One action per element. `update_visu_elements` can also remove it (`"actions": []`).
+2. Only a change of page may be changed or removed. An element with an action of another kind, or with several actions, is refused with its name and the kinds, and its actions stay byte for byte.
+3. The server checks the target itself, because XAE only warns: a fixed target must be a visualization of the same PLC project without an interface; an expression must name a STRING variable that the server can resolve. Names are compared without case; the server writes the exact name of the visualization.
+4. `get_visualization` shows every action readably: change of page (fixed or expression), ST code with its text, writing of a variable, and each part of a mixed array. Kinds it does not know are named with their type.
+5. `rename_object` of a visualization: XAE renames fixed targets itself (pilot B3, 3.15); the server checks afterwards that no fixed target keeps the old name and corrects it where one does. A target by expression gets a warning that at runtime it looks for the old name, with the variable.
+6. `delete_object` of a visualization that is the fixed target of an action is refused, with the pages and the elements.
+7. The README says that a change of page was not verified at runtime.
+
+Start visualization (G7 closed):
+
+8. No `set_start_visualization`. `list_visualizations` shows the start visualization of each client as today.
+9. `create_visualization` and `compile_project` say when a client has no start visualization (`compile_project` with the warning of XAE), with the way in XAE: Visualization Manager > the client > Start Visualization.
+
+Not in 0.6.6: writing `WriteVariable` and `ExecuteST` actions. Tap and toggle variables cover the simple cases.
+
+Tests: unit tests with the forms of N1 (the pilot's four kinds, made up names), refusals, checks of targets; `smoke_visu.py` builds three pages with buttons between them, 0 errors before and after reopening, and a rename and a delete of a target.
+
+Done when: unit tests green, the smoke tests and `smoke_all.py` twice pass; then on a new branch of the pilot copy from `alapallapot` the buttons `btnNav4` to `btnNav6` get a change of page through the server, the build is 0/0, and the maintainer checks them in XAE.
 
 ## 8. Release 0.6.7 - frames with parameters
 
@@ -342,7 +358,7 @@ The pilot decides the order of 0.6.6, 0.6.7 and later work. The fixes it found a
 | - | Pilot B3 fixes: H9-1, H9, H8, H10; `smoke_all.py` twice | **0.6.4** |
 | - | Pilot B3 fix H11: names in places of visualizations that the server cannot write; `smoke_all.py` twice | **0.6.5** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
-| M23 | Actions, start visualization; docs; `smoke_all.py` twice | **0.6.6** |
+| M23 | Change of page (G6); a note on a missing start visualization (G7 closed); docs; `smoke_all.py` twice | **0.6.6** |
 | M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
 | M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.7** |
 
