@@ -450,3 +450,68 @@ Throwaway project with a TargetVisualization, pages `VIS_A` (rectangle, button, 
 **N3, the last element.** With the action on the last element, by import and by hand on the same state, a build in a fresh XAE gives `Port_851.app` of the same size (1 028 476 bytes; +128 bytes for the action, also in the build of the session that imported it). Two fresh builds of one state are equal in size and equal in the first 925 KB; the rest differs from build to build. Between the import and the hand-made one the first 925 KB differ only in the two copies of a header id, in one byte that is the page width (301 after the import, 300 after the save by hand) and in one 32-bit constant that is the same in two builds of one state. A build in the same session after earlier imports gave a larger file: only builds in a fresh XAE are comparable. Not verified at runtime.
 
 **N4, start visualization.** It is stored only in `Visualization Manager.TcVMO`: `StartVisu33` in the manager and `StartVisu` in each client object, both in that one file. The client's tree item shows no such property (`ProduceXml`), `ConsumeXml` refuses ("The XML content has no meaning for the tree item"), and the server's PLCopen export does not take the manager or the client. Without a start visualization a build warns "No start visualization is configured. An arbitrary one will be displayed." Not probed: an import of the whole manager file, since the pages depend on the manager in the `.plcproj`.
+
+## Frames with parameters: the form (M24, probe I2, 2026-12-22)
+
+Read from the pilot copy's history, not from a probe run: manual block 2, steps 2a - 2c (interfaces) and 3a - 3d (frames made by hand in XAE 4024.78, and a fix of 3c - 3d where two values had been swapped). Pages `VIS_ParOne` (`bValue : BOOL`), `VIS_ParFive` (`nValue : INT; fValue : REAL; sText : STRING; eState : <enum>` in `VAR_INPUT`, `stData : <struct>` in `VAR_IN_OUT`) and a page with `sTitle : STRING` in `VAR_INPUT` and `fbTank : <FB>` in `VAR_IN_OUT`, shown by four frames with different array elements.
+
+**The interface** is the page's `TextDocument`: one `TextLine` per line (`"VAR_INPUT"`, `"    bValue : BOOL;"`, `"END_VAR"`, `"VAR_IN_OUT"`, ...), each with a new `Id` from the page's `UniqueIdGenerator`, which XAE raises by the number of new lines. The lines of an empty interface (`"VAR_IN_OUT"`, a tab, `END_VAR`) are replaced, not kept.
+
+**A frame** keeps every parameter in three places, in the order of the declaration (`VAR_INPUT` before `VAR_IN_OUT` as declared):
+
+1. In the member `363316305` (`m_References`), node `pReferences`, node `[0]` (`VisNodeRefs33` = the page): `TypeNodeChildren cet="BasicTypeNode"` with one `BasicTypeNode` per parameter and an empty value (`<n n="BasicTypeNodeValue" />`).
+2. In the member `2473092364`: a copy of the node `[0]` whose `BasicTypeNodeValue` holds the value as a quoted string (`"GVL_Hmi.bRun"`). XAE writes this member on every save, also for a frame without parameters; the server's frame template has no such member and the saved frames of the pilot have it.
+3. One member per parameter: `Id` = the parameter's `TypeNodeIdLong`, `Value` = the same quoted string.
+
+Per parameter node:
+
+- `Flags`: `1L` for `VAR_INPUT`, `2L` for `VAR_IN_OUT`.
+- `BasicTypeNodeAcceptsExpression` `true`; `TypeNodeAttributes` with `AttrFlags 0UL` and an empty hashtable.
+- `TypeNodeType`: `TypeClass` `Bool`, `Int`, `Real`, `String` for the elementary types (`STRING` written as `"STRING"`), `Userdef` for an enumeration, `Reference` for a `VAR_IN_OUT` of a structure or a function block; `QualifiedName` and `Name` the type's name.
+- `TypeNodeName`: the parameter's name.
+- `TypeNodeId` (Int16): 255, 256, ... in the order of the parameters, starting at 255 in each frame.
+- `TypeNodeIdLong` = CRC-32 (UTF-8, as `zlib.crc32`) of `m_References.pReferences.[0].<name>`: 3295163800 for `bValue`, 983811321 for `sTitle`. It does not depend on the page, so the same name has the same id in every frame. The fixed ids follow the same rule: `363316305` = `m_References`, `1547928903` = `m_References.pReferences`, `87295452` = `m_References.iCount`, `2473092364` = `m_References.pReferences.[0]`, `3861935604` = `m_References.pReferences.` (the child template).
+
+The swapped values of step 3c - 3d were corrected by hand: XAE changed all three places at once, in the same order. Whether a frame made by hand differs from a frame built from the server's template in more than its ids is probe I3.
+
+Not seen in these samples: an `ARRAY` or `POINTER` parameter, a `VAR_INPUT` of a structure, a frame with several references (`[1]`).
+
+## Frames with parameters: probes I1, I3 - I6 (M24, 2026-12-22)
+
+Throwaway project with a client (TargetVisualization): `E_Lvl` (enum), `ST_Box` (struct), `FB_Box`, `GVL_Par`; target page `VIS_Face`, host page `VIS_Host`, and `VIS_Hand` with one frame made by hand by the maintainer. Pages written by import (`DeleteChild`, `CreateChild` 58) by a probe script; nothing activated.
+
+**I1, the interface by import.** The `TextLines` of `VIS_Face` replaced by `VAR_INPUT bValue : BOOL; nValue : INT; fValue : REAL; sText : STRING; eLevel : E_Lvl; END_VAR VAR_IN_OUT fbBox : FB_Box; stBox : ST_Box;` and the kept last line (`Id 1L`, `END_VAR`), new ids from `UniqueIdGenerator`, which is raised to the last id: the import succeeds, the saved file is the imported one byte for byte, the GUID stays, build 0 errors, kept after reopening. A new page holds `VAR_IN_OUT`, a tab and `END_VAR` (ids 2, 3, 1). `get_visualization` of 0.6.6 already shows the interface.
+
+**I3, a frame built from the server's template.** 0.6.6 refuses `add_visu_elements` with a frame of a page that has parameters, so the frames were made for a page without them and the probe set the reference and the parameters (rule of I2) by import.
+
+- **The first try failed:** the build gave, once per frame, "The interface of the referenced visualization <VIS_Face> does not match the current configuration. Please do an update of the frame references in the current visualization." Cause: once XAE has saved a frame of the server, it holds the member `2473092364` with an empty node `[0]`; the probe added a second one with the values. With that member replaced in place: build 0 errors, three frames with `afbBox[1..3]` and `astBox[1..3]`, kept byte for byte after reopening.
+- The parameter parts of the frame (the three places) are equal byte for byte to the frame made by hand, but for the name of the hashtable type of `TypeNodeAttributesData`, which is `CaseInsensitiveHashtable` in one file and `CaseInsensitiveHashtable_1` in the other: both name the same GUID `{02a85e84-ef2d-46fc-93f2-acb0bbff3eda}` in their file's `TypeList`, so the writer must take the name from the GUID.
+- The other differences come from the template and the place, not from the parameters: the frame colour (`Element-Frame-Color` by hand, `BasicElement-Frame-Color` from the template), `IsStatic` (`2597686782`, true by hand), a member `1013868361 = true` that only the template has, the members `550940142` and `1473355128` (573 and 293 by hand, 296 and 156 from the template), position, size, name and ids.
+- `get_visualization` of 0.6.6 shows the parameters: `Frame reference: VIS_Face(bValue := GVL_Par.bRun, ...)`.
+
+**I4, a value changed:** `nValue` of one frame to another `INT` variable, in the member `2473092364` and in the flat member: build 0 errors.
+
+**Wrong values (build messages, one error each):**
+
+| Value | Build |
+|---|---|
+| `VAR_IN_OUT` FB := an `INT` variable | "Cannot convert type 'REFERENCE TO FB_Box' to type 'INT'" |
+| `INT` := an unknown variable | "Cannot convert type 'Unknown type: 'GVL_Par.nNope'' to type 'INT'" |
+| `REAL` := a `STRING` variable | "Cannot convert type 'STRING' to type 'REAL'" |
+| `VAR_IN_OUT` := `0` | "The VAR_IN_OUT input <fbBox> of the visualization must not be assigned with 0." |
+| `VAR_IN_OUT` := `GVL_Par.astBox[GVL_Par.nSpeed]` | 0 errors (a variable with a variable index) |
+| `VAR_INPUT` := `GVL_Par.nSpeed + 1` | 0 errors |
+
+**I5, unassigned and a new parameter.**
+
+- An unassigned `VAR_INPUT` (empty value, no flat member): build 0 errors, **no warning**.
+- An unassigned `VAR_IN_OUT`: "The input <fbBox> of the visualization is not assigned." (1 error).
+- A new `VAR_INPUT` on the target while it is framed, frames unchanged: "The interface of the referenced visualization <VIS_Face> does not match ..." for every frame of it (4: three of the server, one made by hand).
+
+**I6, literals** for `VAR_INPUT`: `TRUE`, `42`, `1.5`, `'Tank ő ű'` (a STRING literal with accents, written as `"'Tank ő ű'"`), `E_Lvl.High`: build 0 errors. The STRING literal gets **no text id**; the `GlobalTextList` does not change, and the page keeps the literal only in the member `2473092364` and its flat member. The literal was not found in the files of `_Boot` (UTF-8, UTF-16, cp1252); what the runtime shows is not verified.
+
+**I3, edited by hand.** The maintainer moved one server frame and the hand-made frame by 5 px, opened the parameter dialog of another server frame and closed it with OK without a change, and saved. XAE renamed types in the `TypeList` (`CaseInsensitiveHashtable` and `CaseInsensitiveHashtable_1` swapped), so the files were compared with each type name replaced by its GUID:
+
+- Moved frames and an untouched one: the parameters are unchanged byte for byte in all three places. On every server frame XAE set `IsStatic` (`2597686782`) to true and the template's member `1013868361` to false.
+- The frame whose dialog was closed with OK: XAE also wrote the values into the nodes of `m_References` (`<v n="BasicTypeNodeValue">"GVL_Par.bRun"</v>` in place of the empty `<n n="BasicTypeNodeValue" />`), the same values as in the other two places. So the tree may be empty or hold the values.
+- Build 0 errors afterwards; `get_visualization` of 0.6.6 reads every frame.
