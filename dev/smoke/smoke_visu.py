@@ -329,6 +329,35 @@ async def frames(a, pid):
     commit("frames changed")
 
 
+TYPES = "VAR_INPUT\n    wName : WSTRING;\n    sLong : STRING(80);\n    nCount : DINT;\n    fLevel : LREAL;\n    tdStart : TIME_OF_DAY;\n    tRun : TIME;\n    stPos : ST_Pos;\nEND_VAR\n"
+
+
+async def types(a, pid):
+    """VAR_INPUT parameters of the types of probes I7 and I8 in one frame (SPEC_0_6 8.4)."""
+    await a.ok("ST_Pos", "create_dut", path="Plc1/DUTs/ST_Pos", type="struct", declaration="TYPE ST_Pos :\nSTRUCT\n\tnX : INT;\n\tnY : INT;\nEND_STRUCT\nEND_TYPE\n")
+    await a.ok("variables for types", "create_gvl", path="Plc1/GVLs/GVL_Types", declaration="{attribute 'qualified_only'}\nVAR_GLOBAL\n\twName : WSTRING;\n\tsLong : STRING(80);\n"
+               "\tnCount : DINT;\n\tnBig : LINT;\n\tfLevel : LREAL;\n\ttdStart : TIME_OF_DAY;\n\ttRun : TIME;\n\tstPos : ST_Pos;\nEND_VAR\n")
+    await a.ok("VIS_TypeFace", "create_visualization", ["VIS_TypeFace"], path="Plc1/VISUs/VIS_TypeFace")
+    await a.ok("VIS_TypeHost", "create_visualization", ["VIS_TypeHost"], path="Plc1/VISUs/VIS_TypeHost")
+    await a.refused("a parameter named like a type", "set_visualization_interface", ["is the name of a type"], path="VIS_TypeFace", declaration="VAR_INPUT\n    usint : USINT;\nEND_VAR\n")
+    await a.ok("interface with the types", "set_visualization_interface", ["Changed and saved", "sLong : STRING(80);", "tdStart : TIME_OF_DAY;"], path="VIS_TypeFace", declaration=TYPES)
+    commit("types: interface")
+    frame = lambda **values: [dict(type="Frame", x=20, y=20, width=300, height=200, name="frmTypes", props={"Frame reference": "VIS_TypeFace"}, parameters=values)]
+    good = dict(wName='"Tank \u0151"', sLong="GVL_Types.sLong", nCount="GVL_Types.nCount", fLevel="GVL_Types.fLevel", tdStart="GVL_Types.tdStart", tRun="T#5S", stPos="GVL_Types.stPos")
+    await a.refused("STRING into WSTRING", "add_visu_elements", ["has the type WSTRING", "STRING(80)"], path="VIS_TypeHost", elements=frame(**{**good, "wName": "GVL_Types.sLong"}))
+    await a.refused("single-quoted literal into WSTRING", "add_visu_elements", ["double quotes"], path="VIS_TypeHost", elements=frame(**{**good, "wName": "'Tank'"}))
+    await a.refused("LINT into DINT", "add_visu_elements", ["more bits"], path="VIS_TypeHost", elements=frame(**{**good, "nCount": "GVL_Types.nBig"}))
+    await a.refused("a number into a structure", "add_visu_elements", ["ST_Pos"], path="VIS_TypeHost", elements=frame(**{**good, "stPos": "GVL_Types.nCount"}))
+    check("refusals change nothing", status() == "", status())
+    text = await a.ok("frame with the types", "add_visu_elements", ['(Frame "frmTypes")'], path="VIS_TypeHost", elements=frame(**good))
+    check("no ASCII note for a WSTRING", "WSTRING keeps them" not in text, text)
+    await a.ok("types are shown", "get_visualization", ["tdStart : TIME_OF_DAY := GVL_Types.tdStart", "wName : WSTRING := \"Tank \u0151\"", "sLong : STRING(80) := GVL_Types.sLong"], path="VIS_TypeHost")
+    check("long name in the node", '<v n="QualifiedName">"TIME_OF_DAY"</v>' in (PLC / "VISUs/VIS_TypeHost.TcVIS").read_text(encoding="utf-8-sig"))
+    await a.ok("types build", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the types", not modal_windows(pid))
+    commit("types: frame")
+
+
 async def change(a):
     await a.ok("dry run of a rename of a framed one", "rename_object", ["Dry run: the rename would be refused", "shown in frames of Plc1/VISUs/VIS_Page", "Dry run, nothing was changed"],
                path="VIS_Part", newName="VIS_Other", dryRun=True)
@@ -379,6 +408,7 @@ async def main():
         await edit(a, pid)
         await pages(a, pid)
         await frames(a, pid)
+        await types(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed after editing")
@@ -389,6 +419,7 @@ async def main():
         check("no dialog with the edited elements", not modal_windows(pid))
         await a.ok("builds after reopening", "compile_project", ['"succeeded"', '"errors": 0'])
         await a.ok("pages after reopening", "get_visualization", ["change shown visualization to VIS_NavTwo"], path="VIS_Nav1", element="btnTo2")
+        await a.ok("types after reopening", "get_visualization", ["tdStart : TIME_OF_DAY := GVL_Types.tdStart"], path="VIS_TypeHost")
         await a.ok("frames after reopening", "get_visualization", ["GVL_Par.afbTank[GVL_Par.nIndex]", "sTitle : STRING := 'Tank \u0151'"], path="VIS_Host")
         commit("built after reopening")
         await change(a)

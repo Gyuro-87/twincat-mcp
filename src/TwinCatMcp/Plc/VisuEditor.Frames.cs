@@ -56,7 +56,7 @@ public sealed partial class VisuEditor
         var parameters = reference.Details;
         if (parameters.Count != targetInterface.Count
             || parameters.Zip(targetInterface).Any(p => !p.First.Name.Equals(p.Second.Name, StringComparison.OrdinalIgnoreCase) || p.First.InOut != p.Second.InOut
-                || !p.First.Type.Equals(p.Second.Type, StringComparison.OrdinalIgnoreCase)))
+                || !VisuFrames.QualifiedName(p.First.Type).Equals(VisuFrames.QualifiedName(p.Second.Type), StringComparison.OrdinalIgnoreCase)))
         {
             throw new ToolException($"The parameters of '{frame.Name}' ({string.Join(", ", parameters.Select(p => $"{p.Name} : {p.Type}"))}) do not match the interface of "
                 + $"{reference.Name} ({string.Join(", ", targetInterface.Select(p => $"{p.Name} : {p.Type}"))}). The user updates the frame references in XAE first. Nothing was changed.");
@@ -229,8 +229,8 @@ public sealed partial class VisuEditor
             "  <v n=\"BasicTypeNodeAcceptsExpression\">true</v>", "  <n n=\"BasicTypeNodeFastAccess\" />", "  <a n=\"BasicTypeNodeEnumValues\" et=\"String\" />",
             "  <n n=\"EnumValueDisplayTextIds\" />", "  <n n=\"EnumValueVisibilityAttributeValues\" />", "  <n n=\"EnumValueLibraryId\" />",
             "  <n n=\"DynamicEnumMemberVisibilityCheckerTypeGuid\" />", "  <l n=\"TypeNodeChildren\" t=\"ArrayList\" />",
-            "  <o n=\"TypeNodeType\" t=\"TypeNodeType\">", $"    <v n=\"TypeClass\" t=\"TypeClass\">{typeClass}</v>", $"    <v n=\"QualifiedName\">{Quote(parameter.Type)}</v>",
-            $"    <v n=\"Name\">{Quote(parameter.Type)}</v>", "  </o>", $"  <v n=\"TypeNodeName\">{Quote(parameter.Name)}</v>",
+            "  <o n=\"TypeNodeType\" t=\"TypeNodeType\">", $"    <v n=\"TypeClass\" t=\"TypeClass\">{typeClass}</v>", $"    <v n=\"QualifiedName\">{Quote(VisuFrames.QualifiedName(parameter.Type))}</v>",
+            $"    <v n=\"Name\">{Quote(VisuFrames.QualifiedName(parameter.Type))}</v>", "  </o>", $"  <v n=\"TypeNodeName\">{Quote(parameter.Name)}</v>",
             "  <o n=\"TypeNodeAttributes\" t=\"TypeNodeAttributes2\">", "    <v n=\"AttrFlags\">0UL</v>", "    <d n=\"TypeNodeAttributesData\" t=\"CaseInsensitiveHashtable\" />",
             "    <v n=\"ConvDone\">true</v>", "  </o>", $"  <v n=\"TypeNodeId\" t=\"Int16\">{255 + index}</v>", $"  <v n=\"TypeNodeIdLong\">{ParameterId(parameter.Name)}L</v>",
             "  <n n=\"LibraryId\" />", "  <n n=\"DisplayTextId\" />", "  <n n=\"DescriptionTextID\" />", "  <v n=\"DescriptionUseParent\">false</v>", "</o>",

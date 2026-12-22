@@ -6,19 +6,51 @@ namespace TwinCatMcp.Plc;
 public sealed record VisuParameter(string Name, bool InOut, string Type);
 
 /// <summary>
-/// The interface of a visualization and the values of frame parameters (SPEC_0_6 8.3, dev/PROBES.md I1 - I6). Only the forms
-/// that the probes showed are written: VAR_INPUT and VAR_IN_OUT blocks with one "name : TYPE;" per line.
+/// The interface of a visualization and the values of frame parameters (SPEC_0_6 8.3 and 8.4, dev/PROBES.md I1 - I8). Only the
+/// forms that the probes showed are written: VAR_INPUT and VAR_IN_OUT blocks with one "name : TYPE;" per line.
 /// </summary>
 public static partial class VisuFrames
 {
-    /// <summary>TypeClass of a VAR_INPUT of an elementary type, as XAE 4024.78 writes it (I2). Every VAR_IN_OUT is "Reference".</summary>
-    private static readonly Dictionary<string, string> Elementary = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>
+    /// TypeClass and QualifiedName of a VAR_INPUT of an elementary type, as XAE 4024.78 writes them (I2, I7, I8). Every VAR_IN_OUT
+    /// is "Reference". XAE writes TOD and DT with their long names.
+    /// </summary>
+    private static readonly Dictionary<string, (string TypeClass, string Name)> Elementary = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["BOOL"] = "Bool", ["INT"] = "Int", ["REAL"] = "Real", ["STRING"] = "String",
+        ["BOOL"] = ("Bool", "BOOL"), ["BYTE"] = ("Byte", "BYTE"), ["WORD"] = ("Word", "WORD"), ["DWORD"] = ("DWord", "DWORD"), ["LWORD"] = ("LWord", "LWORD"),
+        ["SINT"] = ("SInt", "SINT"), ["USINT"] = ("USInt", "USINT"), ["INT"] = ("Int", "INT"), ["UINT"] = ("UInt", "UINT"),
+        ["DINT"] = ("DInt", "DINT"), ["UDINT"] = ("UDInt", "UDINT"), ["LINT"] = ("LInt", "LINT"), ["ULINT"] = ("ULInt", "ULINT"),
+        ["REAL"] = ("Real", "REAL"), ["LREAL"] = ("LReal", "LREAL"), ["STRING"] = ("String", "STRING"), ["WSTRING"] = ("WString", "WSTRING"),
+        ["TIME"] = ("Time", "TIME"), ["LTIME"] = ("LTime", "LTIME"), ["DATE"] = ("Date", "DATE"),
+        ["TOD"] = ("TimeOfDay", "TIME_OF_DAY"), ["TIME_OF_DAY"] = ("TimeOfDay", "TIME_OF_DAY"),
+        ["DT"] = ("DateAndTime", "DATE_AND_TIME"), ["DATE_AND_TIME"] = ("DateAndTime", "DATE_AND_TIME"),
     };
 
-    [GeneratedRegex(@"^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z_][A-Za-z0-9_.]*)\s*;$")]
+    /// <summary>Bits of the integers and bit strings, for the refusal of a narrowing (I8).</summary>
+    private static readonly Dictionary<string, int> Bits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SINT"] = 8, ["USINT"] = 8, ["BYTE"] = 8, ["INT"] = 16, ["UINT"] = 16, ["WORD"] = 16, ["DINT"] = 32, ["UDINT"] = 32, ["DWORD"] = 32,
+        ["LINT"] = 64, ["ULINT"] = 64, ["LWORD"] = 64,
+    };
+
+    private const string Possible = "possible for a VAR_INPUT are BOOL, the integers and bit strings, REAL, LREAL, STRING, STRING(n), WSTRING, TIME, LTIME, DATE, TOD, DT, "
+        + "and an enumeration, structure or alias of the PLC project; any type by VAR_IN_OUT";
+
+    [GeneratedRegex(@"^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z_][A-Za-z0-9_.]*(?:\(\s*[A-Za-z0-9_.]+\s*\))?)\s*;$")]
     private static partial Regex Declaration();
+
+    /// <summary>STRING or WSTRING with a length, as STRING(80) or STRING(GVL_Const.nLen); the base and the length.</summary>
+    [GeneratedRegex(@"^(W?STRING)\s*\(\s*([A-Za-z0-9_.]+)\s*\)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Sized();
+
+    /// <summary>The type as XAE names it in the node of a parameter (I7, I8): long names of TOD and DT, a length without spaces.</summary>
+    public static string QualifiedName(string type)
+    {
+        var text = type.Trim();
+        return Elementary.TryGetValue(text, out var e) ? e.Name
+            : Sized().Match(text) is { Success: true } m ? $"{m.Groups[1].Value.ToUpperInvariant()}({m.Groups[2].Value})"
+            : text;
+    }
 
     /// <summary>
     /// The parameters, or a reason why the interface has a form that the server does not write: comments, initial values,
@@ -60,7 +92,7 @@ public static partial class VisuFrames
                 continue;
             }
 
-            if (Declaration().Match(line) is not { Success: true } m)
+            if (Declaration().Match(line) is not { Success: true } m || (m.Groups[2].Value.Contains('(') && !Sized().IsMatch(m.Groups[2].Value)))
             {
                 problem = $"'{line}' is not of the form 'name : TYPE;' (comments, initial values, arrays and several names on a line are not supported)";
                 return [];
@@ -112,15 +144,26 @@ public static partial class VisuFrames
 
         if (Elementary.TryGetValue(parameter.Type, out var elementary))
         {
-            return elementary;
+            return elementary.TypeClass;
         }
 
-        if (kindOf(parameter.Type) == PlcKinds.Enum)
+        if (Sized().Match(parameter.Type) is { Success: true } sized)
+        {
+            if (sized.Groups[1].Value.Equals("STRING", StringComparison.OrdinalIgnoreCase))
+            {
+                return "String";
+            }
+
+            problem = $"a VAR_INPUT of the type {parameter.Type} was not probed (WSTRING with a length); {Possible}";
+            return null;
+        }
+
+        if (kindOf(parameter.Type) is PlcKinds.Enum or PlcKinds.Struct or PlcKinds.Alias)
         {
             return "Userdef";
         }
 
-        problem = $"a VAR_INPUT of the type {parameter.Type} was not probed; possible are BOOL, INT, REAL, STRING, an enumeration of the PLC project, and any type by VAR_IN_OUT";
+        problem = $"a VAR_INPUT of the type {parameter.Type} was not probed, or the type is not in the PLC project; {Possible}";
         return null;
     }
 
@@ -167,6 +210,8 @@ public static partial class VisuFrames
     }
 
     /// <summary>True for a STRING literal with a letter outside ASCII, which a STRING keeps in a code page of one byte per letter.</summary>
+    public static bool IsString(string type) => Family(type) == "STRING";
+
     public static bool HasNonAsciiString(string expression) =>
         PlcDeclaration.Tokenize(expression).Any(t => t.Kind == StKind.Literal && t.Text.StartsWith('\'') && t.Text.Any(c => c > 127));
 
@@ -174,11 +219,17 @@ public static partial class VisuFrames
     /// Why the value cannot be given to the parameter, or null. type is the declared type of the value when the variable check
     /// knows it (a single variable), otherwise null. Only certain differences are refused; the rest the build decides.
     /// </summary>
-    public static string? Refusal(VisuParameter parameter, string value, string? type)
+    public static string? Refusal(VisuParameter parameter, string value, string? type, Func<string, int?>? kindOf = null)
     {
         if (parameter.InOut && !IsVariable(value))
         {
             return $"the VAR_IN_OUT {parameter.Name} needs a variable, also an array element; '{value}' is a literal or an expression (XAE: \"must not be assigned\")";
+        }
+
+        var wanted = Family(parameter.Type);
+        if (!parameter.InOut && wanted == "WSTRING" && PlcDeclaration.Tokenize(value) is [{ Kind: StKind.Literal } literal] && literal.Text.StartsWith('\''))
+        {
+            return $"{parameter.Name} is a WSTRING; give the literal in double quotes (\"{literal.Text[1..^1]}\"), XAE does not convert a STRING literal";
         }
 
         if (type is null)
@@ -186,27 +237,34 @@ public static partial class VisuFrames
             return null;
         }
 
-        var wanted = Family(parameter.Type);
-        var given = Family(type);
+        var differ = $"{parameter.Name} has the type {parameter.Type}, '{value}' has the type {type}";
         if (parameter.InOut)
         {
-            return Base(type).Equals(Base(parameter.Type), StringComparison.OrdinalIgnoreCase) ? null
-                : $"the VAR_IN_OUT {parameter.Name} has the type {parameter.Type}, '{value}' has the type {type}";
+            return Base(type).Equals(Base(parameter.Type), StringComparison.OrdinalIgnoreCase) ? null : $"the VAR_IN_OUT {differ}";
         }
 
-        // An enumeration and a number may convert into each other; that the build decides.
-        var open = (wanted, given) is ("number", "number") or ("named", "number") or ("number", "named");
-        return open || (wanted == given && (wanted != "named" || Base(type).Equals(parameter.Type, StringComparison.OrdinalIgnoreCase))) ? null
-            : $"{parameter.Name} has the type {parameter.Type}, '{value}' has the type {type}";
+        // Only what the build of probe I8 refused; other pairs are left to the build.
+        var given = Family(type);
+        return (wanted, given) switch
+        {
+            ("STRING", "WSTRING") or ("WSTRING", "STRING") => differ,
+            ("integer", "integer") => Bits[Base(type)] > Bits[Base(parameter.Type)] ? $"{differ}, which has more bits" : null,
+            ("time", "integer" or "real") => differ,
+            ("named", "integer" or "real" or "bool" or "STRING" or "WSTRING" or "time") when kindOf?.Invoke(parameter.Type) == PlcKinds.Struct => differ,
+            ("named", "named") when kindOf?.Invoke(parameter.Type) is PlcKinds.Struct or PlcKinds.Enum
+                && !Base(type).Equals(parameter.Type, StringComparison.OrdinalIgnoreCase) => differ,
+            _ => null,
+        };
     }
 
-    /// <summary>STRING(80) and STRING are one family; so are the numbers, which the compiler may convert.</summary>
+    /// <summary>Families of types for the comparison of values (I8).</summary>
     private static string Family(string type) => Base(type).ToUpperInvariant() switch
     {
         "BOOL" => "bool",
         "STRING" or "WSTRING" => Base(type).ToUpperInvariant(),
-        "SINT" or "INT" or "DINT" or "LINT" or "USINT" or "UINT" or "UDINT" or "ULINT" or "BYTE" or "WORD" or "DWORD" or "LWORD" or "REAL" or "LREAL" => "number",
-        "TIME" or "LTIME" or "DATE" or "TOD" or "DT" or "TIME_OF_DAY" or "DATE_AND_TIME" => Base(type).ToUpperInvariant(),
+        var b when Bits.ContainsKey(b) => "integer",
+        "REAL" or "LREAL" => "real",
+        "TIME" or "LTIME" or "DATE" or "TOD" or "DT" or "TIME_OF_DAY" or "DATE_AND_TIME" => "time",
         _ => "named",
     };
 

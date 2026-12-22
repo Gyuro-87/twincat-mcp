@@ -87,9 +87,20 @@ public sealed class VisuFrameTests
         Assert.Equal("Userdef", Of("e", false, "E_X", PlcKinds.Enum));
         Assert.Equal("Reference", Of("f", true, "FB_X"));
         Assert.Equal("Reference", Of("n", true, "DINT"));
-        Assert.Null(Of("w", false, "WSTRING"));
-        Assert.Null(Of("d", false, "DINT"));
-        Assert.Null(Of("st", false, "ST_X", PlcKinds.Struct));
+        Assert.Equal("WString", Of("w", false, "WSTRING"));
+        Assert.Equal("DInt", Of("d", false, "DINT"));
+        Assert.Equal("TimeOfDay", Of("t", false, "TOD"));
+        Assert.Equal("String", Of("s", false, "STRING(GVL_Const.nLen)"));
+        Assert.Equal("Userdef", Of("st", false, "ST_X", PlcKinds.Struct));
+        Assert.Equal("Userdef", Of("a", false, "T_X", PlcKinds.Alias));
+        Assert.Null(Of("w", false, "WSTRING(20)"));
+        Assert.Null(Of("u", false, "U_X", PlcKinds.Union));
+        Assert.Null(Of("f", false, "FB_X", PlcKinds.FunctionBlock));
+        Assert.Null(Of("l", false, "LDATE"));
+        Assert.Equal("TIME_OF_DAY", VisuFrames.QualifiedName("tod"));
+        Assert.Equal("DATE_AND_TIME", VisuFrames.QualifiedName("DT"));
+        Assert.Equal("STRING(80)", VisuFrames.QualifiedName("STRING( 80 )"));
+        Assert.Equal("ST_X", VisuFrames.QualifiedName("ST_X"));
     }
 
     [Theory]
@@ -116,10 +127,60 @@ public sealed class VisuFrameTests
         Assert.Null(VisuFrames.Refusal(box, "GVL.afb[GVL.n]", null));
         Assert.Null(VisuFrames.Refusal(speed, "GVL.n + 1", null)); // I4: an expression builds
         Assert.Null(VisuFrames.Refusal(speed, "GVL.f", "REAL"));
-        Assert.Contains("STRING", VisuFrames.Refusal(speed, "GVL.s", "STRING(80)"));
+        Assert.Null(VisuFrames.Refusal(speed, "GVL.s", "STRING(80)")); // not built in I8: left to the build
         Assert.Null(VisuFrames.Refusal(text, "GVL.s", "STRING(80)"));
         Assert.True(VisuFrames.HasNonAsciiString("'Tank ő'"));
+        Assert.False(VisuFrames.IsString("WSTRING"));
+        Assert.True(VisuFrames.IsString("STRING(80)"));
         Assert.False(VisuFrames.HasNonAsciiString("GVL.sŐ"));
+    }
+
+    [Theory]
+    [InlineData("WSTRING", "GVL.s", "STRING(80)", true)]
+    [InlineData("STRING(80)", "GVL.w", "WSTRING", true)]
+    [InlineData("STRING(80)", "'Tank ő'", null, false)]
+    [InlineData("WSTRING", "'Tank ő'", null, true)]
+    [InlineData("WSTRING", "\"Tank ő\"", null, false)]
+    [InlineData("T_Name", "GVL.s", "STRING(80)", false)]
+    [InlineData("TIME", "GVL.n", "DINT", true)]
+    [InlineData("TIME", "T#5S", null, false)]
+    [InlineData("LREAL", "GVL.n", "INT", false)]
+    [InlineData("DWORD", "GVL.n", "DINT", false)]
+    [InlineData("UINT", "GVL.n", "UDINT", true)]
+    [InlineData("DINT", "GVL.n", "LINT", true)]
+    [InlineData("BYTE", "GVL.n", "WORD", true)]
+    [InlineData("SINT", "300", null, false)]
+    [InlineData("ST_Box", "GVL.n", "INT", true)]
+    [InlineData("ST_Box", "GVL.st", "ST_Other", true)]
+    [InlineData("E_Mode", "GVL.n", "INT", false)]
+    public void Conversions_are_refused_as_in_probe_i8(string parameterType, string value, string? valueType, bool refused)
+    {
+        int? Kind(string t) => t switch { "ST_Box" => PlcKinds.Struct, "T_Name" => PlcKinds.Alias, "E_Mode" => PlcKinds.Enum, _ => null };
+        var refusal = VisuFrames.Refusal(new VisuParameter("p", false, parameterType), value, valueType, Kind);
+        Assert.Equal(refused, refusal is not null);
+    }
+
+    [Theory]
+    [InlineData("VIS_Types", "VIS_TypesHand")]
+    [InlineData("VIS_Types2", "VIS_Types2Hand")]
+    public void New_frame_of_every_probed_type_equals_the_hand_frame(string target, string hand)
+    {
+        var parameters = VisuFrames.Parse(VisuDocument.Parse(Fixture(target)).Interface, out var problem);
+        Assert.Null(problem);
+        var handText = Fixture(hand);
+        var reference = Assert.Single(Frame(handText).References);
+        var values = reference.Details.ToDictionary(d => d.Name, d => d.Value);
+        int? Kind(string t) => t switch { "ST_Box" => PlcKinds.Struct, "T_Name" => PlcKinds.Alias, _ => null };
+        var frame = new NewFrameParameters(parameters.Select(p => (p, VisuFrames.TypeClass(p, Kind, out _)!)).ToList(), values);
+        var after = Change(HostEmpty, e => e.Add(new NewVisuElement("Frame", 10, 10, 200, 100, "frmNew",
+            Props: new Dictionary<string, string?> { [VisuEditor.FrameReference] = target }, Parameters: frame)));
+        Assert.Equal(Parts(handText, parameters), Parts(after, parameters));
+        Assert.Equal(values, Assert.Single(Frame(after).References).Details.ToDictionary(d => d.Name, d => d.Value));
+
+        // TOD in the interface, TIME_OF_DAY in the frame: still the same parameters.
+        var uid = Frame(handText).Uid;
+        var changed = Change(handText, e => e.SetParameters(uid, new Dictionary<string, string?> { [parameters[0].Name] = values[parameters[0].Name] }, parameters, target));
+        Assert.All(Frame(changed).References[0].Details, d => Assert.Null(d.Disagree));
     }
 
     [Fact]
@@ -244,10 +305,12 @@ public sealed class VisuFrameTests
     /// The member 2473092364 and the members of the parameters with blank values and type names left out: the server and XAE may
     /// name a type of the same definition differently (dev/PROBES.md I3).
     /// </summary>
-    private static string Parts(string text)
+    private static string Parts(string text) => Parts(text, FaceParameters());
+
+    private static string Parts(string text, IReadOnlyList<VisuParameter> parameters)
     {
         var parts = new List<XElement> { new(Member(text, VisuEditor.FirstReference)!) };
-        parts.AddRange(FaceParameters().Select(p => Member(text, VisuEditor.ParameterId(p.Name))).OfType<XElement>().Select(x => new XElement(x)));
+        parts.AddRange(parameters.Select(p => Member(text, VisuEditor.ParameterId(p.Name))).OfType<XElement>().Select(x => new XElement(x)));
         foreach (var e in parts.SelectMany(p => p.DescendantsAndSelf()))
         {
             e.Attribute("t")?.Remove();

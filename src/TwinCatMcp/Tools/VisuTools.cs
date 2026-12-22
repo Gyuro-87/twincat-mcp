@@ -296,9 +296,20 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             foreach (var parameter in parameters)
             {
                 Declarations.CheckName(parameter.Name);
-                if (!Elementary.Contains(parameter.Type) && w.Visualizations.KindOf(node, parameter.Type) is null)
+                if (Elementary.Contains(parameter.Name))
+                {
+                    // XAE reads such a name as the type: parse errors without a source (dev/PROBES.md I8).
+                    throw new ToolException($"{parameter.Name} is the name of a type, which a parameter cannot have. Nothing was changed.");
+                }
+
+                var baseType = parameter.Type.Split('(')[0].Trim();
+                if (!Elementary.Contains(baseType) && w.Visualizations.KindOf(node, parameter.Type) is null)
                 {
                     notes.Add($"{parameter.Name} : {parameter.Type}: the type is not in this PLC project (a library type?), not checked.");
+                }
+                else if (VisuFrames.TypeClass(parameter, t => w.Visualizations.KindOf(node, t), out var limit) is null)
+                {
+                    notes.Add($"{parameter.Name} : {parameter.Type}: a frame made by this server cannot pass it ({limit}).");
                 }
             }
 
@@ -604,12 +615,12 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 
         var text = value.Trim();
         var result = visualizations.CheckExpression(node, text, Visualizations.Read(node).Interface);
-        if (VisuFrames.Refusal(parameter, text, result.State == VariableState.Found ? result.Type : null) is { } refusal)
+        if (VisuFrames.Refusal(parameter, text, result.State == VariableState.Found ? result.Type : null, t => visualizations.KindOf(node, t)) is { } refusal)
         {
             throw new ToolException($"'{element}': {refusal}. Nothing was changed.");
         }
 
-        if (VisuFrames.HasNonAsciiString(text))
+        if (VisuFrames.IsString(parameter.Type) && VisuFrames.HasNonAsciiString(text))
         {
             notes.Add($"Note: {parameter.Name} of '{element}' gets a STRING literal with letters outside ASCII. A STRING keeps one byte per letter in the code page of the "
                 + "PLC, so such letters may show wrong; a WSTRING keeps them. The server gives a literal no text id, as XAE does.");

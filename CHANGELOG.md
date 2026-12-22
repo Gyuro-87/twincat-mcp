@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.8 - 2026-12-22
+
+More types of frame parameters, section 8.4 of `dev/SPEC_0_6.md` (probes I7 and I8, `dev/PROBES.md`).
+
+### Added
+
+- A frame passes a `VAR_INPUT` of the types `WSTRING`, `STRING(n)` (also with a constant), `SINT`, `USINT`, `UINT`, `DINT`, `UDINT`, `LINT`, `ULINT`, `BYTE`, `WORD`, `DWORD`, `LWORD`, `LREAL`, `TIME`, `LTIME`, `DATE`, `TOD`, `DT`, and a structure or alias of the PLC project, in the form XAE writes (`TOD` and `DT` with their long names in the frame). The nodes equal those of frames made by hand. Not verified at runtime.
+- `set_visualization_interface` takes `STRING(n)` and `WSTRING(n)`, refuses a parameter named like a type, and notes a type that a frame cannot pass.
+
+### Changed
+
+- Values of frame parameters are compared as the build of probe I8 compares them: `STRING` and `WSTRING` into each other, a number into a time or date, an integer into one of fewer bits, a number into a structure and a single-quoted literal into a `WSTRING` are refused; `STRING(n)` into another length or an alias, and other pairs are left to the build (0.6.7 refused every mismatch of a family, also a `STRING(80)` into an alias).
+- The note on letters outside ASCII comes only for a `STRING` parameter.
+
 ## 0.6.7 - 2026-12-22
 
 Frames with parameters, section 8 of `dev/SPEC_0_6.md` (probes I1 - I6 of M24, `dev/PROBES.md`). Gates G8 and G9 opened, G11 stayed closed.
