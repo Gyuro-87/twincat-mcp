@@ -378,3 +378,29 @@ Throwaway project, one page made by the server, then changed by the maintainer i
 - XAE set member 2597686782 to `true` on both elements that were changed by hand.
 - The Properties window of XAE shows `GenElemInst_2` as the name of the element, not the name that the server gave (`recTooltip`, stored as `VisualElementName`). Where XAE shows `VisualElementName` was not checked.
 
+
+## Rename of a variable list: what XAE renames, and the doubled name (0.6.4, probe H9-1)
+
+2026-12-21, 4024.78. Pilot B3 step 3.9: `rename_object` of a qualified variable list (`{attribute 'qualified_only'}`, constants) to a name that starts with the old one gave `New.New.nX` at 39 places and 67 build errors, while the reply said success. H9-1 renamed the list through COM without the server (`ITcSmTreeItem.Name`, as the server does), then with 0.6.3, and read the text through COM and the files after each step. Uses: simple array bound, expression bound `ARRAY[0..(L.n - 1)]`, `STRING(L.n)` length, subrange `INT(0..L.n)`, `AT %I*` array, `FOR` loop and function argument in code, in a variable list, a structure, an alias, an FB (input and local) and a program.
+
+**What XAE does itself** (small throwaway project, with several pairs of names, also with objects edited and saved before the rename):
+
+| Use | Text through COM right after the rename | File |
+|---|---|---|
+| Simple array bound, `STRING` length, alias `STRING(L.n)`, `AT` array, code | renamed | only after the save |
+| Expression bound `ARRAY[0..(L.n - 1)]` | **left** | left |
+| Subrange `INT(0..L.n)` (pilot H4) | **left** | left |
+
+After the save and a build the leftovers stay: 11 errors. 0.6.3 corrects both kinds and builds with 0 errors. The file of a variable list or structure is not written at once here, unlike a text write (hard fact 5): the rename reaches the disk only with the save.
+
+**The doubled name is made by XAE, not by the server.** On a throwaway copy of the pilot project, in the state before step 3.9, the same rename through COM alone gives `New.New.nX` in the text right after the rename (16 places in 4 objects read), and 39 places in 15 files after the save: every array bound, `STRING` length and use in code. Only the 9 subranges keep the old name; 0.6.3 renamed exactly these 9, and nothing else. So the server's correction was right; it did not see the doubled name.
+
+| Copy of the pilot project | Doubled | Left |
+|---|---|---|
+| new name starts with the old one | 39 | 9 subranges |
+| same, after deleting the only visualization element that named the list | 39 | 9 |
+| new name does not start with the old one | 0 | 9 subranges |
+
+Not reproduced in the small project with the same pair of names, nor with another pair where the new name starts with the old one: 0 doubled. What in the pilot project makes XAE double the name is **not known**: not the names, not objects edited before, not the visualization element. A build does not change the text further (`.tmcRefac` is written, the text stays).
+
+Consequences for 0.6.4: the doubled form cannot be prevented by the server; it must be found after the save. `RenameLeftovers` takes every array bound, but after XAE's rename only the expression bounds still have the old name, so it changes nothing wrong. The check of SPEC_0_6 5.1 rule 4 is the defence.
