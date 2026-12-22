@@ -10,7 +10,14 @@ namespace TwinCatMcp.Tools;
 
 public sealed record VisuChange(
     [property: Description("uid (GenElemInst_2) or unique name of the element.")] string Element,
-    [property: Description("Values by property path, e.g. {\"Position.X\": 20, \"Texts.Text\": \"Start\", \"Colors.Normal state.Fill color\": \"#FFCC00\"}.")] Dictionary<string, JsonElement> Props);
+    [property: Description("Values by property path, e.g. {\"Position.X\": 20, \"Texts.Text\": \"Start\", \"Colors.Normal state.Fill color\": \"#FFCC00\"}.")] Dictionary<string, JsonElement>? Props = null,
+    [property: Description("One change of page, or [] to remove it. Other kinds of actions are kept and refused.")] VisuActionInput[]? Actions = null);
+
+public sealed record VisuActionInput(
+    [property: Description("ChangeShownVisualization, the only type.")] string Type,
+    [property: Description("Target visualization of the same PLC project, without parameters.")] string? Visualization = null,
+    [property: Description("Instead of a target: a STRING variable that holds the name of the visualization at runtime.")] string? VisualizationExpression = null,
+    [property: Description("OnMouseClick, the only event.")] string Event = "OnMouseClick");
 
 public sealed record VisuNew(
     [property: Description("Rectangle, RoundedRectangle, Ellipse, Line, Button, TextField, Lamp or Frame.")] string Type,
@@ -20,7 +27,8 @@ public sealed record VisuNew(
     int Height,
     [property: Description("Name in the element list; default: the type with a number. Not for a Line.")] string? Name = null,
     [property: Description("Label. Not for a Lamp.")] string? Text = null,
-    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}.")] Dictionary<string, JsonElement>? Props = null);
+    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}.")] Dictionary<string, JsonElement>? Props = null,
+    [property: Description("One change of page: [{\"type\": \"ChangeShownVisualization\", \"visualization\": \"VIS_Page2\"}].")] VisuActionInput[]? Actions = null);
 
 /// <summary>PLC visualizations (.TcVIS), SPEC_0_5 sections 4.1 and 4.2.</summary>
 [McpServerToolType]
@@ -163,7 +171,10 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
                 text.Append(CultureInfo.InvariantCulture, $"and {libraries.Count} library files ({libraries.Sum(f => f.Value) / 1e6:F0} MB) in _Libraries.\n");
             }
 
-            return text.Append("A build checks visualizations only if the PLC project has a client (TargetVisualization, WebVisualization). The user adds a client in XAE.").ToString();
+            var start = AfterTheChange(() => writer.Visualizations.StartNote(project.Path), "the start visualization");
+            return text.Append(start)
+                .Append(writer.Visualizations.HasClient(project.Path) ? "" : "A build checks visualizations only if the PLC project has a client (TargetVisualization, WebVisualization). The user adds a client in XAE.")
+                .ToString();
         }, cancellationToken, ProjectTools.ConnectTimeout);
 
     [McpServerTool(Name = "update_visu_elements", Destructive = true, OpenWorld = false)]
@@ -174,11 +185,24 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         [Description(HashHelp)] string? expectedHash = null,
         [Description(DryRunHelp)] bool dryRun = false,
         CancellationToken cancellationToken = default)
-        => ChangeAsync("update_visu_elements", path, expectedHash, dryRun, changes.Length, (_, _, editor) =>
+        => ChangeAsync("update_visu_elements", path, expectedHash, dryRun, changes.Length, (visualizations, node, editor) =>
         {
             foreach (var change in changes)
             {
-                editor.Update(change.Element, Values(change.Props));
+                if (change.Props is null && change.Actions is null)
+                {
+                    throw new ToolException($"Give props or actions for '{change.Element}'. Nothing was changed.");
+                }
+
+                if (change.Props is not null)
+                {
+                    editor.Update(change.Element, Values(change.Props));
+                }
+
+                if (change.Actions is not null)
+                {
+                    editor.SetAction(change.Element, Action(visualizations, node, change.Actions));
+                }
             }
         }, cancellationToken);
 
@@ -200,7 +224,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
                     CheckReference(visualizations, node, reference);
                 }
 
-                editor.Add(new NewVisuElement(e.Type, e.X, e.Y, e.Width, e.Height, e.Name, e.Text, props));
+                editor.Add(new NewVisuElement(e.Type, e.X, e.Y, e.Width, e.Height, e.Name, e.Text, props, e.Actions is null ? null : Action(visualizations, node, e.Actions)));
             }
         }, cancellationToken);
 
@@ -418,6 +442,53 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         {
             throw new ToolException($"{target.Path} has parameters. Only the user can set such a frame in XAE. Nothing was changed.");
         }
+    }
+
+    /// <summary>
+    /// The change of page as given, checked against the PLC project, because XAE only warns about a wrong target (SPEC_0_6 7.3,
+    /// PROBES M22 N2). The target gets the exact name of the visualization.
+    /// </summary>
+    private static NewVisuAction? Action(Visualizations visualizations, PlcNode node, VisuActionInput[] actions)
+    {
+        if (actions.Length > 1)
+        {
+            throw new ToolException("Only one action per element: a change of page on OnMouseClick. Nothing was changed.");
+        }
+
+        if (actions is not [var action])
+        {
+            return null;
+        }
+
+        var target = action.Visualization?.Trim();
+        if (!string.IsNullOrEmpty(target))
+        {
+            var project = Visualizations.ProjectOf(node);
+            var found = visualizations.Find(project).FirstOrDefault(n => n.Name.Equals(target, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ToolException($"{project} has no visualization '{target}' for the change of page. Nothing was changed.");
+            if (Visualizations.Read(found).Interface.Contains(':'))
+            {
+                throw new ToolException($"{found.Path} has parameters, so it cannot be shown by a change of page. Nothing was changed.");
+            }
+
+            return new NewVisuAction(action.Event, action.Type, found.Name, action.VisualizationExpression);
+        }
+
+        if (action.VisualizationExpression?.Trim() is { Length: > 0 } expression)
+        {
+            var result = visualizations.CheckExpression(node, expression, Visualizations.Read(node).Interface);
+            if (result.State != VariableState.Found || result.Type is null)
+            {
+                throw new ToolException($"visualizationExpression '{expression}' must be a STRING variable that the server can resolve: {result.Reason ?? "it is not a single variable"}. Nothing was changed.");
+            }
+
+            if (!result.Type.StartsWith("STRING", StringComparison.OrdinalIgnoreCase) && !result.Type.StartsWith("WSTRING", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ToolException($"visualizationExpression '{expression}' has the type {result.Type}; a STRING is needed. Nothing was changed.");
+            }
+        }
+
+        return new NewVisuAction(action.Event, action.Type, action.Visualization, action.VisualizationExpression);
     }
 
     private static Dictionary<string, string?> Values(Dictionary<string, JsonElement>? props)

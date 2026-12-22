@@ -1,5 +1,5 @@
-"""Live smoke test of milestones M16 and M17 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
-add, change and delete their elements.
+"""Live smoke test of milestones M16, M17 and M23 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
+add, change and delete their elements, and change the page by buttons between three visualizations.
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
@@ -97,11 +97,12 @@ async def create(a, pid):
     await a.refused("unknown folder", "create_visualization", ["not found"], path="Plc1/Nothing/VIS_X")
     await a.ok("listed", "list_visualizations", ["Plc1/VISUs/VIS_Page  0 x 0, 0 elements", "Plc1/VIS_Root  0 x 0, 0 elements"])
     await a.ok("empty one read", "get_visualization", ["0 elements", "VAR_IN_OUT", "hash="], path="VIS_Page")
-    for name in ("VIS_Edit", "VIS_Sub"):
-        await a.ok(name, "create_visualization", [name], path=f"Plc1/VISUs/{name}")
+    await a.ok("VIS_Edit", "create_visualization", ["VIS_Edit"], path="Plc1/VISUs/VIS_Edit")
     add_client(pid)
     await a.ok("save the client", "save_project")
-    await a.ok("builds", "compile_project", ['"succeeded"', '"errors": 0'])
+    await a.ok("with a client and no start visualization", "create_visualization",
+               ["VIS_Sub", "Note: a client of Plc1 has no start visualization", "double-click the client"], path="Plc1/VISUs/VIS_Sub")
+    await a.ok("builds", "compile_project", ['"succeeded"', '"errors": 0', "No start visualization is configured", "A client has no start visualization", "Start visualization."])
     commit("visualizations")
 
 
@@ -218,6 +219,59 @@ async def edit(a, pid):
     commit("edited")
 
 
+async def pages(a, pid):
+    """Three visualizations with buttons between them (SPEC_0_6 7.3)."""
+    await a.ok("variables for pages", "create_gvl", path="Plc1/GVLs/GVL_Pages", declaration="{attribute 'qualified_only'}\nVAR_GLOBAL\n\tsTarget : STRING := 'VIS_Nav1';\n\tnPage : INT;\nEND_VAR\n")
+    for name in ("VIS_Nav1", "VIS_Nav2", "VIS_Nav3"):
+        text = await a.ok(name, "create_visualization", [name], path=f"Plc1/VISUs/{name}")
+        check(f"{name}: the start visualization is set, no note", "Note:" not in text, text)
+    go = lambda target: [dict(type="ChangeShownVisualization", visualization=target)]
+    await a.ok("buttons on VIS_Nav1", "add_visu_elements", ["Changed and saved Plc1/VISUs/VIS_Nav1", '(Button "btnTo2")', '(Button "btnTo3")'], path="VIS_Nav1", elements=[
+        dict(type="Button", x=20, y=20, width=160, height=50, name="btnTo2", text="Page 2", actions=go("vis_nav2")),
+        dict(type="Button", x=20, y=90, width=160, height=50, name="btnTo3", text="By name", actions=[dict(type="ChangeShownVisualization", visualizationExpression="GVL_Pages.sTarget")])])
+    await a.ok("a button on VIS_Nav2", "add_visu_elements", ['(Button "btnTo1")'], path="VIS_Nav2", elements=[dict(type="Button", x=20, y=20, width=160, height=50, name="btnTo1", text="Page 1", actions=go("VIS_Nav1"))])
+    await a.ok("a rectangle on VIS_Nav3", "add_visu_elements", ['(Rectangle "recHome")'], path="VIS_Nav3", elements=[dict(type="Rectangle", x=20, y=20, width=160, height=50, name="recHome", text="Home", actions=go("VIS_Nav1"))])
+    await a.ok("its target changed", "update_visu_elements", ["Action OnMouseClick: change shown visualization to VIS_Nav1 -> change shown visualization to VIS_Nav2"],
+               path="VIS_Nav3", changes=[dict(element="recHome", actions=go("VIS_Nav2"))])
+    await a.ok("its action removed", "update_visu_elements", ["Action OnMouseClick: change shown visualization to VIS_Nav2 -> (none)"], path="VIS_Nav3", changes=[dict(element="recHome", actions=[])])
+    await a.ok("and set again with a move", "update_visu_elements", ["Position.X: 20 -> 30", "(none) -> change shown visualization to VIS_Nav1"],
+               path="VIS_Nav3", changes=[dict(element="recHome", props={"Position.X": 30}, actions=go("VIS_Nav1"))])
+    commit("pages with buttons")
+
+    await a.refused("unknown target", "add_visu_elements", ["no visualization 'VIS_Nowhere'"], path="VIS_Nav3", elements=[dict(type="Button", x=0, y=200, width=9, height=9, actions=go("VIS_Nowhere"))])
+    await a.refused("target with parameters", "update_visu_elements", ["has parameters"], path="VIS_Nav3", changes=[dict(element="recHome", actions=go("VIS_Part"))])
+    await a.refused("expression of another type", "update_visu_elements", ["has the type INT; a STRING is needed"], path="VIS_Nav3",
+                    changes=[dict(element="recHome", actions=[dict(type="ChangeShownVisualization", visualizationExpression="GVL_Pages.nPage")])])
+    await a.refused("expression that is not a variable", "update_visu_elements", ["must be a STRING variable"], path="VIS_Nav3",
+                    changes=[dict(element="recHome", actions=[dict(type="ChangeShownVisualization", visualizationExpression="GVL_Pages.nothing")])])
+    await a.refused("two actions", "update_visu_elements", ["Only one action"], path="VIS_Nav3", changes=[dict(element="recHome", actions=go("VIS_Nav1") + go("VIS_Nav2"))])
+    await a.refused("another event", "update_visu_elements", ["only OnMouseClick"], path="VIS_Nav3",
+                    changes=[dict(element="recHome", actions=[dict(type="ChangeShownVisualization", visualization="VIS_Nav1", event="OnMouseDown")])])
+    await a.refused("another kind", "update_visu_elements", ["only ChangeShownVisualization"], path="VIS_Nav3", changes=[dict(element="recHome", actions=[dict(type="ExecuteST", visualization="VIS_Nav1")])])
+    check("refusals change nothing", status() == "", status())
+
+    text = await a.ok("actions are shown", "get_visualization", ["Action OnMouseClick: change shown visualization to VIS_Nav2", "Action OnMouseClick: change shown visualization to the name in GVL_Pages.sTarget"], path="VIS_Nav1")
+    check("the exact name is written", "to vis_nav2" not in text, text)
+    await a.ok("found as places", "find_references", ["VIS_Nav1 | GenElemInst_1 (Button \"btnTo2\") | Action OnMouseClick: change shown visualization, target | VIS_Nav2"], name="VIS_Nav2")
+    await a.ok("pages build", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the pages", not modal_windows(pid))
+    commit("pages built")
+
+    await a.refused("delete of a target", "delete_object", ["is the target of a change of page", "Plc1/VISUs/VIS_Nav1 | GenElemInst_1 (Button \"btnTo2\")", "Nothing was deleted"], path="VIS_Nav2")
+    check("the refusal changes nothing", status() == "", status())
+    dry = await a.ok("dry run of a rename of a target", "rename_object", ["Dry run", "WARNING: these elements change the page to the name that a variable gives", "GVL_Pages.sTarget"],
+                     path="VIS_Nav2", newName="VIS_NavTwo", dryRun=True)
+    print(dry)
+    text = await a.ok("rename of a target", "rename_object", ["Renamed to Plc1/VISUs/VIS_NavTwo", "btnTo3"], path="VIS_Nav2", newName="VIS_NavTwo")
+    print(text)
+    check("the warning comes first", text.startswith("WARNING: these elements change the page"), text[:300])
+    await a.ok("the target follows", "get_visualization", ["change shown visualization to VIS_NavTwo"], path="VIS_Nav1", element="btnTo2")
+    await a.ok("VIS_Nav3 keeps its target", "get_visualization", ["change shown visualization to VIS_Nav1"], path="VIS_Nav3", element="recHome")
+    await a.ok("builds after the rename", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no old target left", "VIS_Nav2\"" not in (PLC / "VISUs/VIS_Nav1.TcVIS").read_text(encoding="utf-8-sig"))
+    commit("target renamed")
+
+
 async def change(a):
     await a.refused("rename of a framed one", "rename_object", ["shown in frames of Plc1/VISUs/VIS_Page"], path="VIS_Part", newName="VIS_Other")
     check("nothing changed", status() == "", status())
@@ -261,6 +315,7 @@ async def main():
         pid = next(iter(set(shells()) - before))
         await read(a, pid)
         await edit(a, pid)
+        await pages(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed after editing")
@@ -270,6 +325,7 @@ async def main():
         pid = next(iter(set(shells()) - before))
         check("no dialog with the edited elements", not modal_windows(pid))
         await a.ok("builds after reopening", "compile_project", ['"succeeded"', '"errors": 0'])
+        await a.ok("pages after reopening", "get_visualization", ["change shown visualization to VIS_NavTwo"], path="VIS_Nav1", element="btnTo2")
         commit("built after reopening")
         await change(a)
         await a.ok("shutdown_xae", "shutdown_xae")

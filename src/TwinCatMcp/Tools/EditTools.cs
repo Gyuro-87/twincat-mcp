@@ -134,6 +134,15 @@ public sealed class EditTools(ChangeRunner runner)
 
             // Places that XAE does not rename and this server cannot change, such as the configuration of a table (SPEC_0_6 6.2).
             var asText = usesBefore.Where(u => u.Hit.IsText).ToList();
+
+            // A change of page by an expression finds the visualization by name at runtime (SPEC_0_6 7.3).
+            var byExpression = node.Kind == PlcKinds.Visualization && !newName.Equals(oldName, StringComparison.OrdinalIgnoreCase)
+                ? w.Visualizations.ExpressionTargets(project)
+                : [];
+            var expressionWarning = byExpression.Count > 0
+                ? $"WARNING: these elements change the page to the name that a variable gives at runtime. Where it gives '{oldName}', it must give '{newName}' after the rename; "
+                    + $"the server cannot see the values:\n{string.Join('\n', byExpression)}"
+                : null;
             if (dryRun)
             {
                 var known = usesBefore.Count - asText.Count;
@@ -142,10 +151,11 @@ public sealed class EditTools(ChangeRunner runner)
                     + (asText.Count > 0
                         ? $"\nThese places in visualizations will keep {oldName}: XAE does not rename them and this server cannot change them (a text match in the saved file). "
                             + $"After the rename the user must change them by hand in XAE; for a table: open its configuration and set the array variable again.\n{Places(asText)}"
-                        : "No place in visualizations that would keep the old name.");
+                        : "No place in visualizations that would keep the old name.")
+                    + (expressionWarning is null ? "" : $"\n{expressionWarning}");
             }
 
-            var top = new List<string>();
+            var top = expressionWarning is null ? new List<string>() : [expressionWarning];
             var reply = w.ChangeStructure(_ =>
             {
                 var before = Snapshot(w);
@@ -156,7 +166,7 @@ public sealed class EditTools(ChangeRunner runner)
                     .ToList();
                 return $"Renamed to {newPath} and saved. "
                     + (changed.Count > 0 ? $"XAE changed the uses in: {string.Join(", ", changed)}" : "No other object with code was changed.")
-                    + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind), top) : "");
+                    + (usesBefore.Count > 0 ? InVisualizations(w, project, usesBefore, oldName, newName, client, PlcKinds.IsMember(node.Kind), node.Kind == PlcKinds.Visualization, top) : "");
             });
             var result = node.Kind == PlcKinds.Folder || newName.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? reply : InCode(w, node, project, oldName, newName, reply);
             return string.Concat(top.Select(t => $"{t}\n\n")) + result;
@@ -180,6 +190,13 @@ public sealed class EditTools(ChangeRunner runner)
             else if (node.Kind != PlcKinds.Visualization && !PlcKinds.HasCode(node.Kind) && !PlcKinds.IsMember(node.Kind))
             {
                 throw new ToolException($"{node.Path} ({(node.Depth == 0 ? "PLC project" : PlcKinds.NameOf(node.Kind))}) cannot be deleted with this tool.");
+            }
+
+            // XAE only warns at the next build about a change of page to a visualization that is gone (PROBES, M22 N2).
+            if (node.Kind == PlcKinds.Visualization && w.Visualizations.TargetsOf(Visualizations.ProjectOf(node), node.Name, except: node.Path) is { Count: > 0 } targets)
+            {
+                throw new ToolException($"{node.Path} is the target of a change of page in: {string.Join("; ", targets)}. Nothing was deleted. "
+                    + "Change or remove these actions first, with update_visu_elements and actions.");
             }
 
             var uses = node.Kind == PlcKinds.Folder || PlcKinds.IsAccessor(node.Kind) ? "" : w.DescribeUses(node);
@@ -213,7 +230,7 @@ public sealed class EditTools(ChangeRunner runner)
 
     /// <summary>What XAE changed in visualizations, what is corrected here, and what keeps the old name (SPEC_0_6 3.1, rules 2 and 5 to 7).</summary>
     private static string InVisualizations(
-        PlcWriter w, string project, List<VisuUse> before, string oldName, string newName, bool client, bool member, List<string> top)
+        PlcWriter w, string project, List<VisuUse> before, string oldName, string newName, bool client, bool member, bool visualization, List<string> top)
     {
         // Visualizations can be read only from their files.
         w.SaveProject();
@@ -239,6 +256,32 @@ public sealed class EditTools(ChangeRunner runner)
                 catch (ToolException e) when (!XaeGateway.IsGone(e))
                 {
                     text.Append($"\nThe interface of {node.Path} could not be corrected: {e.Message}");
+                }
+            }
+
+            left = Visualizations.Uses(w.Visualizations.Find(project), oldName);
+        }
+
+        // XAE renames the fixed targets of a change of page itself (pilot B3, 3.15); one that it left is corrected (SPEC_0_6 7.3).
+        if (visualization && left.Any(u => u.Hit.IsTarget))
+        {
+            foreach (var node in left.Where(u => u.Hit.IsTarget).Select(u => u.Node).DistinctBy(n => n.Path).ToList())
+            {
+                var content = Visualizations.ReadText(node);
+                var editor = new VisuEditor(content, Visualizations.Texts(node));
+                if (VisuEditor.NamedLines(content).Count > 0 || editor.Retarget(oldName, newName) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    w.Visualizations.Replace(node, editor.Result());
+                    text.Append($"\nCorrected the target of a change of page in {node.Path}: XAE had left {oldName}.");
+                }
+                catch (ToolException e) when (!XaeGateway.IsGone(e))
+                {
+                    text.Append($"\nThe target of a change of page in {node.Path} could not be corrected: {e.Message}");
                 }
             }
 

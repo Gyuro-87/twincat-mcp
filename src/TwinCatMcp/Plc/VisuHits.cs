@@ -29,6 +29,11 @@ public sealed record VisuHit(string? Uid, string Element, string Place, string T
 
     public const string TextBlocked = "a text match in the saved file, at a place this server cannot change";
 
+    /// <summary>The fixed target of a change of page: the name of a visualization, which rename_object corrects (SPEC_0_6 7.3).</summary>
+    public bool IsTarget { get; init; }
+
+    public const string TargetBlocked = "the target of a change of page; rename the visualization with rename_object";
+
     public override string ToString() => Uid is null ? $"{Place} | {Text}" : $"{Uid} ({Element}) | {Place} | {Text}";
 }
 
@@ -53,6 +58,7 @@ public sealed partial class VisuDocument
                     {
                         IsFrameType = kind == PlaceKind.FrameType,
                         IsText = kind == PlaceKind.Text,
+                        IsTarget = kind == PlaceKind.Target,
                     });
                 }
             }
@@ -84,7 +90,14 @@ public sealed partial class VisuDocument
         Statement,
         FrameType,
         Text,
+        Target,
     }
+
+    /// <summary>A value of a change of page, which the places of its target and expression cover.</summary>
+    private static bool InChangePage(XElement v) => v.Ancestors("o").Any(o =>
+        ((string?)o.Attribute("t") ?? (string?)o.Parent?.Attribute("cet"))?.StartsWith("ChangeVisuInputAction", StringComparison.Ordinal) == true);
+
+    private static string ActionPlace(VisuAction action) => $"Action {action.Event}: change shown visualization,";
 
     /// <summary>The member is an expression that the change tools may write.</summary>
     internal static bool IsWritable(VisuType? type, long id) =>
@@ -152,12 +165,25 @@ public sealed partial class VisuDocument
             }
         }
 
-        // Not understood, but a name in there must not be missed.
-        foreach (var v in Member(e, "VisualElementInputActions")?.Descendants("v") ?? [])
+        // A change of page alone can be written (SPEC_0_6 7.3); in any other action a name must not be missed either.
+        var actions = ActionsOf(e);
+        var writable = element.HasOnlyChangePage;
+        foreach (var action in actions.Where(a => a.Target is { Length: > 0 }))
+        {
+            yield return ($"{ActionPlace(action)} target", action.Target!,
+                writable ? VisuHit.TargetBlocked : "the element has other input actions", PlaceKind.Target);
+        }
+
+        foreach (var action in actions.Where(a => a.Expression is { Length: > 0 }))
+        {
+            yield return ($"{ActionPlace(action)} expression", action.Expression!, writable ? null : "the element has other input actions", PlaceKind.Expression);
+        }
+
+        foreach (var v in Member(e, "VisualElementInputActions")?.Descendants("v").Where(v => !InChangePage(v)) ?? [])
         {
             if (Expression(v) is { } text)
             {
-                yield return ("input action such as OnMouseClick", text, "input actions are not supported", PlaceKind.Statement);
+                yield return ("input action such as OnMouseClick", text, "only a change of page is supported among the input actions", PlaceKind.Statement);
             }
         }
 

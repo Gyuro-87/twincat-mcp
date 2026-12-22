@@ -11,6 +11,9 @@ public enum VariableState
 public sealed record VariableResult(VariableState State, string? Reason = null)
 {
     public static readonly VariableResult Found = new(VariableState.Found);
+
+    /// <summary>The declared type, such as "STRING(80)", when the expression is a single variable whose type is known; aliases are followed.</summary>
+    public string? Type { get; init; }
 }
 
 /// <summary>An object of a PLC project. The text and the members are read only when an expression needs them.</summary>
@@ -40,13 +43,14 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
         var tokens = PlcDeclaration.Tokenize(expression);
         var locals = PlcDeclaration.OfVariables(local ?? "");
         var results = new List<VariableResult>();
+        var whole = false; // the expression is one variable and nothing else
         var i = 0;
         while (i < tokens.Count)
         {
             Next(ref i);
         }
 
-        return results.MaxBy(r => r.State) ?? VariableResult.Found;
+        return whole ? results[0] : (results.MaxBy(r => r.State) ?? VariableResult.Found) with { Type = null };
 
         void Next(ref int at)
         {
@@ -76,9 +80,11 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
             }
             else
             {
+                var first = at == 0;
                 at++;
                 var steps = Steps(ref at);
                 results.Add(Resolve(token.Text, steps, locals));
+                whole = first && at == tokens.Count && results.Count == 1;
             }
         }
 
@@ -256,7 +262,12 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
             });
         }
 
-        return VariableResult.Found;
+        while (NamedType(type) is { } alias && Declared(alias) is { Alias: { } target } && Usable(alias) is null && ++aliases <= 20)
+        {
+            type = target;
+        }
+
+        return VariableResult.Found with { Type = string.Concat(type.Select(t => t.Text)) };
     }
 
     /// <summary>steps[at] is a member of the owner.</summary>

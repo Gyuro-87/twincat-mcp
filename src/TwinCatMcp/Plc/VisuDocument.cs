@@ -10,6 +10,19 @@ namespace TwinCatMcp.Plc;
 /// <summary>A member with its value as shown to the model. Property is null for an id that no known type has.</summary>
 public sealed record VisuMember(long Id, VisuProperty? Property, string Value, bool IsDefault);
 
+/// <summary>An input action of an element, as XAE stores it in VisualElementInputActions (dev/PROBES.md, M22).</summary>
+/// <param name="Event">Such as OnMouseClick.</param>
+/// <param name="Kind">ChangeShownVisualization, ExecuteST, or the type name of the file for another kind.</param>
+/// <param name="Target">Fixed target of a change of page.</param>
+/// <param name="Expression">Target of a change of page given by an expression.</param>
+/// <param name="Text">One line as get_visualization shows it.</param>
+public sealed record VisuAction(string Event, string Kind, string? Target, string? Expression, string Text)
+{
+    public const string ChangePage = "ChangeShownVisualization";
+
+    public bool IsChangePage => Kind == ChangePage;
+}
+
 /// <summary>A visualization shown in a frame, with the variables passed to it.</summary>
 public sealed record VisuReference(string Name, IReadOnlyList<string> Parameters);
 
@@ -21,10 +34,14 @@ public sealed record VisuReference(string Name, IReadOnlyList<string> Parameters
 /// <param name="References">Visualizations shown in a frame.</param>
 /// <param name="Inputs">Configured input actions, e.g. "Input configuration.Tap.Variable = MAIN.bOn".</param>
 /// <param name="Notes">Content that is in the file and not shown.</param>
+/// <param name="Actions">Input actions in file order, such as a change of page on OnMouseClick.</param>
 public sealed record VisuElement(
     string Uid, string Type, bool Known, string Name, IReadOnlyList<VisuMember> Members, IReadOnlyList<VisuReference> References,
-    IReadOnlyList<string> Inputs, IReadOnlyList<string> Notes)
+    IReadOnlyList<string> Inputs, IReadOnlyList<string> Notes, IReadOnlyList<VisuAction> Actions)
 {
+    /// <summary>A single change of page, the only kind of action that the change tools may change or remove (SPEC_0_6 7.3).</summary>
+    public bool HasOnlyChangePage => Actions is [{ IsChangePage: true }];
+
     /// <summary>Two members can have the same path, such as the line width of a line. The verified one is the one XAE shows.</summary>
     public string? Value(string path) => Members.Where(m => m.Property?.Path == path).OrderByDescending(m => m.Property!.Verified).FirstOrDefault()?.Value;
 }
@@ -171,6 +188,7 @@ public sealed partial class VisuDocument
 
         foreach (var line in e.References.Select(r => $"Frame reference: {r.Name}{(r.Parameters.Count > 0 ? $"({string.Join(", ", r.Parameters)})" : "")}")
                      .Concat(e.Inputs)
+                     .Concat(e.Actions.Select(a => a.Text))
                      .Concat(e.Notes.Select(n => $"({n})")))
         {
             text.Append("  ").Append(line).Append('\n');
@@ -200,11 +218,6 @@ public sealed partial class VisuDocument
             notes.Add("contains elements of its own, not shown");
         }
 
-        if (Member(e, "VisualElementInputActions")?.HasElements == true)
-        {
-            notes.Add("has input actions such as OnMouseClick, not shown");
-        }
-
         return new VisuElement(
             uid,
             type?.Type ?? typeName,
@@ -213,7 +226,53 @@ public sealed partial class VisuDocument
             members.Where(m => !parameters.Contains(Id(m))).Select(m => ReadMember(m, type)).ToList(),
             references,
             Items(Member(e, "ConfiguredComplexInputs")).SelectMany(Inputs).ToList(),
-            notes);
+            notes,
+            ActionsOf(e));
+    }
+
+    /// <summary>
+    /// The dictionary holds an event name, then an array of actions, and so on. An array of one kind names the kind in cet, a
+    /// mixed one names it in t of each item (PROBES, M22 N1).
+    /// </summary>
+    internal static List<VisuAction> ActionsOf(XElement e)
+    {
+        var actions = new List<VisuAction>();
+        var items = Member(e, "VisualElementInputActions")?.Elements().ToList() ?? [];
+        for (var i = 0; i + 1 < items.Count; i += 2)
+        {
+            var name = Unquote(items[i].Value);
+            var array = items[i + 1];
+            foreach (var item in array.Elements())
+            {
+                actions.Add(Action(name, (string?)item.Attribute("t") ?? (string?)array.Attribute("cet") ?? "?", item));
+            }
+        }
+
+        return actions;
+    }
+
+    private static VisuAction Action(string name, string type, XElement item)
+    {
+        var start = $"Action {name}: ";
+        switch (type.Split('_')[0])
+        {
+            case "ChangeVisuInputAction":
+                var how = Plain(Member(item, "Type")?.Value ?? "");
+                var target = Unquote(Member(item, "Assign33")?.Value);
+                var expression = Unquote(Member(item, "AssignExpr")?.Value);
+                return how switch
+                {
+                    "Assignment" => new(name, VisuAction.ChangePage, target, null, $"{start}change shown visualization to {target}"),
+                    "AssignExpression" => new(name, VisuAction.ChangePage, null, expression, $"{start}change shown visualization to the name in {expression}"),
+                    _ => new(name, VisuAction.ChangePage, null, null, $"{start}change shown visualization, {how}"),
+                };
+            case "STSnippetInputAction":
+                var code = Unquote(Member(item, "STSnippet")?.Value).ReplaceLineEndings("\\n");
+                return new(name, "ExecuteST", null, null, $"{start}execute ST code: {code}");
+            default:
+                var values = item.Descendants("v").Where(v => v.Attribute("n") is not null).Select(v => $"{(string?)v.Attribute("n")}={Plain(v.Value)}");
+                return new(name, type, null, null, $"{start}{type} ({string.Join(", ", values)})");
+        }
     }
 
     private static VisuMember ReadMember(XElement member, VisuType? type)

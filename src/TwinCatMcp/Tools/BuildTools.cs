@@ -124,6 +124,11 @@ public sealed class BuildTools(ChangeRunner runner, XaeGateway gateway, Builder 
             notes.Add($"The compiler counted {count} errors, {errors.Count} could be read.");
         }
 
+        if (warnings.Any(m => m.Message.Contains("No start visualization is configured", StringComparison.Ordinal)))
+        {
+            notes.Add($"A client has no start visualization, so at runtime XAE shows any visualization. {Visualizations.StartWay}");
+        }
+
         notes.AddRange(texts ?? []);
 
         return ProjectTools.Serialize(new

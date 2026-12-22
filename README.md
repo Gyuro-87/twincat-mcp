@@ -149,12 +149,12 @@ A PLC variable is written as in the code (`GVL_IO.stIn.aB[1]`), a channel as the
 | `get_visualization` | Interface and elements from bottom to top: `uid`, type, name, position, properties, variables, inputs, with a hash; `check` looks for the variables in the declarations |
 | `list_visu_element_types` | Supported types, or the properties of one type with their values. Needs no XAE |
 | `create_visualization` | New empty visualization; the reply lists what XAE added, such as libraries with the first one |
-| `add_visu_elements` | Add elements on top; `dryRun` |
-| `update_visu_elements` | Change properties: position, text, colours, variables, tap and toggle; `dryRun` |
+| `add_visu_elements` | Add elements on top, also with a change of page (`actions`); `dryRun` |
+| `update_visu_elements` | Change properties: position, text, colours, variables, tap and toggle; set, change or remove a change of page; `dryRun` |
 | `delete_visu_elements` | Delete elements by `uid` or name; `dryRun` |
 | `check_visualizations` | Text ids of the static texts against the GlobalTextList and the runtime text list; `repair` gives unique ids and imports pages again; `dryRun` |
 
-Supported are `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp` and `Frame`. Other elements are listed and stay unchanged. Each change is all or nothing and is first imported under a temporary name, so content that XAE cannot load does not touch the original.
+Supported are `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp` and `Frame`. Other elements are listed and stay unchanged. A change of page is `{"type": "ChangeShownVisualization", "visualization": "VIS_Page2"}` or, with the name in a STRING variable, `"visualizationExpression": "GVL_Hmi.sPage"`, on `OnMouseClick`. Each change is all or nothing and is first imported under a temporary name, so content that XAE cannot load does not touch the original.
 
 ### PLCopen XML
 
@@ -211,6 +211,8 @@ A build message:
 - **Renames over many visualizations take time:** 50 visualizations took 29 s with `rename_symbol` and 35 s with `rename_object`. The dry run gives an estimate above 50.
 - **Other programs must not keep project files open:** XAE cannot save then. Changes wait 5 s and then refuse with the name of the file. A build is not protected by this, and neither is a file that is opened in the moment of saving.
 - **Frames:** a new frame can show only a visualization without parameters; the reference of an existing frame cannot be changed.
+- **Change of page:** one action per element, `ChangeShownVisualization` on `OnMouseClick`. Other kinds (ST code, writing a variable) and several actions on one element are shown and kept, but not changed: the server refuses them. Whether the page really changes on a target was not verified; on the last element of a page a build gives the same code as an action set by hand. A visualization that is a target cannot be deleted. A target taken from a variable is not checked against the values of the variable.
+- **Start visualization:** the server shows it and says when a client has none, but cannot set it; the user sets it in XAE (Visualization Manager > the client > Start visualization).
 - **Lines:** XAE does not import a `Line` with a name other than `Line`. The server cannot change a visualization that has a renamed line, and says which one it is.
 - **Renames and visualizations:** `find_references` and `rename_symbol` look at the expressions of a visualization (variables, inputs, frame parameters, interface), not at labels, tooltips or element names. `rename_symbol` changes nothing at all if one place cannot be changed, for example the parameter of an existing frame; it names the places. It needs a project without unsaved changes as soon as a visualization is affected.
 - **`rename_object` and frames:** with a client, renaming a type that a framed visualization has in its interface is refused: XAE would open a dialog and drop the parameters of the frames. Without a client it is allowed, but the frames keep the old type name, and the build reports errors once a client is added. The reply lists them.

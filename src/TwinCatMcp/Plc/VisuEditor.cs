@@ -7,7 +7,11 @@ namespace TwinCatMcp.Plc;
 
 /// <summary>New element as the tool gets it.</summary>
 public sealed record NewVisuElement(
-    string Type, int X, int Y, int Width, int Height, string? Name = null, string? Text = null, IReadOnlyDictionary<string, string?>? Props = null);
+    string Type, int X, int Y, int Width, int Height, string? Name = null, string? Text = null, IReadOnlyDictionary<string, string?>? Props = null,
+    NewVisuAction? Action = null);
+
+/// <summary>A change of page as the tool gets it: a fixed target or an expression, which the tool has checked against the project.</summary>
+public sealed record NewVisuAction(string Event, string Type, string? Visualization, string? VisualizationExpression);
 
 /// <summary>
 /// Changes the text of a .TcVIS file. Only the named values change, everything else stays byte for byte. The forms of the
@@ -25,6 +29,17 @@ public sealed partial class VisuEditor
     private const string Tap = "Input configuration.Tap.Variable";
     private const string Toggle = "Input configuration.Toggle.Variable";
     private const string ReferencePlaceholder = "VIS_Reference";
+
+    private const string ClickEvent = "OnMouseClick";
+    private const string NoActions = "<d n=\"VisualElementInputActions\" t=\"Hashtable\" />";
+
+    /// <summary>Types of the form that XAE 4024.78 writes for a change of page (PROBES, M22 N1).</summary>
+    private static readonly (string Name, string Definition)[] ActionTypes =
+    [
+        ("ChangeVisuInputAction", "{b4c3a27b-74e5-4a67-bfa9-12f8c8cda31f}"),
+        ("ChangeVisuType", "{a418300c-fdec-47d4-86a4-53b5a5f941fa}"),
+        ("IInputAction[]", "_3S.CoDeSys.VisualElem.IInputAction[], VisualElem, Version=3.5.13.0, Culture=neutral, PublicKeyToken=null"),
+    ];
 
     private const long TextId = VisuTextIds.TextId;
     private const long ToggleColor = 1999528970;
@@ -145,6 +160,11 @@ public sealed partial class VisuEditor
                 .Select(v => v?.Tag == "o" ? v.Child("Expression") : v)
                 .OfType<XmlSpan>().Where(v => v.Tag == "v" && Plain(v) != SameAsInput)
                 .OrderByDescending(v => v.Start).ToList();
+            if (_before.Elements[i].HasOnlyChangePage && ActionItem(root)?.Child("AssignExpr") is { } expression)
+            {
+                values = values.Append(expression).OrderByDescending(v => v.Start).ToList();
+            }
+
             foreach (var value in values)
             {
                 var text = Plain(value);
@@ -182,6 +202,32 @@ public sealed partial class VisuEditor
             }
 
             count += changed ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Sets the change of page of an element, or removes it with null (SPEC_0_6 7.3).</summary>
+    public void SetAction(string element, NewVisuAction? action)
+    {
+        var index = Find(element);
+        var before = _before.Elements[index];
+        TypeOf(before);
+        _elements[index] = WithAction(_elements[index], before.Name, before.Actions, action);
+    }
+
+    /// <summary>Puts the new name in fixed targets of a change of page that still name the old one. Returns the number of changed elements.</summary>
+    public int Retarget(string oldName, string newName)
+    {
+        var count = 0;
+        for (var i = 0; i < _elements.Count; i++)
+        {
+            if (_before.Elements[i].HasOnlyChangePage && ActionItem(XmlSpan.Parse(_elements[i]))?.Child("Assign33") is { } target
+                && Plain(target).Equals(oldName, StringComparison.OrdinalIgnoreCase))
+            {
+                _elements[i] = target.Replace($"<v n=\"Assign33\">{Quote(newName)}</v>");
+                count++;
+            }
         }
 
         return count;
@@ -270,7 +316,8 @@ public sealed partial class VisuEditor
             }
         }
 
-        _elements.Add(Apply(text, type, props));
+        text = Apply(text, type, props);
+        _elements.Add(element.Action is null ? text : WithAction(text, name, [], element.Action));
         return uid;
     }
 
@@ -497,6 +544,69 @@ public sealed partial class VisuEditor
 
         Declarations.CheckName(reference);
         return text.Replace(ReferencePlaceholder, reference);
+    }
+
+    // ---- input actions
+
+    /// <summary>The single change of page of an element, or null.</summary>
+    private static XmlSpan? ActionItem(XmlSpan element) =>
+        element.Child("VisualElementInputActions") is { Children: [{ Tag: "v" }, { Children: [var item] }] } ? item : null;
+
+    private string WithAction(string text, string name, IReadOnlyList<VisuAction> existing, NewVisuAction? action)
+    {
+        if (existing.Count > 0 && existing is not [{ IsChangePage: true }])
+        {
+            throw new ToolException($"'{name}' has input actions that this server does not change: {string.Join("; ", existing.Select(a => a.Text))}. "
+                + "Only a single change of page can be changed or removed. Nothing was changed.");
+        }
+
+        var field = XmlSpan.Parse(text).Child("VisualElementInputActions")
+            ?? throw new ToolException($"'{name}' has no list of input actions. Nothing was changed.");
+        if (action is null)
+        {
+            return field.Replace(NoActions);
+        }
+
+        if (!action.Event.Trim().Equals(ClickEvent, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ToolException($"Event '{action.Event}' is not possible, only {ClickEvent}. Nothing was changed.");
+        }
+
+        if (!action.Type.Trim().Equals(VisuAction.ChangePage, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ToolException($"Action type '{action.Type}' is not possible, only {VisuAction.ChangePage}. Nothing was changed.");
+        }
+
+        var target = action.Visualization?.Trim() ?? "";
+        var expression = SingleLine("visualizationExpression", action.VisualizationExpression ?? "").Trim();
+        if ((target.Length > 0) == (expression.Length > 0))
+        {
+            throw new ToolException($"Give either 'visualization' or 'visualizationExpression' for '{name}'. Nothing was changed.");
+        }
+
+        if (target.Length > 0)
+        {
+            Declarations.CheckName(target);
+        }
+
+        var names = ActionTypes.ToDictionary(t => t.Name, t => NameOf(t.Definition, t.Name));
+        var xml = $"""
+            <d n="VisualElementInputActions" t="Hashtable" ckt="String" cvt="{names["IInputAction[]"]}">
+              <v>{ClickEvent}</v>
+              <a cet="{names["ChangeVisuInputAction"]}">
+                <o>
+                  <v n="AssignExpr">{Quote(expression)}</v>
+                  <n n="Assign" />
+                  <v n="Assign33">{Quote(target)}</v>
+                  <v n="Type" t="{names["ChangeVisuType"]}">{(expression.Length > 0 ? "AssignExpression" : "Assignment")}</v>
+                </o>
+              </a>
+            </d>
+            """.Replace("\r\n", "\n");
+        text = field.Replace(xml.Replace("\n", _newLine + field.Indent));
+
+        // XAE clears the flag when an action is configured, as for a variable (PROBES, M22 N1).
+        return SetStatic(text, IsStatic, "<v n=\"Value\">false</v>");
     }
 
     // ---- position
@@ -754,6 +864,11 @@ public sealed partial class VisuEditor
         foreach (var reference in e.References)
         {
             lines.TryAdd($"{FrameReference} {reference.Name}", string.Join(", ", reference.Parameters));
+        }
+
+        foreach (var group in e.Actions.GroupBy(a => a.Event))
+        {
+            lines.TryAdd($"Action {group.Key}", string.Join("; ", group.Select(a => a.Text[(a.Text.IndexOf(": ", StringComparison.Ordinal) + 2)..])));
         }
 
         return lines;

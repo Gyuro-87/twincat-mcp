@@ -92,7 +92,15 @@ public sealed class VariableCheckTests
     [InlineData("GVL_Open.bReady")] // the parameter hides the variable list
     [InlineData("TRUE")]
     [InlineData("")]
-    public void Found(string expression) => Assert.Equal(VariableResult.Found, Check.Check(expression, Local));
+    public void Found(string expression) => Assert.Equal(VariableState.Found, Check.Check(expression, Local).State);
+
+    [Theory]
+    [InlineData("GVL_Main.sText", "STRING(80)")]
+    [InlineData("GVL_Main.nSpeed", "INT")]
+    [InlineData("GVL_Main.fbMotor.stAxis.aPos[2]", "LREAL")]
+    [InlineData("GVL_Main.sText = 'x'", null)]
+    [InlineData("GVL_Main.aAxis[GVL_Main.nSpeed, 1].bReady", null)]
+    public void The_type_of_a_single_variable_is_given(string expression, string? type) => Assert.Equal(type, Check.Check(expression, Local).Type);
 
     [Theory]
     [InlineData("GVL_Main.bStrat", "GVL_Main has no bStrat; similar: bStart")]

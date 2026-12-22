@@ -342,7 +342,7 @@ The pilot decides the order of 0.6.6, 0.6.7 and later work. The fixes it found a
 - The guards, the trial import and the hash check of 0.5 apply to every new way of writing.
 - Visualization files and client files are never written in place. If N4 needs the import route for a client, the backup of section 2 covers it too.
 - No tool creates a client, a task or a library reference, and nothing is activated.
-- Unit tests for the exact tool list (51 at the end) and the forbidden calls stay.
+- Unit tests for the exact tool list (50 at the end: G7 closed, no `set_start_visualization`) and the forbidden calls stay.
 - A probe result that contradicts this file is written here first, then the code is changed.
 
 ## 11. Milestones

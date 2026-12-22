@@ -23,6 +23,13 @@ public sealed partial class Visualizations(XaeSession session)
     [GeneratedRegex("""n="StartVisu">"([^"]+)"<""")]
     private static partial Regex StartVisu();
 
+    /// <summary>The start visualization of each client; the manager's own one is followed by StartVisu33 and does not count.</summary>
+    [GeneratedRegex("""<(?:n n="StartVisu" />|v n="StartVisu">"([^"]*)"</v>)(?!\s*<[nv] n="StartVisu33")""")]
+    private static partial Regex ClientStart();
+
+    /// <summary>The way in XAE to the start visualization of a client (SPEC_0_6 7.3, G7 closed).</summary>
+    public const string StartWay = "The user sets it in XAE: Visualization Manager > double-click the client (e.g. TargetVisualization) > Start visualization.";
+
     /// <summary>The visualization itself or all below the path, in tree order.</summary>
     public IEnumerable<PlcNode> Find(string? path) =>
         _reader.Roots(path).SelectMany(r => _reader.Walk(r, foldersOnly: true).Prepend(r)).Where(n => n.Kind == PlcKinds.Visualization);
@@ -97,15 +104,59 @@ public sealed partial class Visualizations(XaeSession session)
             return [];
         }
 
+        var check = Checker(node);
+        return expressions.Select(e => new CheckedVariable(
+            node.Path, e, e.Ignored is { } reason ? new VariableResult(VariableState.NotChecked, reason) : check.Check(e.Text, document.Interface))).ToList();
+    }
+
+    /// <summary>One expression as the visualization sees it, with the type of a single variable.</summary>
+    public VariableResult CheckExpression(PlcNode node, string expression, string visuInterface) => Checker(node).Check(expression, visuInterface);
+
+    private VariableCheck Checker(PlcNode node)
+    {
         var project = ProjectOf(node);
         if (!_checks.TryGetValue(project, out var check))
         {
             _checks[project] = check = new VariableCheck(_reader.Symbols(project, ProjectFolder(node)));
         }
 
-        return expressions.Select(e => new CheckedVariable(
-            node.Path, e, e.Ignored is { } reason ? new VariableResult(VariableState.NotChecked, reason) : check.Check(e.Text, document.Interface))).ToList();
+        return check;
     }
+
+    /// <summary>
+    /// A note when a client of the PLC project has no start visualization, or one that is not a visualization of the project;
+    /// empty otherwise. XAE then shows any visualization at runtime (PROBES, M22 N4).
+    /// </summary>
+    public string StartNote(string project)
+    {
+        var nodes = Find(project).ToList();
+        if (nodes.Count == 0 || !HasClient(project) || ProjectFolder(nodes[0]) is not { } folder || !Directory.Exists(folder))
+        {
+            return "";
+        }
+
+        var starts = Directory.EnumerateFiles(folder, "*.TcVMO").SelectMany(f => ClientStart().Matches(File.ReadAllText(f))).Select(m => m.Groups[1].Value).ToList();
+        if (starts.Any(s => s.Length == 0))
+        {
+            return $"Note: a client of {project} has no start visualization; at runtime XAE shows any visualization. {StartWay}\n";
+        }
+
+        var unknown = starts.Where(s => !nodes.Any(n => n.Name.Equals(s, StringComparison.OrdinalIgnoreCase))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return unknown.Count > 0 ? $"Note: a client of {project} starts with {string.Join(", ", unknown)}, which is not a visualization of the project. {StartWay}\n" : "";
+    }
+
+    /// <summary>Elements in the visualizations of the PLC project whose change of page has this fixed target, case ignored.</summary>
+    public List<string> TargetsOf(string project, string name, string? except = null) => Find(project)
+        .Where(n => except is null || !n.Path.Equals(except, StringComparison.OrdinalIgnoreCase))
+        .SelectMany(n => Read(n).Elements.Where(e => e.Actions.Any(a => a.Target?.Equals(name, StringComparison.OrdinalIgnoreCase) == true))
+            .Select(e => $"{n.Path} | {e.Uid} ({e.Type} \"{e.Name}\")"))
+        .ToList();
+
+    /// <summary>Elements whose change of page takes its target from an expression.</summary>
+    public List<string> ExpressionTargets(string project) => Find(project)
+        .SelectMany(n => Read(n).Elements.SelectMany(e => e.Actions.Where(a => a.Expression is { Length: > 0 })
+            .Select(a => $"{n.Path} | {e.Uid} ({e.Type} \"{e.Name}\") | {a.Expression}")))
+        .ToList();
 
     /// <summary>The declarations have changed since the last check.</summary>
     public void ForgetDeclarations() => _checks.Clear();

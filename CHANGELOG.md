@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.6 - unreleased
+
+Change of page by a button, sections 7.2 and 7.3 of `dev/SPEC_0_6.md` (probes N1 - N4 of M22, `dev/PROBES.md`). Gate G6 opened, G7 stayed closed. Frames with parameters follow in 0.6.7.
+
+### Added
+
+- `add_visu_elements` and `update_visu_elements` take `actions`: one change of page on `OnMouseClick`, to a fixed visualization or to the name in a STRING variable (`visualizationExpression`). `update_visu_elements` can change it or remove it (`[]`). The form is the one XAE 4024.78 writes; on the last element of a page a build in a fresh XAE gives the same code as an action set by hand. Not verified at runtime.
+- The server checks the target itself, because XAE only warns at the build: a fixed target must be a visualization of the same PLC project without parameters (its exact name is written, case ignored), an expression must be a STRING variable that the server can resolve.
+- An element with any other kind of action, or with several actions, is refused and keeps its actions byte for byte.
+- `get_visualization` shows every action: change of page, ST code, and other kinds with their values. Before, it only said that there were input actions.
+- `rename_object` of a visualization: XAE renames fixed targets itself; the server corrects one that XAE left. Elements whose target comes from a variable get a WARNING at the top, since at runtime they look for the name the variable gives.
+- `delete_object` refuses a visualization that is the target of a change of page, and names the elements.
+- `find_references` lists targets and expressions of a change of page; `rename_symbol` renames a variable in such an expression and refuses a target.
+- `create_visualization` and `compile_project` say when a client has no start visualization, with the way in XAE. The server does not set it: it is stored only in the file of the visualization manager, which no interface of XAE changes.
+
 ## 0.6.5 - 2026-12-22
 
 Fix from pilot B3, section 6 of `dev/SPEC_0_6.md` (H11). The page changes move to 0.6.6, frames with parameters to 0.6.7.

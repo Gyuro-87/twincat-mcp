@@ -51,7 +51,8 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 3. Create the variables before the elements that use them. `add_visu_elements`, `update_visu_elements`, `rename_symbol` and `rename_object` check the variables they touch; a `missing` one is only a warning, and the change is made and saved anyway.
 4. `compile_project` checks visualizations only if the PLC project has a TargetVisualization or WebVisualization. Without one, 0 errors prove nothing: say so. With one, expect errors also from visualizations that no client or frame shows, for example a page whose parameters are not set yet. Only the user can add a client in XAE.
    The reply of a change lists variables that are `missing` in the declarations: correct them, or tell the user if they are to be created later. `not checked` is no error. `get_visualization` with `check` does it for a whole visualization, for example in a project without a client.
-5. Ask the user to look at the page in XAE. The server cannot see it.
+5. Pages that call each other: create every page first, then add the buttons with `actions` (`ChangeShownVisualization` with `visualization`, or `visualizationExpression` with a STRING variable). A target must exist and have no parameters. Do not rename or delete a target without reading the reply: a deletion is refused, and a target that comes from a variable must be changed by the user.
+6. Ask the user to look at the page in XAE. The server cannot see it. If a reply says that a client has no start visualization, tell the user where to set it.
 
 - A reply that starts with "Warning: the GlobalTextList" means that XAE left texts out of its list: they may show wrong at runtime. Follow the step it gives: close and open the solution (or ask the user), then `check_visualizations` with `repair: true`, first with `dryRun`. Run `check_visualizations` also on a project from elsewhere before relying on its texts.
 
