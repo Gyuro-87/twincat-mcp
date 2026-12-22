@@ -537,3 +537,28 @@ Throwaway project, XAE 4024.78. A page with 14 `VAR_INPUT` parameters, written b
 - A structure (`ST_Box`) and an alias (`T_Name`, `STRING(20)`) are `Userdef`, like an enumeration. The node of a structure has no children: its members are not listed.
 - All 14 nodes have the same structure; only `Flags`, the texts of the type and the name differ. Ids follow the CRC-32 rule of I2; the flat members stand after IsStatic, which XAE sets to true.
 - The interface of the probe had `END_VAR` twice (an error of the probe script, which added one to the kept last line). The build without a frame gave 0 errors; with the frame it gave 1 error, which the maintainer corrected in the interface. A visualization that no frame shows is not compiled through its interface.
+
+## Frames with parameters: more types, conversions and quotes (probe I8, 2026-12-22)
+
+Same throwaway project as I7. Values of other types were put into the frame of I7 by import and built; a second page got the types that I7 did not have, and the maintainer put a frame on it by hand, with a `WSTRING` literal and a text with quotes.
+
+- **Types** (`TypeClass`, `QualifiedName`): `USINT` `USInt`, `ULINT` `ULInt`, `LWORD` `LWord`, `LTIME` `LTime`, `DATE` `Date`; `TOD` is `TimeOfDay` with `QualifiedName` and `Name` `TIME_OF_DAY`, `DT` is `DateAndTime` with `DATE_AND_TIME`: XAE writes the long name, while the interface keeps `TOD` and `DT`. `STRING(GVL_Const.nLen)` is `String` with the text as written. Same node structure as I7. Not seen: `WSTRING(n)`.
+- **Conversions** at the build (the frame of I7, one value changed at a time):
+
+  | Value into parameter | Build |
+  |---|---|
+  | `STRING(80)` into `WSTRING`, and back | error "Cannot convert type 'STRING(80)' to type 'WSTRING'" |
+  | `'Tank ő'` into `WSTRING` | error "Cannot convert type 'STRING(INT#6)' to type 'WSTRING'" |
+  | `"Tank ő"` into `WSTRING` | 0 errors (frame by hand) |
+  | `'Tank ő'` into `STRING(80)` | 0 errors |
+  | `STRING(80)` into an alias of `STRING(20)` | 0 errors, no warning |
+  | `DINT` into `TIME` | error |
+  | `T#5S` into `TIME` | 0 errors |
+  | `INT` into `LREAL` | 0 errors |
+  | `DINT` into `DWORD` | 0 errors, warning "Implicit conversion from signed Type 'DINT' to unsigned Type 'DWORD' : possible change of sign" |
+  | `UDINT` into `UINT`, `LINT` into `DINT`, `WORD` into `BYTE` | error "Cannot convert type …" |
+  | `300` into `SINT` | error "Cannot convert type 'INT' to type 'SINT'" |
+  | `INT` into a structure | error |
+
+- **Quotes:** XAE writes a `"` inside a value without escaping it: `<v n="Value">""Tank ő""</v>`, and a static text `say "hi"` as `"say "hi""`. The server's quoting does the same.
+- A variable named like a type (`uSint`, which is `USINT` without case) gives parse errors at the line of its declaration, without a source in the build messages (an error of the probe script).
