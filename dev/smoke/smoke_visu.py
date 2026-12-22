@@ -1,5 +1,5 @@
-"""Live smoke test of milestones M16, M17 and M23 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
-add, change and delete their elements, and change the page by buttons between three visualizations.
+"""Live smoke test of milestones M16, M17, M23 and M25 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
+add, change and delete their elements, change the page by buttons between three visualizations, and frames with parameters.
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
@@ -111,7 +111,7 @@ async def read(a, pid):
     listed = await a.ok("list below a folder", "list_visualizations", ["VIS_Part"], folder="Plc1/VISUs")
     check("only that folder", "VIS_Root" not in listed, listed)
     text = await a.ok("read", "get_visualization", [
-        "=== Plc1/VISUs/VIS_Page (visualization) hash=", "árvíztűrő ÜTVEFÚRÓGÉP", "x=20 y=20 width=160 height=60", "Frame reference: VIS_Part(iVal := GVL_Visu.nFrame)",
+        "=== Plc1/VISUs/VIS_Page (visualization) hash=", "árvíztűrő ÜTVEFÚRÓGÉP", "x=20 y=20 width=160 height=60", "Frame reference: VIS_Part(iVal : INT (VAR_IN_OUT) := GVL_Visu.nFrame)",
         'Input configuration.Tap.Variable = "GVL_Visu.bTap1"', "#FFFF0000 (Red)", "  #", "Position.Points[1].X = 460"], path="VIS_Page")
     print(text[:3000])
     one = await a.ok("one element", "get_visualization", ["x=480 y=230"], path="VIS_Page", element="Uj_elem")
@@ -176,7 +176,7 @@ async def edit(a, pid):
     await a.refused("unknown property", "update_visu_elements", ["no property", "Position.X"], path=path, changes=[dict(element="elLamp", props={"Position.Q": 1})])
     await a.refused("all or nothing", "update_visu_elements", ["Nothing was changed"], path=path,
                     changes=[dict(element="elLamp", props={"Position.X": 1}), dict(element="nothing", props={"Position.X": 1})])
-    await a.refused("frame on one with parameters", "add_visu_elements", ["has parameters"], path=path,
+    await a.refused("frame without the VAR_IN_OUT of its target", "add_visu_elements", ["The VAR_IN_OUT iVal", "needs a value"], path=path,
                     elements=[dict(type="Frame", x=0, y=0, width=9, height=9, props={"Frame reference": "VIS_Part"})])
     await a.refused("line with a name", "add_visu_elements", ["Leave the name out"], path=path, elements=[dict(type="Line", x=0, y=0, width=9, height=9, name="L1")])
     await a.refused("empty frame", "add_visu_elements", ["empty frame"], path=path, elements=[dict(type="Frame", x=0, y=0, width=9, height=9)])
@@ -275,6 +275,60 @@ async def pages(a, pid):
     commit("target renamed")
 
 
+FACE = "VAR_INPUT\n    sTitle : STRING;\nEND_VAR\nVAR_IN_OUT\n    fbBox : FB_Box;\nEND_VAR\n"
+
+
+async def frames(a, pid):
+    """A visualization with an interface in three frames with different FB instances (SPEC_0_6 8.3)."""
+    await a.ok("FB_Box", "create_pou", path="Plc1/POUs/FB_Box", type="function_block", declaration="FUNCTION_BLOCK FB_Box\nVAR_INPUT\n\tbOn : BOOL;\nEND_VAR\n", implementation="")
+    await a.ok("variables for frames", "create_gvl", path="Plc1/GVLs/GVL_Par",
+               declaration="{attribute 'qualified_only'}\nVAR_GLOBAL\n\tafbBox : ARRAY[1..3] OF FB_Box;\n\tsName : STRING(40);\n\tnIndex : INT := 1;\nEND_VAR\n")
+    await a.ok("VIS_Face", "create_visualization", ["VIS_Face"], path="Plc1/VISUs/VIS_Face")
+    await a.ok("VIS_Host", "create_visualization", ["VIS_Host"], path="Plc1/VISUs/VIS_Host")
+    commit("before the interface")
+    await a.ok("dry run of the interface", "set_visualization_interface", ["Dry run, nothing was changed", "sTitle : STRING;", "fbBox : FB_Box;"], path="VIS_Face", declaration=FACE, dryRun=True)
+    check("the dry run changes nothing", status() == "", status())
+    await a.refused("interface with a comment", "set_visualization_interface", ["not of the form"], path="VIS_Face", declaration="VAR_INPUT\n    sTitle : STRING; // title\nEND_VAR\n")
+    await a.refused("interface with a VAR block", "set_visualization_interface", ["is not VAR_INPUT or VAR_IN_OUT"], path="VIS_Face", declaration="VAR\n    n : INT;\nEND_VAR\n")
+    await a.ok("interface", "set_visualization_interface", ["Changed and saved Plc1/VISUs/VIS_Face"], path="VIS_Face", declaration=FACE)
+    await a.ok("interface is read", "get_visualization", ["VAR_INPUT", "sTitle : STRING;", "VAR_IN_OUT", "fbBox : FB_Box;"], path="VIS_Face")
+    commit("interface")
+
+    frame = lambda n, y, parameters: dict(type="Frame", x=20, y=y, width=300, height=80, name=f"frm{n}", props={"Frame reference": "VIS_Face"}, parameters=parameters)
+    await a.refused("VAR_IN_OUT with 0", "add_visu_elements", ["needs a variable", "Nothing was changed"], path="VIS_Host", elements=[frame(9, 0, {"fbBox": "0"})])
+    await a.refused("VAR_IN_OUT missing", "add_visu_elements", ["needs a value"], path="VIS_Host", elements=[frame(9, 0, {"sTitle": "GVL_Par.sName"})])
+    await a.refused("VAR_IN_OUT of another type", "add_visu_elements", ["has the type FB_Box", "INT"], path="VIS_Host", elements=[frame(9, 0, {"fbBox": "GVL_Par.nIndex"})])
+    await a.refused("unknown parameter", "add_visu_elements", ["no parameter 'nOther'"], path="VIS_Host", elements=[frame(9, 0, {"fbBox": "GVL_Par.afbBox[1]", "nOther": "1"})])
+    check("refusals change nothing", status() == "", status())
+    text = await a.ok("three frames", "add_visu_elements", ["Changed and saved Plc1/VISUs/VIS_Host", '(Frame "frm1")', '(Frame "frm3")',
+                      "Warning: sTitle of 'frm3' is not assigned", "WSTRING"], path="VIS_Host", elements=[
+        frame(1, 20, {"fbBox": "GVL_Par.afbBox[1]", "sTitle": "GVL_Par.sName"}),
+        frame(2, 120, {"fbBox": "GVL_Par.afbBox[2]", "sTitle": "'Tank \u0151'"}),
+        frame(3, 220, {"fbBox": "GVL_Par.afbBox[3]"})])
+    print(text)
+    await a.ok("frames build", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the frames", not modal_windows(pid))
+    commit("frames")
+
+    await a.ok("a value changes", "update_visu_elements", ["Changed and saved"], path="VIS_Host",
+               changes=[dict(element="frm1", props={"References.VIS_Face.fbBox": "GVL_Par.afbBox[GVL_Par.nIndex]"})])
+    commit("value changed")
+    await a.ok("values are shown", "get_visualization", ["fbBox : FB_Box (VAR_IN_OUT) := GVL_Par.afbBox[GVL_Par.nIndex]", "sTitle : STRING := 'Tank \u0151'", "sTitle : STRING := (not assigned)"], path="VIS_Host")
+    await a.refused("a wrong value", "update_visu_elements", ["needs a variable"], path="VIS_Host", changes=[dict(element="frm2", props={"References.VIS_Face.fbBox": "GVL_Par.nIndex + 1"})])
+    await a.refused("the interface of a framed one", "set_visualization_interface", ["is shown in the frames", "frm1"], path="VIS_Face", declaration=FACE.replace("sTitle", "sHead"))
+    await a.ok("dry run of a delete of a framed one", "delete_object", ["Dry run: the deletion would be refused", "shown with parameters"], path="VIS_Face", dryRun=True)
+    check("refusals change nothing", status() == "", status())
+    await a.ok("value places are found", "find_references", ["Frame VIS_Face, parameter fbBox"], name="afbBox")
+    text = await a.ok("rename in values: dry run", "rename_symbol", ["Dry run", "1 visualizations"], oldName="afbBox", newName="afbTank")
+    count = int(re.search(r"(\d+) occurrences", text)[1])
+    await a.ok("rename in values", "rename_symbol", ["Renamed and saved", f"{count} occurrences"], oldName="afbBox", newName="afbTank", dryRun=False, expectedCount=count)
+    await a.ok("renamed in every frame", "get_visualization", ["GVL_Par.afbTank[GVL_Par.nIndex]", "GVL_Par.afbTank[2]", "GVL_Par.afbTank[3]"], path="VIS_Host")
+    check("no old name in the file", "afbBox" not in (PLC / "VISUs/VIS_Host.TcVIS").read_text(encoding="utf-8-sig"))
+    await a.ok("builds after the rename", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the rename", not modal_windows(pid))
+    commit("frames changed")
+
+
 async def change(a):
     await a.ok("dry run of a rename of a framed one", "rename_object", ["Dry run: the rename would be refused", "shown in frames of Plc1/VISUs/VIS_Page", "Dry run, nothing was changed"],
                path="VIS_Part", newName="VIS_Other", dryRun=True)
@@ -282,11 +336,14 @@ async def change(a):
     check("nothing changed", status() == "", status())
     await a.ok("rename", "rename_object", ["Renamed to Plc1/VISUs/VIS_Start"], path="VIS_Page", newName="VIS_Start")
     check("file renamed", (PLC / "VISUs/VIS_Start.TcVIS").exists() and not (PLC / "VISUs/VIS_Page.TcVIS").exists())
-    await a.ok("read under the new name", "get_visualization", ["árvíztűrő", "VIS_Part(iVal := GVL_Visu.nFrame)"], path="VIS_Start")
+    await a.ok("read under the new name", "get_visualization", ["árvíztűrő", "VIS_Part(iVal : INT (VAR_IN_OUT) := GVL_Visu.nFrame)"], path="VIS_Start")
     await a.ok("builds after the rename", "compile_project", ['"succeeded"', '"errors": 0'])
     commit("renamed")
     await a.ok("delete a variable list", "delete_object", ["Places in visualizations with the name", "Plc1/VISUs/VIS_Start | GenElemInst_"], path="Plc1/GVLs/GVL_Visu")
-    await a.ok("delete a framed one", "delete_object", ["Plc1/VISUs/VIS_Start | ", '(Frame "', "Frame reference"], path="Plc1/VISUs/VIS_Part")
+    await a.refused("delete a framed one with parameters", "delete_object", ["shown with parameters in the frames", "Plc1/VISUs/VIS_Start | "], path="Plc1/VISUs/VIS_Part")
+    framed = re.search(r"VIS_Start \| (\S+) \(Frame", await a.ok("frame of VIS_Part", "find_references", ["Frame reference"], name="VIS_Part"))[1]
+    await a.ok("its frame deleted", "delete_visu_elements", ["Changed and saved"], path="VIS_Start", elements=[framed])
+    await a.ok("then deleted", "delete_object", ["Deleted Plc1/VISUs/VIS_Part"], path="Plc1/VISUs/VIS_Part")
     await a.ok("delete an unused one", "delete_object", ["No other object mentions the name"], path="Plc1/VIS_Root")
     left = await a.ok("one is left", "list_visualizations", ["VIS_Start"])
     check("the others are gone", "VIS_Root" not in left and "Plc1/VISUs/VIS_Part" not in left and not (PLC / "VIS_Root.TcVIS").exists(), left)
@@ -321,6 +378,7 @@ async def main():
         await read(a, pid)
         await edit(a, pid)
         await pages(a, pid)
+        await frames(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed after editing")
@@ -331,6 +389,7 @@ async def main():
         check("no dialog with the edited elements", not modal_windows(pid))
         await a.ok("builds after reopening", "compile_project", ['"succeeded"', '"errors": 0'])
         await a.ok("pages after reopening", "get_visualization", ["change shown visualization to VIS_NavTwo"], path="VIS_Nav1", element="btnTo2")
+        await a.ok("frames after reopening", "get_visualization", ["GVL_Par.afbTank[GVL_Par.nIndex]", "sTitle : STRING := 'Tank \u0151'"], path="VIS_Host")
         commit("built after reopening")
         await change(a)
         await a.ok("shutdown_xae", "shutdown_xae")

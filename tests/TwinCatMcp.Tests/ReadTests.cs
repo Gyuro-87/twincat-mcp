@@ -202,7 +202,7 @@ public sealed class ToolSurfaceTests
         "add_library", "add_visu_elements", "browse_project", "check_all_objects", "check_visualizations", "close_project", "compile_project", "configure_task", "create_action", "create_dut", "create_folder", "create_gvl", "create_method",
         "create_or_replace_pou", "create_pou", "create_project", "create_property", "create_visualization", "delete_object", "delete_visu_elements", "export_plcopen", "find_references", "get_all_pou_code", "get_compile_messages", "get_library_info", "get_pou_code",
         "get_project_info", "get_visualization", "get_xae_status", "import_plcopen", "launch_xae", "link_io", "list_io_links", "list_project_libraries", "list_tasks", "list_visu_element_types", "list_visualizations", "open_project", "remove_library", "rename_object", "rename_symbol", "replace_in_pou",
-        "save_project", "search_code", "search_libraries", "set_pou_code", "shutdown_xae", "unlink_io", "update_visu_elements",
+        "save_project", "search_code", "search_libraries", "set_pou_code", "set_visualization_interface", "shutdown_xae", "unlink_io", "update_visu_elements",
     ];
 
     private static readonly List<MethodInfo> Tools = typeof(Cli).Assembly.GetTypes()

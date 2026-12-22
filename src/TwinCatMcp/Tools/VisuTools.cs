@@ -10,7 +10,7 @@ namespace TwinCatMcp.Tools;
 
 public sealed record VisuChange(
     [property: Description("uid (GenElemInst_2) or unique name of the element.")] string Element,
-    [property: Description("Values by property path, e.g. {\"Position.X\": 20, \"Texts.Text\": \"Start\", \"Colors.Normal state.Fill color\": \"#FFCC00\"}.")] Dictionary<string, JsonElement>? Props = null,
+    [property: Description("Values by property path, e.g. {\"Position.X\": 20, \"Texts.Text\": \"Start\"}; a frame parameter as \"References.VIS_Name.param\".")] Dictionary<string, JsonElement>? Props = null,
     [property: Description("One change of page, or [] to remove it. Other kinds of actions are kept and refused.")] VisuActionInput[]? Actions = null);
 
 public sealed record VisuActionInput(
@@ -28,7 +28,8 @@ public sealed record VisuNew(
     [property: Description("Name in the element list; default: the type with a number. Not for a Line.")] string? Name = null,
     [property: Description("Label. Not for a Lamp.")] string? Text = null,
     [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}.")] Dictionary<string, JsonElement>? Props = null,
-    [property: Description("One change of page: [{\"type\": \"ChangeShownVisualization\", \"visualization\": \"VIS_Page2\"}].")] VisuActionInput[]? Actions = null);
+    [property: Description("One change of page: [{\"type\": \"ChangeShownVisualization\", \"visualization\": \"VIS_Page2\"}].")] VisuActionInput[]? Actions = null,
+    [property: Description("Frame: values of the parameters of the shown visualization by name, e.g. {\"fbTank\": \"GVL.afbTank[1]\"}.")] Dictionary<string, JsonElement>? Parameters = null);
 
 /// <summary>PLC visualizations (.TcVIS), SPEC_0_5 sections 4.1 and 4.2.</summary>
 [McpServerToolType]
@@ -131,7 +132,8 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 
         if (found.Type == "Frame")
         {
-            text.Append($"{VisuEditor.FrameReference}  name of a visualization without parameters, only in add_visu_elements\n");
+            text.Append($"{VisuEditor.FrameReference}  name of a visualization, only in add_visu_elements; its parameters go in 'parameters'\n")
+                .Append("References.<visualization>.<parameter>  value of a parameter, in update_visu_elements\n");
         }
 
         return text.Append("Colors: #RRGGBB, #AARRGGBB, Red, Green, Blue or Yellow. An empty variable removes it.").ToString();
@@ -185,7 +187,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         [Description(HashHelp)] string? expectedHash = null,
         [Description(DryRunHelp)] bool dryRun = false,
         CancellationToken cancellationToken = default)
-        => ChangeAsync("update_visu_elements", path, expectedHash, dryRun, changes.Length, (visualizations, node, editor) =>
+        => ChangeAsync("update_visu_elements", path, expectedHash, dryRun, changes.Length, (visualizations, node, editor, notes) =>
         {
             foreach (var change in changes)
             {
@@ -196,7 +198,27 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 
                 if (change.Props is not null)
                 {
-                    editor.Update(change.Element, Values(change.Props));
+                    var props = Values(change.Props);
+                    var references = props.Where(p => p.Key.StartsWith(ReferencesPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+                    foreach (var group in references.GroupBy(p => p.Key[ReferencesPrefix.Length..].Split('.')[0], StringComparer.OrdinalIgnoreCase))
+                    {
+                        var values = group.ToDictionary(p => ParameterName(p.Key), p => p.Value, StringComparer.OrdinalIgnoreCase);
+                        var (target, parameters) = TargetInterface(visualizations, node, group.Key);
+                        foreach (var (name, value) in values)
+                        {
+                            var parameter = parameters.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                                ?? throw new ToolException($"{target.Path} has no parameter '{name}'. Parameters: {string.Join(", ", parameters.Select(p => p.Name))}. Nothing was changed.");
+                            CheckValue(visualizations, node, change.Element, parameter, value, notes);
+                        }
+
+                        editor.SetParameters(change.Element, values, parameters, target.Name);
+                    }
+
+                    var rest = props.Where(p => !p.Key.StartsWith(ReferencesPrefix, StringComparison.OrdinalIgnoreCase)).ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
+                    if (rest.Count > 0 || references.Count == 0)
+                    {
+                        editor.Update(change.Element, rest);
+                    }
                 }
 
                 if (change.Actions is not null)
@@ -214,19 +236,103 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         [Description(HashHelp)] string? expectedHash = null,
         [Description(DryRunHelp)] bool dryRun = false,
         CancellationToken cancellationToken = default)
-        => ChangeAsync("add_visu_elements", path, expectedHash, dryRun, elements.Length, (visualizations, node, editor) =>
+        => ChangeAsync("add_visu_elements", path, expectedHash, dryRun, elements.Length, (visualizations, node, editor, notes) =>
         {
             foreach (var e in elements)
             {
                 var props = Values(e.Props);
+                NewFrameParameters? parameters = null;
                 if (props.FirstOrDefault(p => p.Key.Equals(VisuEditor.FrameReference, StringComparison.OrdinalIgnoreCase)).Value is { Length: > 0 } reference)
                 {
-                    CheckReference(visualizations, node, reference);
+                    parameters = FrameParameters(visualizations, node, e.Name ?? e.Type, reference, Values(e.Parameters), notes);
+                }
+                else if (e.Parameters is { Count: > 0 })
+                {
+                    throw new ToolException($"Parameters are only for a Frame with '{VisuEditor.FrameReference}'. Nothing was changed.");
                 }
 
-                editor.Add(new NewVisuElement(e.Type, e.X, e.Y, e.Width, e.Height, e.Name, e.Text, props, e.Actions is null ? null : Action(visualizations, node, e.Actions)));
+                editor.Add(new NewVisuElement(e.Type, e.X, e.Y, e.Width, e.Height, e.Name, e.Text, props, e.Actions is null ? null : Action(visualizations, node, e.Actions), parameters));
             }
         }, cancellationToken);
+
+    [McpServerTool(Name = "set_visualization_interface", Destructive = true, OpenWorld = false)]
+    [Description("Replace the interface (VAR_INPUT, VAR_IN_OUT) of a visualization that no frame shows, and save. Frames then pass values to it.")]
+    public Task<string> SetVisualizationInterface(
+        [Description(PathHelp)] string path,
+        [Description("The whole interface, e.g. \"VAR_INPUT\\n    sTitle : STRING;\\nEND_VAR\\nVAR_IN_OUT\\n    fbTank : FB_Tank;\\nEND_VAR\". Empty for none.")] string declaration,
+        [Description(HashHelp)] string? expectedHash = null,
+        [Description(DryRunHelp)] bool dryRun = false,
+        CancellationToken cancellationToken = default)
+        => runner.RunAsync("set_visualization_interface", w =>
+        {
+            var node = w.Visualizations.Resolve(path);
+            if (w.Visualizations.IsUnsaved(node))
+            {
+                throw new ToolException($"{node.Path} has unsaved edits in XAE, which this change would lose. Nothing was changed. Ask the user to save it, or use save_project.");
+            }
+
+            var before = Visualizations.ReadText(node);
+            var document = VisuDocument.Parse(before);
+            if (expectedHash is not null && !expectedHash.Equals(document.Hash, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ToolException($"{node.Path} has changed since it was read (hash {document.Hash}, expected {expectedHash}). Nothing was changed. Read it again with get_visualization.");
+            }
+
+            // XAE asks the user to update every frame, and OK in that dialog loses the values (SPEC_0_6 8.3 rule 1, G11 closed).
+            if (w.Visualizations.FramesOf(node) is { Count: > 0 } frames)
+            {
+                var refusal = $"{node.Path} is shown in the frames {string.Join("; ", frames)}. XAE would ask the user to update them and drop their values. Nothing was changed. "
+                    + "Delete the frames first, or let the user change the interface in XAE.";
+                return dryRun ? $"Dry run: the change would be refused. {refusal}" : throw new ToolException(refusal);
+            }
+
+            var parameters = VisuFrames.Parse(declaration ?? "", out var problem);
+            if (problem is not null)
+            {
+                throw new ToolException($"The interface cannot be written: {problem}. Only VAR_INPUT and VAR_IN_OUT blocks with one 'name : TYPE;' per line are written. Nothing was changed.");
+            }
+
+            var notes = new List<string>();
+            foreach (var parameter in parameters)
+            {
+                Declarations.CheckName(parameter.Name);
+                if (!Elementary.Contains(parameter.Type) && w.Visualizations.KindOf(node, parameter.Type) is null)
+                {
+                    notes.Add($"{parameter.Name} : {parameter.Type}: the type is not in this PLC project (a library type?), not checked.");
+                }
+            }
+
+            if (parameters.Count > 0 && w.Visualizations.TargetsOf(Visualizations.ProjectOf(node), node.Name, except: node.Path) is { Count: > 0 } targets)
+            {
+                throw new ToolException($"{node.Path} is the target of a change of page in {string.Join("; ", targets)}, which cannot pass parameters. Nothing was changed.");
+            }
+
+            var editor = new VisuEditor(before, Visualizations.Texts(node));
+            editor.SetInterface(parameters.Count > 0 ? VisuFrames.Lines(parameters) : ["VAR_IN_OUT", "\t", "END_VAR"]);
+            var after = editor.Result();
+            var interfaceAfter = VisuDocument.Parse(after).Interface;
+            if (interfaceAfter == document.Interface)
+            {
+                return $"{node.Path} already had this interface, nothing was changed. hash={document.Hash}";
+            }
+
+            var change = $"--- interface before\n{document.Interface}--- interface after\n{interfaceAfter}{string.Concat(notes.Select(n => n + "\n"))}";
+            if (dryRun)
+            {
+                return $"Dry run, nothing was changed. {node.Path} hash={document.Hash}\n{change}";
+            }
+
+            node = w.ChangeStructure(_ => w.Visualizations.Replace(node, after));
+            return $"Changed and saved {node.Path}. hash={Visualizations.Read(node).Hash}\n{change}"
+                + "Frames pass values with add_visu_elements and 'parameters'. Run compile_project; it checks visualizations only if the PLC project has a client.";
+        }, cancellationToken);
+
+    /// <summary>Elementary types that the variable check need not find.</summary>
+    private static readonly HashSet<string> Elementary = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "BOOL", "BYTE", "WORD", "DWORD", "LWORD", "SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT", "ULINT", "REAL", "LREAL",
+        "STRING", "WSTRING", "TIME", "LTIME", "DATE", "TOD", "DT", "TIME_OF_DAY", "DATE_AND_TIME",
+    };
 
     [McpServerTool(Name = "delete_visu_elements", Destructive = true, OpenWorld = false)]
     [Description("Delete elements of a visualization by uid or name and save. All or none.")]
@@ -236,10 +342,10 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         [Description(HashHelp)] string? expectedHash = null,
         [Description(DryRunHelp)] bool dryRun = false,
         CancellationToken cancellationToken = default)
-        => ChangeAsync("delete_visu_elements", path, expectedHash, dryRun, elements.Length, (_, _, editor) => editor.Delete(elements), cancellationToken);
+        => ChangeAsync("delete_visu_elements", path, expectedHash, dryRun, elements.Length, (_, _, editor, _) => editor.Delete(elements), cancellationToken);
 
     private Task<string> ChangeAsync(
-        string tool, string path, string? expectedHash, bool dryRun, int count, Action<Visualizations, PlcNode, VisuEditor> change, CancellationToken cancellationToken)
+        string tool, string path, string? expectedHash, bool dryRun, int count, Action<Visualizations, PlcNode, VisuEditor, List<string>> change, CancellationToken cancellationToken)
         => count == 0 ? throw new ToolException("No elements given. Nothing was changed.") : runner.RunAsync(tool, w =>
         {
             var node = w.Visualizations.Resolve(path);
@@ -256,7 +362,8 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             var editor = new VisuEditor(before, Visualizations.Texts(node));
-            change(w.Visualizations, node, editor);
+            var notes = new List<string>();
+            change(w.Visualizations, node, editor, notes);
             var after = editor.Result();
             var diff = VisuEditor.Diff(before, after);
             if (after.TrimStart('\uFEFF') == before.TrimStart('\uFEFF'))
@@ -270,7 +377,8 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             var known = VisuDocument.Parse(before).Expressions().ToHashSet();
-            var check = CheckedVariable.Format(w.Visualizations.Check(node, VisuDocument.Parse(after), e => !known.Contains(e)));
+            var check = CheckedVariable.Format(w.Visualizations.Check(node, VisuDocument.Parse(after), e => !known.Contains(e)))
+                + string.Concat(notes.Distinct().Select(n => n + "\n"));
             if (dryRun)
             {
                 return $"Dry run, nothing was changed. {node.Path} hash={hash}\n{diff}{check}";
@@ -427,10 +535,18 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         return text.Append(findings.Clean ? "Text ids are clean.\n" : findings.Format()).ToString();
     }
 
-    /// <summary>The form of a frame reference is proven only for a visualization without parameters.</summary>
-    private static void CheckReference(Visualizations visualizations, PlcNode node, string name)
+    private const string ReferencesPrefix = "References.";
+
+    /// <summary>"References.VIS_Face.fbBox" gives "fbBox".</summary>
+    private static string ParameterName(string path) =>
+        path[ReferencesPrefix.Length..].Split('.') is [_, var name] && name.Length > 0
+            ? name
+            : throw new ToolException($"'{path}' is not of the form References.<visualization>.<parameter>. Nothing was changed.");
+
+    /// <summary>The visualization shown in a frame and its parameters, in the forms that the server writes (SPEC_0_6 8.3 rule 1).</summary>
+    private static (PlcNode Target, IReadOnlyList<VisuParameter> Parameters) TargetInterface(Visualizations visualizations, PlcNode node, string name)
     {
-        var project = node.Path.Split('/')[0];
+        var project = Visualizations.ProjectOf(node);
         var target = visualizations.Find(project).FirstOrDefault(n => n.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new ToolException($"{project} has no visualization '{name}' for the frame. Nothing was changed.");
         if (target.Path == node.Path)
@@ -438,10 +554,68 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             throw new ToolException($"{node.Path} cannot show itself in a frame. Nothing was changed.");
         }
 
-        if (Visualizations.Read(target).Interface.Contains(':'))
+        var parameters = VisuFrames.Parse(Visualizations.Read(target).Interface, out var problem);
+        return problem is null ? (target, parameters)
+            : throw new ToolException($"The interface of {target.Path} has a form that this server does not write: {problem}. The user sets such a frame in XAE. Nothing was changed.");
+    }
+
+    /// <summary>The parameters of a new frame with their values, checked (SPEC_0_6 8.3 rules 2 and 4); null for a target without parameters.</summary>
+    private static NewFrameParameters? FrameParameters(
+        Visualizations visualizations, PlcNode node, string element, string reference, Dictionary<string, string?> given, List<string> notes)
+    {
+        var (target, parameters) = TargetInterface(visualizations, node, reference);
+        if (given.Keys.FirstOrDefault(k => !parameters.Any(p => p.Name.Equals(k, StringComparison.OrdinalIgnoreCase))) is { } unknown)
         {
-            throw new ToolException($"{target.Path} has parameters. Only the user can set such a frame in XAE. Nothing was changed.");
+            throw new ToolException($"{target.Path} has no parameter '{unknown}'. Parameters: {(parameters.Count > 0 ? string.Join(", ", parameters.Select(p => $"{p.Name} : {p.Type}")) : "none")}. Nothing was changed.");
         }
+
+        if (parameters.Count == 0)
+        {
+            return null;
+        }
+
+        var items = new List<(VisuParameter, string)>();
+        var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var parameter in parameters)
+        {
+            var typeClass = VisuFrames.TypeClass(parameter, t => visualizations.KindOf(node, t), out var problem)
+                ?? throw new ToolException($"{target.Path}: {problem}. The user sets such a frame in XAE. Nothing was changed.");
+            items.Add((parameter, typeClass));
+            var value = given.FirstOrDefault(g => g.Key.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase)).Value?.Trim();
+            values[parameter.Name] = CheckValue(visualizations, node, element, parameter, value, notes);
+        }
+
+        return new NewFrameParameters(items, values);
+    }
+
+    /// <summary>The value of a parameter, or null when it stays unassigned; refuses what XAE would not build (rule 4, PROBES I4 and I5).</summary>
+    private static string? CheckValue(Visualizations visualizations, PlcNode node, string element, VisuParameter parameter, string? value, List<string> notes)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            if (parameter.InOut)
+            {
+                throw new ToolException($"The VAR_IN_OUT {parameter.Name} of '{element}' needs a value: XAE does not build a frame without it. Nothing was changed.");
+            }
+
+            notes.Add($"Warning: {parameter.Name} of '{element}' is not assigned; XAE builds it without a message and the visualization gets the initial value.");
+            return null;
+        }
+
+        var text = value.Trim();
+        var result = visualizations.CheckExpression(node, text, Visualizations.Read(node).Interface);
+        if (VisuFrames.Refusal(parameter, text, result.State == VariableState.Found ? result.Type : null) is { } refusal)
+        {
+            throw new ToolException($"'{element}': {refusal}. Nothing was changed.");
+        }
+
+        if (VisuFrames.HasNonAsciiString(text))
+        {
+            notes.Add($"Note: {parameter.Name} of '{element}' gets a STRING literal with letters outside ASCII. A STRING keeps one byte per letter in the code page of the "
+                + "PLC, so such letters may show wrong; a WSTRING keeps them. The server gives a literal no text id, as XAE does.");
+        }
+
+        return text;
     }
 
     /// <summary>

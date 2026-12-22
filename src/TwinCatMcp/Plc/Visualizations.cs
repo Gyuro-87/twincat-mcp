@@ -19,6 +19,7 @@ public sealed partial class Visualizations(XaeSession session)
 
     private readonly PlcReader _reader = new(session);
     private readonly Dictionary<string, VariableCheck> _checks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<PlcSymbol>> _symbols = new(StringComparer.OrdinalIgnoreCase);
 
     [GeneratedRegex("""n="StartVisu">"([^"]+)"<""")]
     private static partial Regex StartVisu();
@@ -74,6 +75,25 @@ public sealed partial class Visualizations(XaeSession session)
         .SelectMany(n => Read(n).Elements.Where(e => e.References.Any(r => r.Name.Equals(node.Name, StringComparison.OrdinalIgnoreCase)))
             .Select(e => $"{n.Path} | {e.Uid} ({e.Type} \"{e.Name}\")"))
         .ToList();
+
+    /// <summary>Frames of the same PLC project that show the visualization and pass parameters to it (SPEC_0_6 8.3 rule 7).</summary>
+    public List<string> ParameterFramesOf(PlcNode node) => Find(ProjectOf(node))
+        .Where(n => n.Path != node.Path)
+        .SelectMany(n => Read(n).Elements.Where(e => e.References.Any(r => r.Name.Equals(node.Name, StringComparison.OrdinalIgnoreCase) && r.Details.Count > 0))
+            .Select(e => $"{n.Path} | {e.Uid} ({e.Type} \"{e.Name}\")"))
+        .ToList();
+
+    /// <summary>The kind (PlcKinds) of a type of the PLC project, or null when it is not there or not unique.</summary>
+    public int? KindOf(PlcNode node, string type)
+    {
+        var project = ProjectOf(node);
+        if (!_symbols.TryGetValue(project, out var symbols))
+        {
+            _symbols[project] = symbols = _reader.Symbols(project, ProjectFolder(node));
+        }
+
+        return symbols.Where(s => s.Name.Equals(type, StringComparison.OrdinalIgnoreCase)).ToList() is [var one] ? one.Kind : null;
+    }
 
     /// <summary>True when a TargetVisualization or WebVisualization exists. Only then the compiler looks at visualizations.</summary>
     public bool HasClient(string project) => XaeSession.Children(_reader.Resolve(project).Item)
@@ -159,7 +179,11 @@ public sealed partial class Visualizations(XaeSession session)
         .ToList();
 
     /// <summary>The declarations have changed since the last check.</summary>
-    public void ForgetDeclarations() => _checks.Clear();
+    public void ForgetDeclarations()
+    {
+        _checks.Clear();
+        _symbols.Clear();
+    }
 
     /// <summary>
     /// True when a client starts with it. StartVisu33 does not count: XAE puts the first visualization there without any client

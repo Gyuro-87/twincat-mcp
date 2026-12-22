@@ -55,7 +55,7 @@ public sealed class VisuDocumentTests
         var frame = VisuDocument.Parse(Page).Elements.Single(e => e.Type == "Frame");
         var reference = Assert.Single(frame.References);
         Assert.Equal("VIS_Part", reference.Name);
-        Assert.Equal(["iVal := GVL_Visu.nFrame"], reference.Parameters);
+        Assert.Equal(["iVal : INT (VAR_IN_OUT) := GVL_Visu.nFrame"], reference.Parameters);
         Assert.DoesNotContain(frame.Members, m => m.Value.Contains("nFrame", StringComparison.Ordinal));
     }
 
@@ -79,7 +79,7 @@ public sealed class VisuDocumentTests
         Assert.Contains("  Position.Angle = 0  [r]\n", text);
         Assert.Contains("  Text properties.Font = Arial 12 (Font-Standard), #FF000000 (Font-Default-Color)  [r]\n", text);
         Assert.DoesNotContain("Center.X", text); // just the middle
-        Assert.Contains("  Frame reference: VIS_Part(iVal := GVL_Visu.nFrame)\n", text);
+        Assert.Contains("  Frame reference: VIS_Part(iVal : INT (VAR_IN_OUT) := GVL_Visu.nFrame)\n", text);
         Assert.DoesNotContain("_pstTextId", text);
         Assert.DoesNotContain("  Texts.Tooltip = \"\"\n", text);
 
@@ -234,7 +234,7 @@ public sealed class VisuDocumentTests
     }
 
     [Fact]
-    public void Frame_parameters_and_their_types_are_found_and_blocked()
+    public void Frame_parameters_and_their_types_are_found_and_values_can_be_written()
     {
         var hits = VisuDocument.Parse(Frames).Find("FB_Probe");
         var type = Assert.Single(hits);
@@ -242,7 +242,7 @@ public sealed class VisuDocumentTests
         Assert.Equal("Frame VIS_ParFb, parameter fbX, type", type.Place);
         var values = VisuDocument.Parse(Frames).Find("GVL_Par");
         Assert.Equal(3, values.Count);
-        Assert.All(values, v => Assert.Equal("the parameter of an existing frame", v.Blocked));
+        Assert.All(values, v => Assert.Null(v.Blocked)); // one reference each, places agree (SPEC_0_6 8.3 rule 5)
         Assert.Contains(values, v => v.Place == "Frame VIS_ParDut, parameter eX" && v.Text == "GVL_Par.eMode");
     }
 

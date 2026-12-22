@@ -23,8 +23,20 @@ public sealed record VisuAction(string Event, string Kind, string? Target, strin
     public bool IsChangePage => Kind == ChangePage;
 }
 
+/// <summary>A parameter of a frame (dev/PROBES.md, I2): its name, kind, type and value, which XAE keeps in up to three places.</summary>
+/// <param name="Value">Null when it is not assigned.</param>
+/// <param name="Disagree">Why the places hold different values, or null (SPEC_0_6 8.3 rule 11).</param>
+public sealed record VisuFrameParameter(string Name, bool InOut, string Type, string? Value, string? Disagree)
+{
+    public override string ToString() => $"{Name} : {Type}{(InOut ? " (VAR_IN_OUT)" : "")} := {Value ?? "(not assigned)"}";
+}
+
 /// <summary>A visualization shown in a frame, with the variables passed to it.</summary>
-public sealed record VisuReference(string Name, IReadOnlyList<string> Parameters);
+/// <param name="Parameters">Each parameter as get_visualization shows it.</param>
+public sealed record VisuReference(string Name, IReadOnlyList<string> Parameters)
+{
+    public IReadOnlyList<VisuFrameParameter> Details { get; init; } = [];
+}
 
 /// <param name="Uid">VisualElementIdentifier such as GenElemInst_2, or the GUID when that is not unique in the visualization.</param>
 /// <param name="Type">Name in visu-map.json, or the type name of the file for an unknown element.</param>
@@ -187,6 +199,7 @@ public sealed partial class VisuDocument
         }
 
         foreach (var line in e.References.Select(r => $"Frame reference: {r.Name}{(r.Parameters.Count > 0 ? $"({string.Join(", ", r.Parameters)})" : "")}")
+                     .Concat(e.References.SelectMany(r => r.Details).Where(d => d.Disagree is not null).Select(d => $"(parameter {d.Name}: the places disagree, {d.Disagree})"))
                      .Concat(e.Inputs)
                      .Concat(e.Actions.Select(a => a.Text))
                      .Concat(e.Notes.Select(n => $"({n})")))
@@ -327,22 +340,38 @@ public sealed partial class VisuDocument
 
     private static string Plain(string value) => Integer().Match(value) is { Success: true } m ? m.Groups[1].Value : value;
 
-    /// <summary>The references are a tree of type nodes. The value of a parameter is a member with the id of its node.</summary>
+    /// <summary>
+    /// The references are a tree of type nodes. A parameter stands in the tree, in the member of the first reference and in a
+    /// member of its own whose id is the id of its node (dev/PROBES.md, I2). The tree holds the value only after OK in the dialog.
+    /// </summary>
     private static List<VisuReference> References(XElement e, Dictionary<long, XElement> members, HashSet<long> parameterIds)
     {
         var references = new List<VisuReference>();
-        foreach (var node in FrameNodes(members))
+        var first = members.TryGetValue(FirstFrameReference, out var node0) ? Member(node0, "Value") : null;
+        var nodes = FrameNodes(members).ToList();
+        foreach (var node in nodes)
         {
-            var parameters = new List<string>();
+            var details = new List<VisuFrameParameter>();
             foreach (var parameter in Items(Member(node, "TypeNodeChildren")))
             {
                 var id = Number64(Member(parameter, "TypeNodeIdLong"));
                 parameterIds.Add(id);
-                var value = (members.TryGetValue(id, out var member) ? Member(member, "Value") : null) ?? Member(parameter, "BasicTypeNodeValue");
-                parameters.Add($"{Unquote(Member(parameter, "TypeNodeName")?.Value)} := {(value is null || value.Name.LocalName == "n" ? "?" : Unquote(value.Value))}");
+                var name = Unquote(Member(parameter, "TypeNodeName")?.Value);
+                var tree = ValueOfNode(parameter);
+                var own = members.TryGetValue(id, out var member) ? Unquote(Member(member, "Value")?.Value) : null;
+                var copy = nodes.Count == 1 && first is not null
+                    ? Items(Member(first, "TypeNodeChildren")).FirstOrDefault(p => Unquote(Member(p, "TypeNodeName")?.Value) == name)
+                    : null;
+                var inCopy = copy is null ? null : ValueOfNode(copy);
+                var disagree = (copy is null && first is not null && nodes.Count == 1) ? "the member of the reference has no such parameter"
+                    : copy is not null && inCopy != own ? $"'{inCopy ?? "(none)"}' in the member of the reference, '{own ?? "(none)"}' in its own member"
+                    : tree is not null && tree != (own ?? inCopy) ? $"'{tree}' in the tree, '{own ?? inCopy ?? "(none)"}' in the members"
+                    : null;
+                details.Add(new VisuFrameParameter(name, Member(parameter, "Flags")?.Value == "2L", Unquote(Member(Member(parameter, "TypeNodeType"), "QualifiedName")?.Value),
+                    own ?? inCopy ?? tree, disagree));
             }
 
-            references.Add(new VisuReference(Unquote(Member(node, "VisNodeRefs33")!.Value), parameters));
+            references.Add(new VisuReference(Unquote(Member(node, "VisNodeRefs33")!.Value), details.Select(d => d.ToString()).ToList()) { Details = details });
         }
 
         // Second place of the same names; kept in case the tree has another form.
@@ -356,6 +385,10 @@ public sealed partial class VisuDocument
 
         return references;
     }
+
+    /// <summary>The value of a parameter node, null for none.</summary>
+    private static string? ValueOfNode(XElement parameter) =>
+        Member(parameter, "BasicTypeNodeValue") is { Name.LocalName: "v" } v ? Unquote(v.Value) : null;
 
     private static IEnumerable<string> Inputs(XElement input)
     {

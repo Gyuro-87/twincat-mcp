@@ -76,9 +76,10 @@ public sealed partial class VisuDocument
             var isStatic = MembersOf(_elements[i]).Any(m => Id(m) == VisuEditor.IsStatic && Member(m, "Value")?.Value == "true");
             foreach (var (place, text, _, kind) in Places(_elements[i], element).Where(p => p.Kind is PlaceKind.Expression or PlaceKind.Statement))
             {
+                // XAE marks every saved frame as static and still compiles its parameters (dev/PROBES.md, I3).
                 yield return new VisuExpression(element.Uid, $"{element.Type} \"{element.Name}\"", place, text,
                     kind == PlaceKind.Statement ? "actions and contained elements are not checked"
-                    : isStatic ? "the element is marked as static, so the compiler ignores its variables" : null);
+                    : isStatic && !place.StartsWith("Frame ", StringComparison.Ordinal) ? "the element is marked as static, so the compiler ignores its variables" : null);
             }
         }
     }
@@ -155,7 +156,7 @@ public sealed partial class VisuDocument
                     ?? Member(parameter, "BasicTypeNodeValue");
                 if (Expression(value) is { } text)
                 {
-                    yield return (place, text, "the parameter of an existing frame", PlaceKind.Expression);
+                    yield return (place, text, VisuEditor.FrameBlocked(element), PlaceKind.Expression);
                 }
 
                 if (Expression(Member(Member(parameter, "TypeNodeType"), "QualifiedName")) is { } typeName)

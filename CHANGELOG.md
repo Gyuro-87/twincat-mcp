@@ -1,6 +1,24 @@
 # Changelog
 
-## 0.6.6 - unreleased
+## 0.6.7 - 2026-12-22
+
+Frames with parameters, section 8 of `dev/SPEC_0_6.md` (probes I1 - I6 of M24, `dev/PROBES.md`). Gates G8 and G9 opened, G11 stayed closed.
+
+### Added
+
+- `add_visu_elements` makes a frame that passes values to the interface of the visualization it shows (`parameters`). The frame has the form XAE saves: the parameter nodes in the tree, the node of the reference with the values, a member per assigned parameter, and IsStatic set. Its parameter parts equal those of a frame made by hand in XAE 4024.78. Not verified at runtime.
+- `update_visu_elements` changes a value with `References.<visualization>.<parameter>`, in every place where the frame holds it; `null` removes the value of a `VAR_INPUT`.
+- Values are checked as XAE checks them at the build: a `VAR_IN_OUT` needs a variable (also with a variable index) of the same type, and cannot stay empty; a `VAR_INPUT` takes any expression, and one without a value gets a warning. A STRING literal with letters outside ASCII gets a note to use a WSTRING.
+- `set_visualization_interface` (new tool) replaces the interface of a visualization that no frame shows.
+- `get_visualization` shows type, kind and value of each frame parameter, and says when the places of a value disagree.
+- `rename_symbol` and `find_references` reach the values of frame parameters, also inside an index or an expression.
+- `delete_object` refuses a visualization that a frame shows with parameters, and names the frames.
+
+### Changed
+
+- A VAR_INPUT of a type that was not probed (`WSTRING`, `DINT`, `LREAL`, a structure) is refused for a new frame; until 0.6.6 every frame on a visualization with parameters was refused.
+
+## 0.6.6 - 2026-12-22
 
 Change of page by a button, sections 7.2 and 7.3 of `dev/SPEC_0_6.md` (probes N1 - N4 of M22, `dev/PROBES.md`). Gate G6 opened, G7 stayed closed. Frames with parameters follow in 0.6.7.
 

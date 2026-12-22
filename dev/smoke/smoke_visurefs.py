@@ -241,7 +241,8 @@ async def frames(home):
         await a.ok("types of frame parameters are found", "find_references", ["parameter fbX, type | FB_Probe", "VIS_ParFb | interface | fbX : FB_Probe;"], name="FB_Probe")
         for old, shown in (("FB_Probe", "VIS_ParFb"), ("E_Probe", "VIS_ParDut"), ("ST_Probe", "VIS_ParDut")):
             await a.refused(f"rename of {old} would empty a frame", "rename_object", ["Nothing was changed", "Plc1/VISUs/VIS_Frames | ", f"shows Plc1/VISUs/{shown}"], path=old, newName="X_New")
-        await a.refused("variable in a frame parameter", "rename_symbol", ["cannot change", "nothing was changed", "Frame VIS_ParFb, parameter fbX | GVL_Par.fbMotor"], oldName="fbMotor", newName="fbNew")
+        # Since 0.6.7 values of frame parameters are renamed (SPEC_0_6 8.3 rule 5); the change itself is in smoke_visu.py.
+        await a.ok("variable in a frame parameter", "rename_symbol", ["Dry run, nothing was changed", "1 visualizations", "Frame VIS_ParFb, parameter fbX | GVL_Par.fbMotor"], oldName="fbMotor", newName="fbNew")
         await a.refused("parameter of a framed one", "rename_symbol", ["a frame would lose its parameter"], oldName="fbX", newName="fbY")
         check("refusals leave git clean", home.status() == "", home.status())
         await a.ok("the variable list is no problem", "rename_object", ["XAE changed the visualizations: Plc1/VISUs/VIS_Frames"], path="GVL_Par", newName="GVL_New")

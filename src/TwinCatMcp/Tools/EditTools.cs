@@ -216,6 +216,14 @@ public sealed class EditTools(ChangeRunner runner)
                 return dryRun ? $"Dry run: the deletion would be refused. {refusal}" : throw new ToolException(refusal);
             }
 
+            // A frame without its target would keep parameters that nothing declares (SPEC_0_6 8.3 rule 7).
+            if (node.Kind == PlcKinds.Visualization && w.Visualizations.ParameterFramesOf(node) is { Count: > 0 } frames)
+            {
+                var refusal = $"{node.Path} is shown with parameters in the frames {string.Join("; ", frames)}. Nothing was deleted. "
+                    + "Delete these frames first, with delete_visu_elements.";
+                return dryRun ? $"Dry run: the deletion would be refused. {refusal}" : throw new ToolException(refusal);
+            }
+
             var uses = node.Kind == PlcKinds.Folder || PlcKinds.IsAccessor(node.Kind) ? "" : w.DescribeUses(node);
             if (node.Kind == PlcKinds.Visualization && Visualizations.IsStart(node))
             {

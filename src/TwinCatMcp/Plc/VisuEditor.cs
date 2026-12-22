@@ -8,7 +8,7 @@ namespace TwinCatMcp.Plc;
 /// <summary>New element as the tool gets it.</summary>
 public sealed record NewVisuElement(
     string Type, int X, int Y, int Width, int Height, string? Name = null, string? Text = null, IReadOnlyDictionary<string, string?>? Props = null,
-    NewVisuAction? Action = null);
+    NewVisuAction? Action = null, NewFrameParameters? Parameters = null);
 
 /// <summary>A change of page as the tool gets it: a fixed target or an expression, which the tool has checked against the project.</summary>
 public sealed record NewVisuAction(string Event, string Type, string? Visualization, string? VisualizationExpression);
@@ -174,6 +174,8 @@ public sealed partial class VisuEditor
                     _elements[i] = string.Concat(_elements[i].AsSpan(0, value.ContentStart), Quote(StLexer.Replace(text, oldName, newName)), _elements[i].AsSpan(value.ContentEnd));
                 }
             }
+
+            count += RenameInFrame(i, oldName, newName);
         }
 
         return count;
@@ -278,7 +280,13 @@ public sealed partial class VisuEditor
         var template = VisuDocument.Parse(Templates.Value).Elements.Select((e, i) => (e.Type, i)).Single(e => e.Type == type.Type).i;
         var text = ElementsOf(Templates.Value.TrimStart('\uFEFF'))[template].Replace("\r\n", _newLine);
         var props = new Dictionary<string, string?>(element.Props ?? new Dictionary<string, string?>(), StringComparer.OrdinalIgnoreCase);
-        text = SetReference(UseTypes(text), type, props);
+        if (element.Parameters is not null && type.Type != "Frame")
+        {
+            throw new ToolException("Parameters are only for a Frame. Nothing was changed.");
+        }
+
+        // A new frame is written as XAE saves it, with the parameters of its target (SPEC_0_6 8.3 rules 10 and 13).
+        text = SetReference(UseTypes(type.Type == "Frame" ? NewFrame(text, element.Parameters) : text), type, props);
 
         var visu = Visu(_text);
         var identifier = Counter("LastUsedIdForIdentifier") + 1;
