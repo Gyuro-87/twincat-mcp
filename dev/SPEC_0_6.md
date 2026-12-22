@@ -1,6 +1,6 @@
 # SPEC 0.6 - visualizations that can be trusted and used for several pages
 
-Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); 0.6.4 was implemented, tested and released on 2026-12-22. The repeat of 3.9 with 0.6.4 found H11; section 6 (0.6.5) was added on 2026-12-22 from the maintainer's points and four additions and **approved** the same day; 0.6.5 was implemented and tested on 2026-12-22; pages move to 0.6.6, frames to 0.6.7. M22 ran on 2026-12-22: G6 opens, G7 stays closed (7.2, 7.3, approved with five additions the same day). M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
+Status: **approved** 2026-12-16; M19 (0.5.1), M20 and M21 (0.6.0) and the pilot A fixes (0.6.1) are done. Section 4 (0.6.2, text ids, M26) was added after pilot B2 on 2026-12-18 and was **approved** the same day; its probes ran on 2026-12-19, G10 failed and 4.2 follows the results (approved the same day); it moved pages to 0.6.3 and frames to 0.6.4. The review of 0.6.2 gave fixes, released as 0.6.3 (maintainer, 2026-12-19); pages move to 0.6.4, frames to 0.6.5. Section 5 (0.6.4, fixes from pilot B3) was added on 2026-12-21 and **approved** the same day with three additions; after probe H9-1 rules 1, 2 and 4 of 5.1 were changed (approved 2026-12-22); 0.6.4 was implemented, tested and released on 2026-12-22. The repeat of 3.9 with 0.6.4 found H11; section 6 (0.6.5) was added on 2026-12-22 from the maintainer's points and four additions and **approved** the same day; 0.6.5 was implemented and tested on 2026-12-22; pages move to 0.6.6, frames to 0.6.7. M22 ran on 2026-12-22: G6 opens, G7 stays closed (7.2, 7.3, approved with five additions the same day). 0.6.6 was released on 2026-12-22 with the fixes from its pilot (7.3, 10 - 12). Section 8 (0.6.7) was rewritten on 2026-12-22 from what is known, before M24, and **approved** the same day with eight additions (G11 closed, I6, `VAR_IN_OUT` only by variable, several references read only, `delete_object`, bytes after an edit by hand, I1 before the rules, all or nothing). M22 to M25 are decided after the pilot. Base: 0.5.0 (`f267952`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay.
 
 Goal: 0.5 can write a visualization. 0.6 makes sure that other tools do not break one unnoticed, and adds what a panel with several pages needs.
 
@@ -308,30 +308,58 @@ Done when: unit tests green, the smoke tests and `smoke_all.py` twice pass; then
 
 ## 8. Release 0.6.7 - frames with parameters
 
-This is the hardest part. 0.5 found the reference in three places and the parameters of the target in two trees of type nodes.
+This is the hardest part. Written 2026-12-22 after the release of 0.6.6, before M24.
 
-### 8.1 Probes (M24)
+### 8.1 What is known
+
+- **The form (0.5, `dev/PROBES.md`):** a frame keeps the reference by name in three places: `VisualElementFrameInformation` and two trees of type nodes (`363316305`, `2473092364`) that hold the parameters of the target, each with its type. The value of each parameter is a member of its own. A frame that shows a visualization without parameters can be written (0.5); with parameters the server only reads it.
+- **The interface (R1b 5):** it can be written through the import when no frame shows the visualization: same bytes after the import, 0 errors, kept after reopening. Seen 2 of 2 times, with an FB type, on a visualization without elements.
+- **A change of the interface of a framed visualization (R2):** the next build asks for an update of the frame references, which only the user can do in XAE. A rename of a type in the interface opens "Updating the frame parameters" and drops the value (R1b 1).
+- **Unassigned parameter:** a `VAR_IN_OUT` without a value gives "The input <x> of the visualization is not assigned" (R1b 1). For `VAR_INPUT` it is not known.
+- **Samples made by hand:** the pilot copy has frames that the maintainer made in XAE in manual block 2 (steps 3a - 3d), with 1, 2 and 5 parameters: `BOOL`; `INT`, `REAL`, `STRING`, an enumeration and a structure by `VAR_IN_OUT`; an FB by `VAR_IN_OUT` with an array element as value, four frames of one target. As in M22, their diffs are the samples; nothing of them goes into the repo except the form, with invented names.
+
+### 8.2 Probes (M24)
+
+On a throwaway project, by script, unless the table says otherwise. The pilot copy is not changed. A dialog stops the probe; nobody clicks.
 
 | # | Question | Pass |
 |---|---|---|
-| I1 | Can the interface of a visualization be written through the import? `VAR_INPUT` and `VAR_IN_OUT`, simple types, a structure, an FB | XAE shows it in the interface editor; 0 errors with a client; kept after reopening |
-| I2 | What does a frame look like with 1, 2 and 5 parameters, made by hand, with every kind of type from I1? | A rule for all places, or a list of kinds that are known |
-| I3 | Can a frame with parameters be built from the interface of the target? | XAE shows reference and values; 0 errors; kept after reopening; a wrong value gives an error |
-| I4 | Can the value of a parameter of an existing frame be changed without touching the trees? | As I3 |
-| I5 | What happens to the frames when the interface of the target changes? | Known. A way without the update dialog, or a clear refusal |
+| I1 | Can the interface be written through the import for every kind: `VAR_INPUT` `BOOL`, `INT`, `REAL`, `STRING`, enumeration; `VAR_IN_OUT` structure and FB; with comments and initial values? | XAE shows it in the interface editor; 0 errors with a client; same bytes after reopening |
+| I2 | What do the pilot samples write for 1, 2 and 5 parameters? What in the type nodes depends on the interface (type name, kind, order, ids) and what is fixed? | A rule that builds the nodes from the interface for every kind of I1, or a list of the kinds where it holds |
+| I3 | A frame with parameters built by the server from the interface of the target, next to the same frame made by hand in XAE (the maintainer, one frame from an exact list, about 2 min) | Same as the hand-made one except ids; XAE shows reference and values; 0 errors; kept after reopening; a wrong value gives a build error; after an edit by hand in XAE and a save, the parameters stay byte for byte |
+| I4 | A changed value of a parameter of an existing frame, only the value member | XAE shows the new value; 0 errors; kept after reopening; a wrong value gives an error |
+| I5 | An unassigned `VAR_INPUT`; a frame whose target has a new parameter, written through the import of the target | Known: error or not; for I5b what XAE does, for the record (G11 stays closed) |
+| I6 | A `STRING` parameter with a literal value with accents (`'Tank ő ű'`), in I3 and I4: does it get a text id, does it go into the GlobalTextList and the runtime list? | Known; the server writes it as XAE does |
+
+If I1 shows other blocks of the interface than rule 1 of 8.3 says, this file is changed first.
 
 | Gate | Condition | Otherwise |
 |---|---|---|
-| G8 values | I4 passes | Parameter values stay read-only |
-| G9 new frames | I1, I2 and I3 pass at least for `BOOL`, `INT`, `REAL`, `STRING` and FB or structure by `VAR_IN_OUT` | No parameters; the user makes such frames in XAE and, with G8, the server changes the values |
+| G8 values | I4 passes | Values of parameters stay read-only; `rename_symbol` keeps refusing them |
+| G9 new frames | I1, I2 and I3 pass at least for `BOOL`, `INT`, `REAL`, `STRING` and an FB or a structure by `VAR_IN_OUT` | No new frames with parameters; the user makes them in XAE and, with G8, the server changes the values |
+| G11 interface of a framed visualization | **closed** (maintainer, 2026-12-22): "OK" in the update dialog loses the value (R1b 1) | `set_visualization_interface` refuses while a frame shows the visualization and lists the frames |
 
-### 8.2 Tools (M25)
+G8 and G9 are decided together with the maintainer after M24, as G6 and G7 were.
 
-- `set_visualization_interface` (new, tool 51): reads or replaces the interface, `dryRun`. The text is checked before writing. Refused while a frame shows the visualization, unless I5 gives a safe way.
-- `update_visu_elements`: values of frame parameters as `References.<visualization>.<parameter>`, the path of `codesys-mcp`.
-- `add_visu_elements`: `Frame reference` may name a visualization with an interface; every `VAR_IN_OUT` parameter must have a value.
+### 8.3 Tools (M25)
 
-Done when: one visualization shown in three frames with different FB instances, 0 errors before and after reopening, and edited by hand in XAE afterwards.
+1. `set_visualization_interface` (new, tool 51): replaces the interface of a visualization, `dryRun`; `get_visualization` already reads it. The text is checked before writing: only `VAR_INPUT`, `VAR_IN_OUT` and `VAR` blocks (to be confirmed by I1), a name per line that is not taken, and types that the variable check can find, or `not checked`. Refused while a frame shows the visualization (G11 closed), with the frames. Written through the import with the backup of section 2.
+2. `add_visu_elements` (G9): a `Frame` may show a visualization with an interface; `parameters` gives the values by name. Every `VAR_IN_OUT` needs a value, a `VAR_INPUT` only if I5 shows that it must have one. Unknown names are refused.
+3. `update_visu_elements` (G8): values of parameters of an existing frame, as `References.<visualization>.<parameter>`, the path of `codesys-mcp`. The reference itself is still not changed.
+4. **Values are checked** like other variables: the value of a `VAR_IN_OUT` must be a variable; a literal or another expression is refused. `missing` refuses a `VAR_IN_OUT` value (XAE would not build) and is a warning for a `VAR_INPUT`. Where the variable check gives a type (since 0.6.6), it is compared with the type of the parameter: a different type is refused; anything that cannot be compared is `not checked`.
+5. `rename_symbol` (G8): renames a variable in the value of a frame parameter; 0.6.0 refused that place. All or nothing, as for the other places: if one value cannot be written, nothing is changed.
+6. **A frame with several references** is only read; a change of it is refused.
+7. `delete_object` refuses a visualization that a frame with parameters shows, and names the frames. (0.6.6 refuses only targets of a change of page; a framed visualization is deleted and the frames are listed.)
+8. `get_visualization` shows each parameter with its type and value, also an unassigned one.
+9. The README states that frames with parameters were not verified at runtime.
+
+Not in 0.6.7: changing the reference of an existing frame, a parameter of a type from a library, `rename_object` of a type in an interface (still refused with a client).
+
+Tests: unit tests with the forms of I2 (invented names), building a frame from an interface, refusals, the type comparison; `smoke_visu.py` gets a target with a `VAR_IN_OUT` FB and a `STRING` and shows it in three frames with different FB instances, 0 errors before and after reopening, a changed value, a refused wrong value, `rename_symbol` of a variable in a value.
+
+Done when: unit tests green, the smoke tests and `smoke_all.py` twice pass, the maintainer edits a frame of the smoke project in XAE afterwards; then on a new branch of the pilot copy from its base tag the server changes one value of an existing frame and adds one new frame with an FB parameter, the build is 0/0, and the maintainer checks them in XAE.
+
+Estimate: M24 about 2 h of scripts and 5 min by hand; M25 about 4 h of code and 1.5 h of smoke tests.
 
 ## 9. The maintainer's part
 
@@ -348,7 +376,7 @@ The pilot decides the order of 0.6.6, 0.6.7 and later work. The fixes it found a
 - The guards, the trial import and the hash check of 0.5 apply to every new way of writing.
 - Visualization files and client files are never written in place. If N4 needs the import route for a client, the backup of section 2 covers it too.
 - No tool creates a client, a task or a library reference, and nothing is activated.
-- Unit tests for the exact tool list (50 at the end: G7 closed, no `set_start_visualization`) and the forbidden calls stay.
+- Unit tests for the exact tool list (50 after 0.6.6: G7 closed, no `set_start_visualization`; 51 with `set_visualization_interface` in 0.6.7) and the forbidden calls stay.
 - A probe result that contradicts this file is written here first, then the code is changed.
 
 ## 11. Milestones
@@ -365,7 +393,7 @@ The pilot decides the order of 0.6.6, 0.6.7 and later work. The fixes it found a
 | - | Pilot B3 fix H11: names in places of visualizations that the server cannot write; `smoke_all.py` twice | **0.6.5** |
 | M22 | Probes N1 - N4 and I1 - I5 by hand; G6 and G7 decided with the maintainer | |
 | M23 | Change of page (G6); a note on a missing start visualization (G7 closed); docs; `smoke_all.py` twice | **0.6.6** |
-| M24 | Probes I1 - I5 by script; G8 and G9 decided with the maintainer | |
+| M24 | Probes I1 - I5 by script, one frame by hand; G8, G9 and G11 decided with the maintainer | |
 | M25 | Interface, frames with parameters; docs; `smoke_all.py` twice | **0.6.7** |
 
 ## 12. Not in 0.6
