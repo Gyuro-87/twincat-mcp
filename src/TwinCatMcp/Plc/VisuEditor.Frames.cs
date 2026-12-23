@@ -73,7 +73,7 @@ public sealed partial class VisuEditor
                 throw new ToolException($"The VAR_IN_OUT {parameter.Name} must have a value: XAE does not build a frame without it. Nothing was changed.");
             }
 
-            _elements[index] = SetParameter(_elements[index], parameter.Name, string.IsNullOrEmpty(text) ? null : text, treeHasValues, parameters.Select(p => p.Name).ToList());
+            _elements[index] = SetParameter(_elements[index], frame.Name, parameter.Name, string.IsNullOrEmpty(text) ? null : text, treeHasValues, parameters.Select(p => p.Name).ToList());
         }
     }
 
@@ -123,29 +123,37 @@ public sealed partial class VisuEditor
             if (StLexer.Find(parameter.Value!, oldName).Count() is var found and > 0)
             {
                 count += found;
-                _elements[index] = SetParameter(_elements[index], parameter.Name, StLexer.Replace(parameter.Value!, oldName, newName), tree, order);
+                _elements[index] = SetParameter(_elements[index], frame.Name, parameter.Name, StLexer.Replace(parameter.Value!, oldName, newName), tree, order);
             }
         }
 
         return count;
     }
 
-    /// <summary>One value in all its places. order is the order of the parameters, for the place of a new member.</summary>
-    private string SetParameter(string text, string name, string? value, bool tree, IReadOnlyList<string> order)
+    /// <summary>
+    /// One value in all its places. order is the order of the parameters, for the place of a new member. A place that is missing
+    /// is refused with a ToolException before anything is changed (SPEC_0_7 2.2 rule 4).
+    /// </summary>
+    private string SetParameter(string text, string frame, string name, string? value, bool tree, IReadOnlyList<string> order)
     {
         var xml = value is null ? NoValue : $"<v n=\"BasicTypeNodeValue\">{Quote(value)}</v>";
-        var copy = Members(XmlSpan.Parse(text)).FirstOrDefault(m => Number(m.Child("Id")) == FirstReference)
-            ?? throw new ToolException("The frame lacks a member that XAE writes when it saves a frame. Nothing was changed. Ask the user to move the frame in XAE and save once.");
-        text = NodeOf(copy.Child("Value")!, name).Child("BasicTypeNodeValue")!.Replace(xml);
+        var copy = Members(XmlSpan.Parse(text)).FirstOrDefault(m => Number(m.Child("Id")) == FirstReference)?.Child("Value")
+            ?? throw Missing(frame, name, $"the member {FirstReference} (the copy of the reference node)");
+        var copied = copy.Child("TypeNodeChildren")?.Children.FirstOrDefault(n => Plain(n.Child("TypeNodeName")) == name)?.Child("BasicTypeNodeValue")
+            ?? throw Missing(frame, name, $"the node of {name} in the member {FirstReference}");
+        text = copied.Replace(xml);
         if (tree)
         {
-            text = TreeNodes(XmlSpan.Parse(text)).First(n => Plain(n.Child("TypeNodeName")) == name).Child("BasicTypeNodeValue")!.Replace(xml);
+            var node = TreeNodes(XmlSpan.Parse(text)).FirstOrDefault(n => Plain(n.Child("TypeNodeName")) == name)?.Child("BasicTypeNodeValue")
+                ?? throw Missing(frame, name, $"the node of {name} in the tree of the member {FrameReferences}");
+            text = node.Replace(xml);
         }
 
         var id = ParameterId(name);
         if (Find(text, id) is { } own)
         {
-            return value is null ? own.Remove() : own.Child("Value")!.Replace($"<v n=\"Value\">{Quote(value)}</v>");
+            return value is null ? own.Remove()
+                : (own.Child("Value") ?? throw Missing(frame, name, $"the value of the member {id}")).Replace($"<v n=\"Value\">{Quote(value)}</v>");
         }
 
         if (value is null)
@@ -160,9 +168,9 @@ public sealed partial class VisuEditor
         return text.Insert(after.LineEnd, Member(after.Indent, id, $"<v n=\"Value\">{Quote(value)}</v>"));
     }
 
-    private static XmlSpan NodeOf(XmlSpan node, string name) =>
-        node.Child("TypeNodeChildren")?.Children.FirstOrDefault(n => Plain(n.Child("TypeNodeName")) == name)
-        ?? throw new ToolException($"The member of the frame reference has no parameter {name}. Nothing was changed.");
+    private static ToolException Missing(string frame, string parameter, string place) =>
+        new($"The frame '{frame}' lacks {place}, a place of the parameter {parameter} that XAE writes when it saves a frame. Nothing was changed. "
+            + "Ask the user to open the frame in XAE, press OK in its parameter dialog (Frame configuration) and save once.");
 
     /// <summary>The parameter nodes of the first reference in the tree of member 363316305.</summary>
     private static List<XmlSpan> TreeNodes(XmlSpan element) => FirstTreeReference(element)?.Child("TypeNodeChildren")?.Children ?? [];

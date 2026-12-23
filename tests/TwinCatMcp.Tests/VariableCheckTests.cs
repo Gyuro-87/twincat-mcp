@@ -168,6 +168,24 @@ public sealed class VariableCheckTests
     }
 
     [Fact]
+    public void Aliases_of_a_type_name_are_followed()
+    {
+        var check = new VariableCheck(
+        [
+            Symbol("ST_Pos", PlcKinds.Struct, "TYPE ST_Pos :\nSTRUCT\n\tfX : LREAL;\nEND_STRUCT\nEND_TYPE"),
+            Symbol("A_Pos", PlcKinds.Alias, "TYPE A_Pos : ST_Pos; END_TYPE"),
+            Symbol("AA_Pos", PlcKinds.Alias, "TYPE AA_Pos : A_Pos; END_TYPE"),
+            Symbol("A_Self", PlcKinds.Alias, "TYPE A_Self : A_Self; END_TYPE"),
+        ]);
+        Assert.Equal("ST_Pos", check.FollowAliases("A_Pos"));
+        Assert.Equal("ST_Pos", check.FollowAliases("AA_Pos"));
+        Assert.Equal("ST_Pos", check.FollowAliases("ST_Pos"));
+        Assert.Equal("INT", check.FollowAliases("INT"));
+        Assert.Equal("ST_Unknown", check.FollowAliases(" ST_Unknown "));
+        Assert.Equal("A_Self", check.FollowAliases("A_Self")); // a loop ends after 20 steps
+    }
+
+    [Fact]
     public void Interface_that_is_not_understood_stops_the_check() =>
         Assert.Equal(VariableState.NotChecked, Check.Check("GVL_Main.bStrat", "VAR_IN_OUT\n\tGVL_Main ???").State);
 

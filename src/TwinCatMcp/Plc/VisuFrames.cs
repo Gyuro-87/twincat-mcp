@@ -116,6 +116,12 @@ public static partial class VisuFrames
         return parameters;
     }
 
+    /// <summary>
+    /// The parameters of an interface that a page already has, which may hold comments written in XAE: they are taken out first
+    /// (SPEC_0_7 2.2 rule 1, probe F1). Initial values and pragmas stay refused.
+    /// </summary>
+    public static IReadOnlyList<VisuParameter> ParseExisting(string text, out string? problem) => Parse(StLexer.StripComments(text), out problem);
+
     /// <summary>The text of an interface with the lines as XAE writes them: blocks unindented, declarations with four spaces.</summary>
     public static IReadOnlyList<string> Lines(IReadOnlyList<VisuParameter> parameters)
     {
@@ -219,14 +225,16 @@ public static partial class VisuFrames
     /// Why the value cannot be given to the parameter, or null. type is the declared type of the value when the variable check
     /// knows it (a single variable), otherwise null. Only certain differences are refused; the rest the build decides.
     /// </summary>
-    public static string? Refusal(VisuParameter parameter, string value, string? type, Func<string, int?>? kindOf = null)
+    /// <param name="follow">Follows the aliases of a type of the project; the type of the value is already followed (SPEC_0_7 2.2 rule 3).</param>
+    public static string? Refusal(VisuParameter parameter, string value, string? type, Func<string, int?>? kindOf = null, Func<string, string>? follow = null)
     {
+        var target = follow?.Invoke(parameter.Type) ?? parameter.Type;
         if (parameter.InOut && !IsVariable(value))
         {
             return $"the VAR_IN_OUT {parameter.Name} needs a variable, also an array element; '{value}' is a literal or an expression (XAE: \"must not be assigned\")";
         }
 
-        var wanted = Family(parameter.Type);
+        var wanted = Family(target);
         if (!parameter.InOut && wanted == "WSTRING" && PlcDeclaration.Tokenize(value) is [{ Kind: StKind.Literal } literal] && literal.Text.StartsWith('\''))
         {
             return $"{parameter.Name} is a WSTRING; give the literal in double quotes (\"{literal.Text[1..^1]}\"), XAE does not convert a STRING literal";
@@ -237,10 +245,11 @@ public static partial class VisuFrames
             return null;
         }
 
-        var differ = $"{parameter.Name} has the type {parameter.Type}, '{value}' has the type {type}";
+        var written = target.Equals(parameter.Type, StringComparison.OrdinalIgnoreCase) ? parameter.Type : $"{parameter.Type} (an alias of {target})";
+        var differ = $"{parameter.Name} has the type {written}, '{value}' has the type {type}";
         if (parameter.InOut)
         {
-            return Base(type).Equals(Base(parameter.Type), StringComparison.OrdinalIgnoreCase) ? null : $"the VAR_IN_OUT {differ}";
+            return Base(type).Equals(Base(target), StringComparison.OrdinalIgnoreCase) ? null : $"the VAR_IN_OUT {differ}";
         }
 
         // Only what the build of probe I8 refused; other pairs are left to the build.
@@ -248,11 +257,11 @@ public static partial class VisuFrames
         return (wanted, given) switch
         {
             ("STRING", "WSTRING") or ("WSTRING", "STRING") => differ,
-            ("integer", "integer") => Bits[Base(type)] > Bits[Base(parameter.Type)] ? $"{differ}, which has more bits" : null,
+            ("integer", "integer") => Bits[Base(type)] > Bits[Base(target)] ? $"{differ}, which has more bits" : null,
             ("time", "integer" or "real") => differ,
-            ("named", "integer" or "real" or "bool" or "STRING" or "WSTRING" or "time") when kindOf?.Invoke(parameter.Type) == PlcKinds.Struct => differ,
-            ("named", "named") when kindOf?.Invoke(parameter.Type) is PlcKinds.Struct or PlcKinds.Enum
-                && !Base(type).Equals(parameter.Type, StringComparison.OrdinalIgnoreCase) => differ,
+            ("named", "integer" or "real" or "bool" or "STRING" or "WSTRING" or "time") when kindOf?.Invoke(target) == PlcKinds.Struct => differ,
+            ("named", "named") when kindOf?.Invoke(target) is PlcKinds.Struct or PlcKinds.Enum
+                && !Base(type).Equals(target, StringComparison.OrdinalIgnoreCase) => differ,
             _ => null,
         };
     }

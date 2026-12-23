@@ -68,6 +68,33 @@ public sealed class VisuFrameTests
     }
 
     [Fact]
+    public void Comments_of_an_existing_interface_are_taken_out_before_parsing()
+    {
+        // The forms of probe F1, and a comment that holds the signs of a declaration (SPEC_0_7 2.2 rule 1).
+        const string commented = "VAR_INPUT // the inputs\n    // a line of its own\n    nA : INT; // at the end\n    fB : REAL; (* block *)\n"
+            + "    (* over\n       two lines *)\n    bC : BOOL; (* x : INT; END_VAR *)\n    /* c : INT; */ sD : STRING(80);\nEND_VAR\n"
+            + "VAR_IN_OUT\n    fbE : FB_E; // 'not a string\nEND_VAR\n";
+        var parameters = VisuFrames.ParseExisting(commented, out var problem);
+        Assert.Null(problem);
+        Assert.Equal(["nA : INT", "fB : REAL", "bC : BOOL", "sD : STRING(80)", "fbE : FB_E"], parameters.Select(p => $"{p.Name} : {p.Type}"));
+        Assert.True(parameters[4].InOut);
+        Assert.Empty(VisuFrames.Parse(commented, out problem)); // set_visualization_interface still refuses comments
+        Assert.Contains("VAR_INPUT // the inputs", problem);
+        Assert.Empty(VisuFrames.ParseExisting("VAR_INPUT\n    a : INT := 5; // initial\nEND_VAR", out problem));
+        Assert.Contains("not of the form", problem);
+        Assert.Empty(VisuFrames.ParseExisting("VAR_INPUT\n    {attribute 'hide'}\n    a : INT;\nEND_VAR", out problem));
+        Assert.Contains("not of the form", problem);
+    }
+
+    [Fact]
+    public void Comments_are_stripped_outside_strings_and_pragmas()
+    {
+        Assert.Equal("a := 'x // y'; \nb := \"(* z *)\";   {attribute 'a // b'}", StLexer.StripComments("a := 'x // y'; // c\nb := \"(* z *)\"; (* d *) {attribute 'a // b'}"));
+        Assert.Equal("a;  \n\nb;", StLexer.StripComments("a; (* one\n(* nested *)\nthree *)b;"));
+        Assert.Equal("a;  ", StLexer.StripComments("a; (* never closed"));
+    }
+
+    [Fact]
     public void Node_ids_are_the_crc_of_the_path()
     {
         // The ids of the probe (PROBES I2) and the fixed ones of the frame template.
@@ -226,6 +253,43 @@ public sealed class VisuFrameTests
         Assert.Null(Frame(after).References[0].Details.Single(d => d.Name == "sText").Value);
     }
 
+    [Theory]
+    [InlineData(true, "A_Pos", "GVL.st", "ST_Pos", false)] // F2: the case that 0.6.8 refused
+    [InlineData(true, "AA_Pos", "GVL.st", "ST_Pos", false)]
+    [InlineData(false, "A_Pos", "GVL.st", "ST_Pos", false)]
+    [InlineData(false, "ST_Pos", "GVL.a", "ST_Pos", false)] // the value's alias is followed by the variable check
+    [InlineData(true, "A_Pos", "GVL.o", "ST_Other", true)]
+    [InlineData(false, "A_Pos", "GVL.n", "INT", true)] // F2 control: the build refuses an INT for a structure
+    [InlineData(false, "A_Small", "GVL.n", "DINT", true)] // an alias of INT narrows as INT does (I8)
+    [InlineData(false, "A_Small", "GVL.n", "SINT", false)]
+    public void Aliases_of_the_parameter_type_are_followed(bool inOut, string parameterType, string value, string valueType, bool refused)
+    {
+        int? Kind(string t) => t switch { "ST_Pos" or "ST_Other" => PlcKinds.Struct, "A_Pos" or "AA_Pos" or "A_Small" => PlcKinds.Alias, _ => null };
+        string Follow(string t) => t switch { "A_Pos" or "AA_Pos" => "ST_Pos", "A_Small" => "INT", _ => t };
+        var refusal = VisuFrames.Refusal(new VisuParameter("p", inOut, parameterType), value, valueType, Kind, Follow);
+        Assert.Equal(refused, refusal is not null);
+        if (refused && parameterType.StartsWith('A'))
+        {
+            Assert.Contains($"{parameterType} (an alias of {Follow(parameterType)})", refusal);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, 363316305L, false, "press OK in its parameter dialog")] // the value node in the tree of the frame that holds the values there too
+    [InlineData(0, 2473092364L, true, "press OK in its parameter dialog")] // the whole copy of the reference node
+    [InlineData(2, 2473092364L, true, "press OK in its parameter dialog")]
+    [InlineData(0, 2473092364L, false, "holds different values")] // the value node in the copy: the places disagree, read only
+    public void Missing_place_of_a_value_is_refused_with_the_frame_and_the_parameter(int index, long member, bool whole, string reason)
+    {
+        var frame = Frame(Edited, index);
+        var broken = whole ? WithoutMember(Edited, index, member) : WithoutValueNode(Edited, index, member, "nValue");
+        var error = Assert.Throws<ToolException>(() => Change(broken, e => e.SetParameters(frame.Uid, new Dictionary<string, string?> { ["nValue"] = "GVL_Par.nOther" }, FaceParameters(), "VIS_Face")));
+        Assert.Contains($"'{frame.Name}'", error.Message);
+        Assert.Contains(whole ? "2473092364" : "nValue", error.Message);
+        Assert.Contains("Nothing was changed", error.Message);
+        Assert.Contains(reason, error.Message);
+    }
+
     [Fact]
     public void Changed_value_is_written_in_every_place()
     {
@@ -294,6 +358,35 @@ public sealed class VisuFrameTests
         var lines = doc.Descendants().Single(e => (string?)e.Attribute("n") == "TextLines").Elements()
             .Select(o => $"{Field(o, "Id")}={Field(o, "Text")}");
         return string.Join("|", lines) + "|" + doc.Descendants().First(e => (string?)e.Attribute("n") == "UniqueIdGenerator").Value;
+    }
+
+    /// <summary>The text without the BasicTypeNodeValue of one parameter in a member of the frame with the index.</summary>
+    private static string WithoutValueNode(string text, int index, long member, string parameter)
+    {
+        var lines = text.Split('\n').ToList();
+        var frames = lines.Select((l, i) => (l, i)).Where(x => x.l.Contains("<v n=\"VisualElementTypeName\">\"VisuFbFrame\"</v>")).Select(x => x.i).ToList();
+        var start = index == 0 ? 0 : frames[index - 1];
+        var at = lines.FindIndex(start, l => l.Trim() == $"<v n=\"Id\">{member}L</v>");
+        var name = lines.FindIndex(at, l => l.Trim() == $"<v n=\"TypeNodeName\">\"{parameter}\"</v>");
+        Assert.True(at > 0 && name < frames[index]);
+        var value = lines.FindLastIndex(name, l => l.Contains("n=\"BasicTypeNodeValue\""));
+        Assert.True(value > at);
+        lines.RemoveAt(value);
+        return string.Join('\n', lines);
+    }
+
+    /// <summary>The text without a member of the frame with the index.</summary>
+    private static string WithoutMember(string text, int index, long member)
+    {
+        var lines = text.Split('\n').ToList();
+        var frames = lines.Select((l, i) => (l, i)).Where(x => x.l.Contains("<v n=\"VisualElementTypeName\">\"VisuFbFrame\"</v>")).Select(x => x.i).ToList();
+        var at = lines.FindIndex(index == 0 ? 0 : frames[index - 1], l => l.Trim() == $"<v n=\"Id\">{member}L</v>");
+        var open = at - 1;
+        var indent = lines[open][..lines[open].IndexOf('<')];
+        var close = lines.FindIndex(at, l => l.TrimEnd('\r') == indent + "</o>");
+        Assert.True(lines[open].Trim() == "<o>" && close < frames[index]);
+        lines.RemoveRange(open, close - open + 1);
+        return string.Join('\n', lines);
     }
 
     private static string? Field(XElement o, string name) => o.Elements().FirstOrDefault(e => (string?)e.Attribute("n") == name)?.Value;

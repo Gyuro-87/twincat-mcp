@@ -129,6 +129,70 @@ public static class StLexer
         return result.Append(text, at, text.Length - at).ToString();
     }
 
+    /// <summary>
+    /// The text without its comments (//, (* *) also nested, /* */); strings and pragmas stay. A comment over several lines leaves its
+    /// line breaks, so the lines keep their numbers.
+    /// </summary>
+    public static string StripComments(string text)
+    {
+        var result = new System.Text.StringBuilder(text.Length);
+        var i = 0;
+        var line = 1;
+        var lineStart = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            if (c == '/' && Next(text, i) == '/')
+            {
+                while (i < text.Length && text[i] != '\n')
+                {
+                    i++;
+                }
+            }
+            else if ((c == '(' && Next(text, i) == '*') || (c == '/' && Next(text, i) == '*'))
+            {
+                var start = i;
+                if (c == '(')
+                {
+                    Skip(text, ref i, ref line, ref lineStart, "(*", "*)", nested: true);
+                }
+                else
+                {
+                    Skip(text, ref i, ref line, ref lineStart, "/*", "*/", nested: false);
+                }
+
+                result.Append(' ').Append('\n', text.AsSpan(start, Math.Min(i, text.Length) - start).Count('\n'));
+            }
+            else if (c is '\'' or '"' or '{')
+            {
+                var start = i;
+                if (c == '{')
+                {
+                    Skip(text, ref i, ref line, ref lineStart, "{", "}", nested: false);
+                }
+                else
+                {
+                    i++;
+                    while (i < text.Length && text[i] != c && text[i] != '\n')
+                    {
+                        i += text[i] == '$' ? 2 : 1;
+                    }
+
+                    i++;
+                }
+
+                result.Append(text, start, Math.Min(i, text.Length) - start);
+            }
+            else
+            {
+                result.Append(c);
+                i++;
+            }
+        }
+
+        return result.ToString();
+    }
+
     private static char Next(string text, int i) => i + 1 < text.Length ? text[i + 1] : '\0';
 
     /// <summary>

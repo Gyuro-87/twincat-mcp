@@ -1,5 +1,6 @@
-"""Live smoke test of milestones M16, M17, M23 and M25 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
-add, change and delete their elements, change the page by buttons between three visualizations, and frames with parameters.
+"""Live smoke test of milestones M16, M17, M23, M25 and M29 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
+add, change and delete their elements, change the page by buttons between three visualizations, and frames with parameters, also
+on an interface with comments and with an alias of a structure.
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
@@ -12,8 +13,10 @@ A TargetVisualization is added directly over COM, because only a client makes th
 import asyncio
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import pythoncom
@@ -378,6 +381,55 @@ async def change(a):
     check("the others are gone", "VIS_Root" not in left and "Plc1/VISUs/VIS_Part" not in left and not (PLC / "VIS_Root.TcVIS").exists(), left)
 
 
+COMMENTED = {"VAR_INPUT": "VAR_INPUT // the inputs", "    nA : INT;": "    nA : INT; // at the end", "    stP : A_Pos;": "    stP : A_Pos; (* x : INT; END_VAR *)",
+             "VAR_IN_OUT": "VAR_IN_OUT (* by reference *)"}
+
+
+def import_page(pid, name, text):
+    """A changed page through the import of XAE, as the server replaces one (CreateChild 58); the old one is deleted before."""
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="smoke_import_"))
+    (folder / f"{name}.TcVIS").write_bytes(text.encode("utf-8"))
+    parent = retry(lambda: dte(pid).Solution.Projects.Item(1).Object.LookupTreeItem("TIPC^Plc1^Plc1 Project^VISUs"))
+    try:
+        parent.CreateChild("", 58, None, str(folder / f"{name}.TcVIS"))
+    except pythoncom.com_error as e:
+        print("import:", e)
+    names = retry(lambda: [parent.Child(i).Name for i in range(1, parent.ChildCount + 1)])
+    shutil.rmtree(folder, ignore_errors=True)
+    return name in names
+
+
+async def comments(a, pid):
+    """An interface with comments written in XAE, an alias of a structure as a value, also by VAR_IN_OUT (SPEC_0_7 2.2 rules 1 and 3)."""
+    await a.ok("A_Pos", "create_dut", path="Plc1/DUTs/A_Pos", type="alias", declaration="TYPE A_Pos : ST_Pos;\nEND_TYPE\n")
+    await a.ok("variables for the comments", "create_gvl", path="Plc1/GVLs/GVL_Com", declaration="{attribute 'qualified_only'}\nVAR_GLOBAL\n\tnA : INT;\n\tstP : ST_Pos;\n\tstIo : ST_Pos;\nEND_VAR\n")
+    await a.ok("VIS_ComFace", "create_visualization", ["VIS_ComFace"], path="Plc1/VISUs/VIS_ComFace")
+    await a.ok("VIS_ComHost", "create_visualization", ["VIS_ComHost"], path="Plc1/VISUs/VIS_ComHost")
+    await a.ok("plain interface", "set_visualization_interface", ["Changed and saved"], path="VIS_ComFace",
+               declaration="VAR_INPUT\n    nA : INT;\n    stP : A_Pos;\nEND_VAR\nVAR_IN_OUT\n    stIo : A_Pos;\nEND_VAR\n")
+    commit("comments: plain interface")
+    text = (PLC / "VISUs" / "VIS_ComFace.TcVIS").read_text(encoding="utf-8-sig")
+    for line, commented in COMMENTED.items():
+        old = f'<v n="Text">"{line}"</v>'
+        check(f"interface line {line.strip()}", text.count(old) == 1, line)
+        text = text.replace(old, f'<v n="Text">"{commented}"</v>')
+    await a.ok("delete the plain page", "delete_object", path="Plc1/VISUs/VIS_ComFace")
+    check("page with comments imported", import_page(pid, "VIS_ComFace", text))
+    await a.ok("save the import", "save_project")
+    await a.ok("comments are kept", "get_visualization", ["VAR_INPUT // the inputs", "(* x : INT; END_VAR *)"], path="VIS_ComFace")
+    commit("comments: interface with comments")
+    frame = lambda **values: [dict(type="Frame", x=20, y=20, width=300, height=120, name="frmCom", props={"Frame reference": "VIS_ComFace"}, parameters=values)]
+    await a.refused("a number into an alias of a structure", "add_visu_elements", ["A_Pos (an alias of ST_Pos)"], path="VIS_ComHost",
+                    elements=frame(nA="GVL_Com.nA", stP="GVL_Com.nA", stIo="GVL_Com.stIo"))
+    check("refusal changes nothing", status() == "", status())
+    await a.ok("frame on the commented interface", "add_visu_elements", ['(Frame "frmCom")'], path="VIS_ComHost",
+               elements=frame(nA="GVL_Com.nA", stP="GVL_Com.stP", stIo="GVL_Com.stIo"))
+    await a.ok("frame is shown", "get_visualization", ["stIo : A_Pos (VAR_IN_OUT) := GVL_Com.stIo", "stP : A_Pos := GVL_Com.stP"], path="VIS_ComHost")
+    await a.ok("comments and aliases build", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the comments", not modal_windows(pid))
+    commit("comments: frame")
+
+
 async def main():
     if not FOLDER.is_dir() or any(FOLDER.iterdir()):
         sys.exit("The folder must exist and be empty.")
@@ -409,6 +461,7 @@ async def main():
         await pages(a, pid)
         await frames(a, pid)
         await types(a, pid)
+        await comments(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed after editing")
@@ -420,6 +473,7 @@ async def main():
         await a.ok("builds after reopening", "compile_project", ['"succeeded"', '"errors": 0'])
         await a.ok("pages after reopening", "get_visualization", ["change shown visualization to VIS_NavTwo"], path="VIS_Nav1", element="btnTo2")
         await a.ok("types after reopening", "get_visualization", ["tdStart : TIME_OF_DAY := GVL_Types.tdStart"], path="VIS_TypeHost")
+        await a.ok("comments after reopening", "get_visualization", ["stIo : A_Pos (VAR_IN_OUT) := GVL_Com.stIo"], path="VIS_ComHost")
         await a.ok("frames after reopening", "get_visualization", ["GVL_Par.afbTank[GVL_Par.nIndex]", "sTitle : STRING := 'Tank \u0151'"], path="VIS_Host")
         commit("built after reopening")
         await change(a)

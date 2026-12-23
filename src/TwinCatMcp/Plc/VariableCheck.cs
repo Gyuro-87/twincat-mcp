@@ -37,6 +37,19 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
 
     private sealed record Step(char Kind, string Name = "", int Count = 0); // '.' member, '[' index, '^' pointer, '(' call
 
+    /// <summary>The type with aliases followed, as Check does for the type of a variable (A_Pos : ST_Pos gives ST_Pos); otherwise as given.</summary>
+    public string FollowAliases(string type)
+    {
+        var tokens = PlcDeclaration.Tokenize(type).ToList();
+        var aliases = 0;
+        while (NamedType(tokens) is { } alias && Declared(alias) is { Alias: { } target } && Usable(alias) is null && ++aliases <= 20)
+        {
+            tokens = target.ToList();
+        }
+
+        return aliases == 0 ? type.Trim() : string.Concat(tokens.Select(t => t.Text));
+    }
+
     /// <param name="local">Declarations that only this expression sees: the interface of the visualization.</param>
     public VariableResult Check(string expression, string? local = null)
     {

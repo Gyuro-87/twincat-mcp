@@ -59,7 +59,7 @@ TwinCAT 3 has no scripting host of its own. Automation goes through the Visual S
 
 - `Libraries` wraps the library manager of a PLC project (`ITcPlcLibraryManager2`): references, `ScanLibraries` for installed ones, `ProduceLibrarySignatures` for contents, `AddPlaceholder` and `RemoveReference`.
 - `Tasks` reads `TIRT` task definitions and the PLC task references with their program calls. Settings change through `ConsumeXml` with XML built from checked numbers; besides the namespace of a new library placeholder this is the only use of `ConsumeXml`, and a unit test keeps it so. XAE ignores the insert position of a program call, so later calls are taken off and appended again.
-- `StLexer` finds identifiers outside comments, strings, pragmas and typed literals. `SymbolSearch`, `find_references`, `rename_symbol`, the search in visualizations and the use list of `remove_library` build on it. It is not a parser: it does not know which declaration a word belongs to.
+- `StLexer` finds identifiers outside comments, strings, pragmas and typed literals. `SymbolSearch`, `find_references`, `rename_symbol`, the search in visualizations and the use list of `remove_library` build on it. It is not a parser: it does not know which declaration a word belongs to. `StLexer.StripComments` takes the comments out of the interface of a visualization before `VisuFrames.ParseExisting` reads it.
 
 ## I/O links and PLCopen
 

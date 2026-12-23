@@ -132,6 +132,9 @@ public sealed partial class Visualizations(XaeSession session)
     /// <summary>One expression as the visualization sees it, with the type of a single variable.</summary>
     public VariableResult CheckExpression(PlcNode node, string expression, string visuInterface) => Checker(node).Check(expression, visuInterface);
 
+    /// <summary>A type of the PLC project with its aliases followed (SPEC_0_7 2.2 rule 3).</summary>
+    public string FollowAliases(PlcNode node, string type) => Checker(node).FollowAliases(type);
+
     private VariableCheck Checker(PlcNode node)
     {
         var project = ProjectOf(node);

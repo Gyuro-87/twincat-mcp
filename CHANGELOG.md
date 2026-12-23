@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 - 2026-12-23
+
+Fixes to frames, section 2 of `dev/SPEC_0_7.md` (probes F1 and F2 of M28, `dev/PROBES.md`).
+
+### Fixed
+
+- A page whose interface has comments written in XAE (`//`, `(* *)`, `/* */`) can be shown in a frame and its frames changed: the server takes the comments out before it reads the interface (0.6.8 refused it as "not of the form"). The interface itself is not changed. `set_visualization_interface` still refuses comments, initial values and pragmas in what it is given.
+- An alias of a structure is followed on the side of the parameter too: a `VAR_IN_OUT p : A_Pos` takes a variable of the structure or of another alias of it (0.6.8 refused it), and a number into a `VAR_INPUT` of such an alias is refused as for the structure. The refusal names the alias and its type. The frame keeps the type as the interface writes it.
+- A frame that lacks a place of a parameter value (the copy of the reference node, or a node in its tree) gives a clear error that names the frame and the parameter, changes nothing and asks to press OK in the parameter dialog in XAE and save (0.6.8 ended with an internal exception).
+
 ## 0.6.8 - 2026-12-22
 
 More types of frame parameters, section 8.4 of `dev/SPEC_0_6.md` (probes I7 and I8, `dev/PROBES.md`).

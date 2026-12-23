@@ -565,7 +565,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             throw new ToolException($"{node.Path} cannot show itself in a frame. Nothing was changed.");
         }
 
-        var parameters = VisuFrames.Parse(Visualizations.Read(target).Interface, out var problem);
+        var parameters = VisuFrames.ParseExisting(Visualizations.Read(target).Interface, out var problem);
         return problem is null ? (target, parameters)
             : throw new ToolException($"The interface of {target.Path} has a form that this server does not write: {problem}. The user sets such a frame in XAE. Nothing was changed.");
     }
@@ -615,7 +615,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
 
         var text = value.Trim();
         var result = visualizations.CheckExpression(node, text, Visualizations.Read(node).Interface);
-        if (VisuFrames.Refusal(parameter, text, result.State == VariableState.Found ? result.Type : null, t => visualizations.KindOf(node, t)) is { } refusal)
+        if (VisuFrames.Refusal(parameter, text, result.State == VariableState.Found ? result.Type : null, t => visualizations.KindOf(node, t), t => visualizations.FollowAliases(node, t)) is { } refusal)
         {
             throw new ToolException($"'{element}': {refusal}. Nothing was changed.");
         }
