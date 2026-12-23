@@ -562,3 +562,29 @@ Same throwaway project as I7. Values of other types were put into the frame of I
 
 - **Quotes:** XAE writes a `"` inside a value without escaping it: `<v n="Value">""Tank ő""</v>`, and a static text `say "hi"` as `"say "hi""`. The server's quoting does the same.
 - A variable named like a type (`uSint`, which is `USINT` without case) gives parse errors at the line of its declaration, without a source in the build messages (an error of the probe script).
+
+## Frames: an interface with comments (probe F1, M28, 2026-12-23)
+
+Throwaway project made by the server: `ST_Pos`, `GVL_F1`, four pages, a TargetVisualization. The maintainer wrote the interface of `VIS_ComFace` in XAE, with `//` after `VAR_INPUT`, `//` on a line of its own, `//` after a declaration, `(* *)` after a declaration, `(* *)` over two lines, and `// position ; : END_VAR` after a `VAR_IN_OUT`; then a frame on `VIS_ComHost` with `nSpeed`, `fLevel` (`GVL_F1`), `sName := 'Tank 1'` and `stPos` (`VAR_IN_OUT`). Build 0 errors.
+
+- XAE keeps the interface line for line, comments included, in `TextLines`.
+- The frame holds no trace of the comments: the nodes of the tree (`363316305`), the copy of the reference node (`2473092364`) and the flat value members have only names, types and values.
+- The server's frame (0.6.8) on `VIS_PlainHost`, from the same interface without comments that `set_visualization_interface` wrote on `VIS_PlainFace`, equals the hand-made one once the page names are swapped, except as in I3 and I7: GUIDs, ids, element name, size, the default colours, the local type name (`CaseInsensitiveHashtable_1`) and the member `1013868361 = false` of a new frame. Build 0 errors.
+- 0.6.8 refuses a frame on `VIS_ComFace`: "'VAR_INPUT // inputs of the face' is not VAR_INPUT or VAR_IN_OUT" (SPEC_0_7 K5).
+
+Seen once while the project was prepared, not again: right after `save_project` and a `git commit` of the project, `set_visualization_interface` got the XAE dialog "Saving project failed! The process cannot access the file '...\Plc1.plcproj' because it is being used by another process." The server reported the dialog and "outcome unknown"; XAE was stopped by its process id, the repository reset, and the same order of steps ran without the dialog. Some other process of Windows held the file for a moment; which one is not known.
+
+## Frames: an alias of a structure as a value (probe F2, M28, 2026-12-23)
+
+`A_Pos : ST_Pos` and `AA_Pos : A_Pos`, made with `create_dut`. Four pages with one parameter `p`: `VAR_INPUT` `ST_Pos`, `VAR_INPUT` `A_Pos`, `VAR_IN_OUT` `ST_Pos`, `VAR_IN_OUT` `A_Pos`; on each of four host pages a frame with a variable of `GVL_F2` of the exact type. Then the server changed the types of the variables and the build decided.
+
+| Value into parameter | Build |
+|---|---|
+| `A_Pos` into `VAR_INPUT ST_Pos` | 0 errors, no warning |
+| `ST_Pos` into `VAR_INPUT A_Pos` | 0 errors |
+| `A_Pos` into `VAR_IN_OUT ST_Pos` | 0 errors |
+| `AA_Pos` into `VAR_INPUT ST_Pos`, `VAR_INPUT A_Pos`, `VAR_IN_OUT ST_Pos` | 0 errors |
+| `INT` into `VAR_INPUT ST_Pos` and `VAR_IN_OUT ST_Pos` (control) | 2 errors: "Cannot convert type 'INT' to type 'ST_Pos'", "Cannot convert type 'REFERENCE TO ST_Pos' to type 'INT'" |
+
+- For the build an alias is its structure, also by `VAR_IN_OUT` and over two aliases.
+- **Defect of 0.6.8 (level C):** a frame of a page with `VAR_IN_OUT p : A_Pos` cannot be made by the server, whatever the variable: the variable check follows aliases and gives `ST_Pos` as the type of the value, and the comparison of a `VAR_IN_OUT` takes the type of the parameter as written (`A_Pos`). "the VAR_IN_OUT p has the type A_Pos, 'GVL_F2.vAIO' has the type ST_Pos". So the case `VAR_IN_OUT A_Pos` was not built. The other direction (`A_Pos` into `ST_Pos`) is not refused, since both sides end at `ST_Pos`.
