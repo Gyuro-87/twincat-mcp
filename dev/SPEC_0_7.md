@@ -1,6 +1,6 @@
 # SPEC 0.7 - more element types; fixes to frames
 
-Status: **approved** 2026-12-23 (maintainer), M28 running: F1 and F2 done on 2026-12-23 (`dev/PROBES.md`); rule 3 of 2.2 changed from F2 and approved the same day. Base: 0.6.8 (`3edbf95`, tag `v0.6.8`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay; `SPEC_0_6.md` sections 8.3 and 8.4 stay in force except where section 2 of this file changes them.
+Status: **approved** 2026-12-23 (maintainer), M28 done on 2026-12-23: F1, F2, E1 - E8 (`dev/PROBES.md`); rule 3 of 2.2 changed from F2, and the gates G12 - G14 decided from E1 - E8 (section 3.3 and 4.3), each approved the same day. Base: 0.6.8 (`3edbf95`, tag `v0.6.8`), TwinCAT 3.1.4024.78. The rules of `SPEC_CORE.md` and the later specs stay; `SPEC_0_6.md` sections 8.3 and 8.4 stay in force except where section 2 of this file changes them.
 
 Goal: the server can add and change the three element types that pages of a plant use most and that it still cannot write: bar display, meter (180° and 360°) and table. Before that, three fixes to frames, from the review of 0.6.7 and 0.6.8 (maintainer, 2026-12-23).
 
@@ -64,13 +64,17 @@ Unit tests green; `smoke_visu.py` adds a page with a commented interface (writte
 | G12 bar display | E1 - E3 and E5 pass | Bar display stays read-only |
 | G13 meters | E1 - E3 and E5 pass for both meters | The meter that failed stays read-only; the other one is released |
 
+### 3.3 Decision (2026-12-23, maintainer)
+
+G12 and G13 open: E1 - E5 passed for the bar display and both meters. The value is member `2216112`, an expression like the variable of a lamp; E5 showed that `find_references` finds it and that `rename_object` of its variable list is done by XAE. A new page built from another one gets its own GUIDs in `GeneratedLMMDescriptions` (E3); the server never copies a page, and elements added to a page keep that page's language model.
+
 ### 3.2 Tools (M30)
 
 No new tools; the tool list stays at 51.
 
 - `list_visu_element_types` lists the new types with their verified properties; `add_visu_elements` and `update_visu_elements` take them; `get_visualization` names their properties.
 - The writable properties are those that E1 and E3 verify (position, value variable, scale start, end and steps, colours and colour ranges as far as verified); every other one is read-only, as now.
-- A scale end that XAE would move (E4) is refused with the nearest allowed end, or written with a note: E4 decides which.
+- A scale end that is not a multiple of the main step is written as given, without a refusal or a note: XAE keeps it in the file and after reopening, and the editor shows what was expected (E4).
 - The variable check, `find_references` and the renames include the value variable and every other variable member of the new types.
 
 ## 4. Release 0.7.2 - table
@@ -87,6 +91,14 @@ No new tools; the tool list stays at 51.
 |---|---|---|
 | G14 table | E6 and E7 pass | The table stays read-only and H11 stays as it is; the reason is written here |
 
+### 4.3 Decision (2026-12-23, maintainer)
+
+G14 opens, with two limits from E6 and E7; E8 passed, so `update_visu_elements` changes the data array and the places of H11 become writable.
+
+1. Columns. Four of the ten members of a column could not be named (E6), so their ids exist only for the columns of a fixture. In M31 the maintainer makes once a table on a structure with ten fields; the server writes a table with at most ten columns from it, and refuses a structure with more fields, naming the limit. The columns of the fixture that a structure does not need are left out.
+2. `LMGuids`. The table element has two GUIDs of its own in `LMGuids` (the complex initialization of the data array). Every table that the server adds gets new ones; a copy that keeps them makes the build fail with "Unknown type: '__Visu_ComplexInitialization_...'" (E7).
+3. A change of the data array changes every member that names it: the data array, the three expressions of each column, `DataVariableInformation` (array type, column types and names, row count, bound) and the row count of each column (E8). The build refuses a table whose `DataVariableInformation` does not fit the declaration (E8, control), so `rename_symbol` and `rename_object` change it with the names.
+
 ### 4.2 Tools (M31)
 
 If G14 opens: `add_visu_elements` adds a table with a data array (`ARRAY[...] OF <structure>`) and one column per field, in field order. If E8 passes, `update_visu_elements` changes the data array, and the places of H11 become writable: `rename_symbol` and `rename_object` change them instead of warning. The columns themselves (width, header, format) are changed in XAE. With E8 failed, H11 stays as it is.
@@ -96,6 +108,7 @@ If G14 opens: `add_visu_elements` adds a table with a data array (`ARRAY[...] OF
 | When | What | Once |
 |---|---|---|
 | M28 | F1: one page with comments and a frame; E1: three elements; E6: one table; each from one exact list, save after each step | yes |
+| M31 | A table on a structure with ten fields, the fixture of 4.3 rule 1 | yes |
 | Before each release | Look at the pages in XAE and edit one by hand | per release |
 | After 0.7.1 and 0.7.2 | Pilot on a new branch of the pilot copy from its base tag: the meters and the table that are already there (pilot, manual blocks 5b and 5c), read, changed by the server, build 0/0 | per release |
 
