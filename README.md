@@ -11,6 +11,8 @@ The server works only in the engineering environment: it cannot activate a confi
 - git: changes are only made to projects in a git work tree.
 - .NET 10 SDK, for building only. The published exe is self-contained.
 
+Development is done with an AI assistant (Claude Code). The 0.x versions are verified on test projects in XAE (unit tests, live smoke tests and a pilot copy), not at runtime on a PLC.
+
 ## Install
 
 ```powershell
@@ -236,3 +238,5 @@ python dev/smoke/smoke_all.py publish\twincat-mcp.exe <empty folder>   # live te
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+Not affiliated with Beckhoff Automation. TwinCAT is a trademark of Beckhoff Automation GmbH. CODESYS is a trademark of CODESYS GmbH.
