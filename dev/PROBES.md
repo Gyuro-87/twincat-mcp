@@ -588,3 +588,30 @@ Seen once while the project was prepared, not again: right after `save_project` 
 
 - For the build an alias is its structure, also by `VAR_IN_OUT` and over two aliases.
 - **Defect of 0.6.8 (level C):** a frame of a page with `VAR_IN_OUT p : A_Pos` cannot be made by the server, whatever the variable: the variable check follows aliases and gives `ST_Pos` as the type of the value, and the comparison of a `VAR_IN_OUT` takes the type of the parameter as written (`A_Pos`). "the VAR_IN_OUT p has the type A_Pos, 'GVL_F2.vAIO' has the type ST_Pos". So the case `VAR_IN_OUT A_Pos` was not built. The other direction (`A_Pos` into `ST_Pos`) is not refused, since both sides end at `ST_Pos`.
+
+## Bar display and meters: the form (probe E1, M28, 2026-12-23)
+
+Same throwaway project as F1. The maintainer put on one page a bar display (value `REAL`, scale 0 - 100, main 20, sub 5, one colour area 80 - 100 red), a meter 180° (`INT`, 0 - 3000, 500, 100, area 2500 - 3000) and a meter (`LREAL`, 0 - 150, 25, 5, area 120 - 150), saved after each. Build 0 errors. XAE did not change any value of the list. The third type is called "Meter" in XAE; its scaled arc is set by two angles, here 0 and -350.
+
+- **Types:** `VisuFbElemBarDisplayImage` ("BarDisplayImage"), `VisuFbElemMeter180` ("Meter180"), `VisuFbElemMeter360` ("Meter360"). About 740 lines each in the file; 49 top-level members for the bar display, 63 for a meter 180°, 64 for a meter.
+- **Common members** as in the other types: position, angle, colours of the normal and the alarm state, line width, text alignment, text, tooltip, `m_nIsotropicType` (`FIXED`), `m_Background.m_stBitmapID` (`Element-BarDisplayImage-Gray`, `Element-Meter-Meter180-Gray`, `Element-Meter-Meter360-Gray`), `2597686782 = false`.
+- **Value variable:** member `2216112` in all three types, the variable as text (`"GVL_E1.fLevel"`). Its node path is not known yet (E2).
+- **Scale** (names from CRC-32, all three types): `m_Scale.rScaleStart` `1404881523`, `m_Scale.rScaleEnd` `3837067714`, `m_Scale.rMainScale` `2867424708`, `m_Scale.rSubScale` `440407611`, all `Single`; `m_Scale.iLineWidth`, `m_Scale.dwColor`; for the meters also `m_Scale.ScaleType` (`LINES`), `m_Scale.bShowScale`, `m_Scale.bFrameInside`.
+- **Meters:** `m_Arrow.ArrowType` (`THIN_3D_ARROW`), `m_Arrow.dwArrowColor`; only the meter (360) has `m_Arrow.iArrowStart` `3176031255` and `m_Arrow.iArrowEnd` `2457173913` (`Int16`, 0 and -350). `m_Labels.LabelPosition` (`INSIDE`), `m_Labels.Font`. A label text `"Zeigerinstrument"` (member `2511968087`) and a format `"%.1f"` (`1500670465`) are set by XAE; whether the label gets a text id in the GlobalTextList is open (E3).
+- **Bar display:** a structured member `m_Bar` (`2233288781`) with `DiagramType` (`SCALE_BESIDE_BAR`, `SCALE_INSIDE_BAR`, `BAR_INSIDE_SCALE`, `NO_SCALE`), `BarOrientation`, `RunningDirectionHorizontal`, `RunningDirectionVertical`, `xBarOptimumSize`, with the values also as flat members (`m_Bar.BarOrientation` `VERTICAL`, ...).
+- **Colour areas:** a structured member (`3368668114` in the bar display, `3915244541` in the meters) with a dynamic array `Areas` of `rBegin`, `rEnd`, `dwColor` and a counter `iAreasCount` (1). The first area is also held in flat members (`3725317929`/`2200264072` and `2197070093`/`4128618665`, `Single`, 80/100 and 2500/3000); their paths are not known yet (E2). The library of the nodes is `visuelemmeter, 3.5.13.0 (system)`.
+- XAE wrote `Position.X` of the meter without `t="Int16"` (`<v n="Value">360</v>`), unlike the other two.
+- 34 of the 88 distinct member ids of the page were named by CRC-32 of a guessed path; the rest needs the generator (E2).
+
+## Bar display and meters: the map (probe E2, M28, 2026-12-23)
+
+`codesys-mcp/dev/visu-map-gen.py`, changed in a copy outside the repositories: it opens a throwaway CODESYS project (CODESYS V3.5 SP20 Patch 5, `D:`) in which the maintainer put a bar display, a meter 180°, a meter and a table, with default values, on `VIS_Templates`, and adds a copy of each next to the seven built-in types. The script enumeration `VisualElementType` of CODESYS has no measurement elements and no table, so templates are the only way.
+
+- **The seven built-in types** give the same entries as `visu-map.json` of 0.5, node for node and id for id.
+- **New entries** (CRC-32 right): bar display 59 (`BarDisplay`), meter 180° 72 (`Meter180`), meter 73 (`Meter`), table 273 (`VisuFbElemTable`, with 106 display paths that are not unique: the columns).
+- **Value:** `Value` = `m_pVariable..RealValue` (`2216112`), an expression, the same in all three types. The meters also have a second arrow (`m_SecondArrow.m_pVariable..RealValue` and others), which TwinCAT's element does not have.
+- **Scale:** `Scale.Scale start`, `Scale.Scale end`, `Scale.Main scale`, `Scale.Subscale` (`m_Scale.r...`), kind "complex" in the generator (a `REAL`).
+- **Meter:** `Arrow.Arrow start`, `Arrow.Arrow end` (`m_Arrow.iArrowStart`/`iArrowEnd`, the "scaled area" of the maintainer); CODESYS defaults 220 and -40.
+- **Colour areas:** the array node `m_Colors.ColorAreas` (bar display) and `m_Colors.m_ColorAreasConf.ColorAreas` (meters); the flat members of TwinCAT are `<array node>.Areas.[0].rBegin`, `.rEnd`, `.dwColor`, by CRC-32, as the parameters of frames (I2). The color of the area is a flat member too (`3929625133`, `3597027722`); E1 listed only begin and end because the member list of E1 was read at the top level.
+- **Library versions differ:** TwinCAT 4024.78 uses `visuelemmeter, 3.5.13.0`, CODESYS SP20 a newer one. TwinCAT's elements have members that the CODESYS tree of these types lacks (colours of the normal and the alarm state, line width, text alignment, text, tooltip); their ids are those of the other types. CODESYS has members that TwinCAT's elements lack (second arrow, the positioning of the bar display). The server writes only members that the TwinCAT element of E1 has.
+- **Unnamed** in the elements of E1: `2597686782` (as in frames, set to false here) and `2511968087`, the label text `"Zeigerinstrument"` of the meters, which the newer library does not have.
