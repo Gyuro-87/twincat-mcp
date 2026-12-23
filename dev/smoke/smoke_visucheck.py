@@ -20,7 +20,7 @@ from smoke_common import Server, add_client, check, finish, git, modal_windows, 
 SERVER, FOLDER = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 PLC = FOLDER / "Smoke" / "Smoke" / "Plc1"
 SOLUTION = FOLDER / "Smoke" / "Smoke.sln"
-TYPES = ["Rectangle", "RoundedRectangle", "Ellipse", "Line", "Button", "TextField", "Lamp", "Frame"]
+TYPES = ["Rectangle", "RoundedRectangle", "Ellipse", "Line", "Button", "TextField", "Lamp", "Frame", "BarDisplay", "Meter180", "Meter"]
 
 OBJECTS = [
     ("create_dut", dict(path="Plc1/DUTs/ST_Base", type="struct", declaration="TYPE ST_Base :\nSTRUCT\n\tbBase : BOOL;\nEND_STRUCT\nEND_TYPE\n")),

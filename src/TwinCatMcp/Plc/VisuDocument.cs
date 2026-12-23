@@ -297,7 +297,7 @@ public sealed partial class VisuDocument
         var isDefault = value?.Name.LocalName == "v" && property is not null
             && (property.Kind == "expression" ? plain is "" or VisuEditor.SameAsInput : plain == property.Default);
         // A colour of its own is stored as a plain number, one of the style with its name.
-        var shown = property?.Path is { } path && (path.StartsWith("Colors.", StringComparison.Ordinal) || path == "Text properties.Font.Color") && value?.Name.LocalName == "v"
+        var shown = property is { Kind: not "real", Path: { } path } && (path.StartsWith("Colors.", StringComparison.Ordinal) || path == "Text properties.Font.Color") && value?.Name.LocalName == "v"
             && long.TryParse(plain, CultureInfo.InvariantCulture, out var argb)
                 ? $"#{unchecked((uint)argb):X8}"
                 : Show(value);

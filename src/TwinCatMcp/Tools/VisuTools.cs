@@ -20,14 +20,14 @@ public sealed record VisuActionInput(
     [property: Description("OnMouseClick, the only event.")] string Event = "OnMouseClick");
 
 public sealed record VisuNew(
-    [property: Description("Rectangle, RoundedRectangle, Ellipse, Line, Button, TextField, Lamp or Frame.")] string Type,
+    [property: Description("Rectangle, RoundedRectangle, Ellipse, Line, Button, TextField, Lamp, Frame, BarDisplay, Meter180 or Meter.")] string Type,
     int X,
     int Y,
     [property: Description("Line: distance to the end point, may be 0 or negative.")] int Width,
     int Height,
     [property: Description("Name in the element list; default: the type with a number. Not for a Line.")] string? Name = null,
-    [property: Description("Label. Not for a Lamp.")] string? Text = null,
-    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}.")] Dictionary<string, JsonElement>? Props = null,
+    [property: Description("Label. Not for a Lamp, BarDisplay or meter.")] string? Text = null,
+    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}, a BarDisplay or meter {\"Value\": \"GVL.fLevel\"}.")] Dictionary<string, JsonElement>? Props = null,
     [property: Description("One change of page: [{\"type\": \"ChangeShownVisualization\", \"visualization\": \"VIS_Page2\"}].")] VisuActionInput[]? Actions = null,
     [property: Description("Frame: values of the parameters of the shown visualization by name, e.g. {\"fbTank\": \"GVL.afbTank[1]\"}.")] Dictionary<string, JsonElement>? Parameters = null);
 
@@ -125,7 +125,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             text.Append($"{p.Path}  {Kind(p)}{(string.IsNullOrEmpty(p.Default) ? "" : $", default {p.Default}")}{(p.Verified ? "" : "  [r]")}\n");
         }
 
-        if (found.Type != "Lamp")
+        if (found.Type is not ("Lamp" or "BarDisplay" or "Meter180" or "Meter"))
         {
             text.Append("Input configuration.Tap.Variable  variable\nInput configuration.Toggle.Variable  variable\n");
         }
@@ -704,6 +704,7 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
         "enum" => string.Join(" | ", p.EnumValues),
         "complex" when p.Path!.Contains("color", StringComparison.OrdinalIgnoreCase) => "color",
         "expression" => "variable",
+        "real" => "number",
         null or "unknown" or "complex" => "kind not known",
         _ => p.Kind,
     };

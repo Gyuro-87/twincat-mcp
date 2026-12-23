@@ -157,7 +157,7 @@ A PLC variable is written as in the code (`GVL_IO.stIn.aB[1]`), a channel as the
 | `delete_visu_elements` | Delete elements by `uid` or name; `dryRun` |
 | `check_visualizations` | Text ids of the static texts against the GlobalTextList and the runtime text list; `repair` gives unique ids and imports pages again; `dryRun` |
 
-Supported are `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp` and `Frame`. Other elements are listed and stay unchanged. A change of page is `{"type": "ChangeShownVisualization", "visualization": "VIS_Page2"}` or, with the name in a STRING variable, `"visualizationExpression": "GVL_Hmi.sPage"`, on `OnMouseClick`. Each change is all or nothing and is first imported under a temporary name, so content that XAE cannot load does not touch the original.
+Supported are `Rectangle`, `RoundedRectangle`, `Ellipse`, `Line`, `Button`, `TextField`, `Lamp`, `Frame`, `BarDisplay`, `Meter180` and `Meter` (360°). For the bar display and the meters the server writes the position, the value (`Value`, a variable), the scale (start, end, main and sub step) and the first colour area; the meter also the angles of its arc. Other elements are listed and stay unchanged. A change of page is `{"type": "ChangeShownVisualization", "visualization": "VIS_Page2"}` or, with the name in a STRING variable, `"visualizationExpression": "GVL_Hmi.sPage"`, on `OnMouseClick`. Each change is all or nothing and is first imported under a temporary name, so content that XAE cannot load does not touch the original.
 
 ### PLCopen XML
 

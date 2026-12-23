@@ -44,6 +44,15 @@ public sealed partial class VisuEditor
     private const long TextId = VisuTextIds.TextId;
     private const long ToggleColor = 1999528970;
 
+    /// <summary>The value of a bar display or meter (m_pVariable..RealValue, PROBES E1, E2).</summary>
+    private const long MeasuredValue = 2216112;
+
+    /// <summary>The value in the templates of bar display and meters, where XAE has the member (PROBES E3).</summary>
+    private const string ValuePlaceholder = "<value>";
+
+    /// <summary>Types without a tap or toggle input: none was probed for them.</summary>
+    private static readonly HashSet<string> WithoutInputs = new(StringComparer.OrdinalIgnoreCase) { "Lamp", "BarDisplay", "Meter180", "Meter" };
+
     /// <summary>When true, the compiler ignores every variable of the element without a message.</summary>
     internal const long IsStatic = 2597686782;
 
@@ -325,6 +334,11 @@ public sealed partial class VisuEditor
         }
 
         text = Apply(text, type, props);
+        if (Plain(ValueOf(text, MeasuredValue)) == ValuePlaceholder)
+        {
+            throw new ToolException($"A {type.Type} needs 'Value' in props: the variable it shows. Nothing was changed.");
+        }
+
         _elements.Add(element.Action is null ? text : WithAction(text, name, [], element.Action));
         return uid;
     }
@@ -391,7 +405,9 @@ public sealed partial class VisuEditor
                     ?? throw Invalid(path, value, $"one of {string.Join(", ", property.EnumValues)}");
                 return SetStatic(text, property.Id, $"<v n=\"Value\">{Quote(choice)}</v>");
             case "complex":
-                return SetStatic(text, property.Id, Color(path, value));
+                return SetStatic(text, Area(text, property), Color(path, value));
+            case "real":
+                return SetStatic(text, Area(text, property), $"<v n=\"Value\" t=\"Single\">{Real(property, value)}</v>");
             case "string":
                 var plain = SingleLine(path, value ?? "");
                 text = SetStatic(text, property.Id, $"<v n=\"Value\">{Quote(plain)}</v>");
@@ -426,6 +442,11 @@ public sealed partial class VisuEditor
     private string SetVariable(string text, VisuProperty property, string? value)
     {
         var expression = SingleLine(property.Path!, value ?? "").Trim();
+        if (expression.Length == 0 && property.Id == MeasuredValue)
+        {
+            throw new ToolException($"{property.Path} cannot be removed: the element would show nothing. Give another variable. Nothing was changed.");
+        }
+
         if (expression.Length == 0)
         {
             return property.Id == ToggleColor
@@ -487,9 +508,9 @@ public sealed partial class VisuEditor
 
     private string SetInput(string text, VisuType type, string kind, string? value)
     {
-        if (type.Type == "Lamp")
+        if (WithoutInputs.Contains(type.Type))
         {
-            throw new ToolException("A Lamp has no tap or toggle input. Nothing was changed.");
+            throw new ToolException($"A {type.Type} has no tap or toggle input here. Nothing was changed.");
         }
 
         var variable = SingleLine($"Input configuration.{kind}.Variable", value ?? "").Trim();
@@ -719,7 +740,7 @@ public sealed partial class VisuEditor
     private void WriteTypes()
     {
         var content = Content(_text).Outer;
-        foreach (var name in new[] { "ArrayList", "NamedStyleColor", "ComplexInput", "VisualElemMember", "VisualElemMemberList", "VisualElemMemberCollection", "GenericVisualElem", "VisualObjectSize", "Int16" })
+        foreach (var name in new[] { "ArrayList", "NamedStyleColor", "ComplexInput", "VisualElemMember", "VisualElemMemberList", "VisualElemMemberCollection", "GenericVisualElem", "VisualObjectSize", "Int16", "Single" })
         {
             // Names that SetStatic, SetInput and WriteSize use.
             if (content.Contains($"=\"{name}\"", StringComparison.Ordinal) && !_types.ContainsKey(name))
@@ -817,6 +838,32 @@ public sealed partial class VisuEditor
         return HexColor().IsMatch(text)
             ? $"<v n=\"Value\">{uint.Parse(text.Length == 7 ? "FF" + text[1..] : text[1..], NumberStyles.HexNumber, CultureInfo.InvariantCulture)}U</v>"
             : throw Invalid(path, value, $"#RRGGBB, #AARRGGBB, {string.Join(", ", Colors.Keys)}");
+    }
+
+    /// <summary>
+    /// The first colour area is written only where it is: its node in the tree of the areas comes with it, and an area that
+    /// XAE has not made was never probed (SPEC_0_7 3.2).
+    /// </summary>
+    private static long Area(string text, VisuProperty property) =>
+        property.Path!.Contains(".Areas[0].", StringComparison.Ordinal) && ValueOf(text, property.Id) is null
+            ? throw new ToolException($"{property.Path}: the element has no colour area. Nothing was changed. Ask the user to add the first one in XAE, or add a new element.")
+            : property.Id;
+
+    /// <summary>A REAL as XAE writes it (t="Single"). A scale end that is not a multiple of the main step is kept (SPEC_0_7 3.2, PROBES E4).</summary>
+    private static string Real(VisuProperty property, string? value)
+    {
+        if (!float.TryParse(value?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !float.IsFinite(number))
+        {
+            throw Invalid(property.Path!, value, "a number such as 100 or 12.5");
+        }
+
+        // A step of 0 or less would draw no scale.
+        if (number <= 0 && property.Path is "Scale.Main scale" or "Scale.Subscale")
+        {
+            throw Invalid(property.Path, value, "more than 0");
+        }
+
+        return number.ToString("R", CultureInfo.InvariantCulture);
     }
 
     private static ToolException Invalid(string path, string? value, string expected) =>

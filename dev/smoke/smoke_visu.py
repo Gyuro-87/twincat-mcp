@@ -1,6 +1,6 @@
-"""Live smoke test of milestones M16, M17, M23, M25 and M29 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
+"""Live smoke test of milestones M16, M17, M23, M25, M29 and M30 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
 add, change and delete their elements, change the page by buttons between three visualizations, and frames with parameters, also
-on an interface with comments and with an alias of a structure.
+on an interface with comments and with an alias of a structure, and bar display and meters.
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
@@ -361,6 +361,50 @@ async def types(a, pid):
     commit("types: frame")
 
 
+async def meters(a, pid):
+    """Bar display, meter 180 and meter (SPEC_0_7 section 3): add, refusals, change, check, references, rename, build."""
+    await a.ok("variables for the meters", "create_gvl", path="Plc1/GVLs/GVL_Meters",
+               declaration="{attribute 'qualified_only'}\nVAR_GLOBAL\n\tfLevel : REAL;\n\tnSpeed : INT;\n\tfTemp : LREAL;\n\tfFlow : REAL;\nEND_VAR\n")
+    await a.ok("VIS_Meters", "create_visualization", ["VIS_Meters"], path="Plc1/VISUs/VIS_Meters")
+    commit("meters: page")
+    area = "Colors.Color areas.Color areas.Areas[0]"
+    bar = dict(type="BarDisplay", x=20, y=20, width=60, height=250, name="barLevel",
+               props={"Value": "GVL_Meters.fLevel", "Scale.Scale end": 95, "Scale.Main scale": 20, "Colors.Color areas.Areas[0].Begin": 70,
+                      "Colors.Color areas.Areas[0].End": 95, "Colors.Color areas.Areas[0].Color": "Green"})
+    m180 = dict(type="Meter180", x=100, y=20, width=220, height=220, name="mtrSpeed",
+                props={"Value": "GVL_Meters.nSpeed", "Scale.Scale end": 3000, "Scale.Main scale": 500, "Scale.Subscale": 100, f"{area}.Begin": 2500, f"{area}.End": 3000})
+    m360 = dict(type="Meter", x=340, y=20, width=220, height=220, name="mtrTemp",
+                props={"Value": "GVL_Meters.fTemp", "Scale.Scale end": 150, "Scale.Main scale": 25, "Arrow.Arrow start": 30, "Arrow.Arrow end": -300,
+                       f"{area}.Begin": 120.5, f"{area}.End": 150, f"{area}.Color": "Yellow"})
+    await a.refused("a meter without a value", "add_visu_elements", ["needs 'Value'"], path="VIS_Meters", elements=[{**m360, "props": {}}])
+    await a.refused("a main step of 0", "add_visu_elements", ["more than 0"], path="VIS_Meters", elements=[{**bar, "props": {**bar["props"], "Scale.Main scale": 0}}])
+    await a.refused("a tap on a meter", "add_visu_elements", ["no tap or toggle input"], path="VIS_Meters",
+                    elements=[{**m180, "props": {**m180["props"], "Input configuration.Tap.Variable": "GVL_Meters.fFlow"}}])
+    await a.refused("a label on a bar display", "add_visu_elements", ["no property 'Texts.Text'"], path="VIS_Meters", elements=[{**bar, "text": "Level"}])
+    check("refusals of the meters change nothing", status() == "", status())
+    await a.ok("three elements", "add_visu_elements", ['(BarDisplay "barLevel")', '(Meter180 "mtrSpeed")', '(Meter "mtrTemp")'], path="VIS_Meters", elements=[bar, m180, m360])
+    commit("meters: added")
+    await a.ok("meters are read", "get_visualization", ["BarDisplay  \"barLevel\"", "Value = \"GVL_Meters.fLevel\"", "Scale.Scale end = 95", "Colors.Color areas.Areas[0].Begin = 70",
+               "Arrow.Arrow end = -300", f"{area}.Begin = 120.5", f"{area}.Color = #FFFFFF00 (Yellow)", "--- check", "3 found, 0 missing"], path="VIS_Meters", check=True)
+    text = (PLC / "VISUs" / "VIS_Meters.TcVIS").read_text(encoding="utf-8-sig")
+    check("no placeholder in the file", "&lt;value&gt;" not in text)
+    await a.ok("a wrong value is reported", "update_visu_elements", ["Dry run", "missing", "GVL_Meters.nope"], path="VIS_Meters",
+               changes=[dict(element="mtrTemp", props={"Value": "GVL_Meters.nope"})], dryRun=True)
+    await a.refused("the value cannot be removed", "update_visu_elements", ["cannot be removed"], path="VIS_Meters", changes=[dict(element="mtrTemp", props={"Value": ""})])
+    await a.ok("meters changed", "update_visu_elements", ["Changed and saved", "Scale.Scale end: 3000 -> 2500", "Value: \"GVL_Meters.fTemp\" -> \"GVL_Meters.fFlow\""], path="VIS_Meters",
+               changes=[dict(element="mtrSpeed", props={"Scale.Scale end": 2500, f"{area}.End": 2500, f"{area}.Color": "Blue"}),
+                        dict(element="mtrTemp", props={"Value": "GVL_Meters.fFlow"})])
+    commit("meters: changed")
+    await a.ok("value found", "find_references", ["VIS_Meters | ", "(BarDisplay \"barLevel\") | Value | GVL_Meters.fLevel"], name="fLevel")
+    await a.ok("value of a meter found", "find_references", ["(Meter180 \"mtrSpeed\") | Value | GVL_Meters.nSpeed"], name="nSpeed")
+    await a.ok("value renamed", "rename_symbol", ["Renamed and saved", "1 visualizations"], oldName="nSpeed", newName="nRpm", dryRun=False)
+    await a.ok("renamed value is read", "get_visualization", ["Value = \"GVL_Meters.nRpm\""], path="VIS_Meters", element="mtrSpeed")
+    commit("meters: renamed")
+    await a.ok("meters build", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the meters", not modal_windows(pid))
+    commit("meters: build")
+
+
 async def change(a):
     await a.ok("dry run of a rename of a framed one", "rename_object", ["Dry run: the rename would be refused", "shown in frames of Plc1/VISUs/VIS_Page", "Dry run, nothing was changed"],
                path="VIS_Part", newName="VIS_Other", dryRun=True)
@@ -462,6 +506,7 @@ async def main():
         await frames(a, pid)
         await types(a, pid)
         await comments(a, pid)
+        await meters(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed after editing")
@@ -474,6 +519,7 @@ async def main():
         await a.ok("pages after reopening", "get_visualization", ["change shown visualization to VIS_NavTwo"], path="VIS_Nav1", element="btnTo2")
         await a.ok("types after reopening", "get_visualization", ["tdStart : TIME_OF_DAY := GVL_Types.tdStart"], path="VIS_TypeHost")
         await a.ok("comments after reopening", "get_visualization", ["stIo : A_Pos (VAR_IN_OUT) := GVL_Com.stIo"], path="VIS_ComHost")
+        await a.ok("meters after reopening", "get_visualization", ["Scale.Scale end = 95", "Value = \"GVL_Meters.fFlow\"", "Arrow.Arrow start = 30"], path="VIS_Meters")
         await a.ok("frames after reopening", "get_visualization", ["GVL_Par.afbTank[GVL_Par.nIndex]", "sTitle : STRING := 'Tank \u0151'"], path="VIS_Host")
         commit("built after reopening")
         await change(a)

@@ -279,7 +279,7 @@ public sealed class VisuMapTests
     [Fact]
     public void Types_and_paths_are_unique()
     {
-        Assert.Equal(["Button", "Ellipse", "Frame", "Lamp", "Line", "Rectangle", "RoundedRectangle", "TextField"], VisuMap.Types.Select(t => t.Type).Order());
+        Assert.Equal(["BarDisplay", "Button", "Ellipse", "Frame", "Lamp", "Line", "Meter", "Meter180", "Rectangle", "RoundedRectangle", "TextField"], VisuMap.Types.Select(t => t.Type).Order());
         Assert.All(VisuMap.Types, t =>
         {
             var paths = t.Properties.Select(p => p.Path).OfType<string>().ToList();
@@ -524,18 +524,23 @@ public sealed class VisuEditorTests
     {
         var uids = new List<string>();
         var after = Change(Part, e => uids.AddRange(VisuMap.Types.Select((t, i) => e.Add(new NewVisuElement(
-            t.Type, 10, 20 * i, 100, 50, Text: t.Type == "Lamp" ? null : "Start", Props: t.Type == "Frame" ? new Dictionary<string, string?> { ["Frame reference"] = "VIS_Other" } : null)))));
+            t.Type, 10, 20 * i, 100, 50, Text: t.Type is "Lamp" or "BarDisplay" or "Meter180" or "Meter" ? null : "Start", Props: t.Type switch
+            {
+                "Frame" => new Dictionary<string, string?> { ["Frame reference"] = "VIS_Other" },
+                "BarDisplay" or "Meter180" or "Meter" => new Dictionary<string, string?> { ["Value"] = "MAIN.fValue" },
+                _ => null,
+            })))));
         var document = VisuDocument.Parse(after);
         Assert.Equal(VisuMap.Types.Select(t => t.Type), document.Elements.Select(e => e.Type));
         Assert.Equal(uids, document.Elements.Select(e => e.Uid));
         Assert.Equal(uids.Count, uids.Distinct().Count());
-        Assert.Equal((110, 190), (document.Width, document.Height));
+        Assert.Equal((110, 250), (document.Width, document.Height));
         Assert.Equal(["VIS_Other"], document.Elements.SelectMany(e => e.References).Select(r => r.Name));
         Assert.DoesNotContain("VIS_Reference", after);
         Assert.Equal("VAR_IN_OUT\n\tiVal : INT;\nEND_VAR\n", document.Interface);
         var own = Regex.Match(after, "<Visu Name=\"VIS_Part\" Id=\"([^\"]+)\"").Groups[1].Value;
         Assert.All(Regex.Matches(after, "VisualElementOwningObjectGuid\">([^<]+)<").Select(m => m.Groups[1].Value), id => Assert.Equal(own, id));
-        Assert.Equal(8, Regex.Matches(after, "VisualElementIdentification\">([^<]+)<").Select(m => m.Groups[1].Value).Distinct().Count());
+        Assert.Equal(11, Regex.Matches(after, "VisualElementIdentification\">([^<]+)<").Select(m => m.Groups[1].Value).Distinct().Count());
 
         // Both types with the same name are there, each with its own name in this file.
         var types = Regex.Matches(after, "<Type n=\"([^\"]+)\">([^<]+)</Type>").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);

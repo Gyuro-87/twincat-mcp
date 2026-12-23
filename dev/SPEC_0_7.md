@@ -76,6 +76,7 @@ No new tools; the tool list stays at 51.
 - The writable properties are those that E1 and E3 verify (position, value variable, scale start, end and steps, colours and colour ranges as far as verified); every other one is read-only, as now.
 - A scale end that is not a multiple of the main step is written as given, without a refusal or a note: XAE keeps it in the file and after reopening, and the editor shows what was expected (E4).
 - The variable check, `find_references` and the renames include the value variable and every other variable member of the new types.
+- Details decided in M30 (2026-12-23): the colour area is written only as the first area of the template (`Areas[0]` begin, end and colour, flat members as in E1 and E3); more areas, or none, need a change of the tree in the member of the array and stay for the user; an element without a colour area (a meter made by hand, as in the pilot) gets none from the server, the change is refused with the reason. A new element needs `Value`, and `Value` cannot be removed: the template keeps the member where XAE has it (E1, E3), before the flag. A main step or subscale of 0 or less is refused. No tap or toggle input for the three types. The label text `"Zeigerinstrument"` of the meters (member `2511968087`) is no static text with an id; the server leaves it as XAE writes it.
 
 ## 4. Release 0.7.2 - table
 

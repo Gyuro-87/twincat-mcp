@@ -4360,6 +4360,1438 @@
    "source": "template",
    "type": "TextField",
    "typeName": "VisuFbElemTextfield"
+  },
+  {
+   "properties": [
+    {
+     "default": "Element-BarDisplayImage-Gray",
+     "id": 4062784938,
+     "kind": "string",
+     "node": "m_Background.m_stBitmapID",
+     "path": "Background.Image color"
+    },
+    {
+     "default": "&lt;default&gt;",
+     "id": 3451962224,
+     "kind": "string",
+     "node": "m_Background.m_BackgroundOwnImage.m_stBitmapID",
+     "path": "Background.Own image.Image"
+    },
+    {
+     "default": "4278190080U",
+     "id": 2662675643,
+     "kind": "int",
+     "node": "m_Background.m_BackgroundOwnImage.m_dwTransparencyColor",
+     "path": "Background.Own image.Transparency color"
+    },
+    {
+     "id": 381541060,
+     "kind": "unknown",
+     "node": "m_Background.m_bOptimizedBackgroundDrawing",
+     "path": "Background.Optimized drawing"
+    },
+    {
+     "id": 2216112,
+     "kind": "expression",
+     "node": "m_pVariable..RealValue",
+     "path": "Value",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3083910266,
+     "node": "m_pVariable..optConversion"
+    },
+    {
+     "id": 3549563837,
+     "node": "m_nIsotropicType"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 60,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 250,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "enumValues": [
+      "SCALE_BESIDE_BAR",
+      "SCALE_INSIDE_BAR",
+      "BAR_INSIDE_SCALE",
+      "NO_SCALE"
+     ],
+     "id": 3087024125,
+     "kind": "enum",
+     "node": "m_Bar.DiagramType",
+     "path": "Bar.Diagram type"
+    },
+    {
+     "default": "VERTICAL",
+     "enumValues": [
+      "HORIZONTAL",
+      "VERTICAL"
+     ],
+     "id": 2640826223,
+     "kind": "enum",
+     "node": "m_Bar.BarOrientation",
+     "path": "Bar.Orientation"
+    },
+    {
+     "default": "LEFT_RIGHT",
+     "enumValues": [
+      "LEFT_RIGHT",
+      "RIGHT_LEFT"
+     ],
+     "id": 3675497837,
+     "kind": "enum",
+     "node": "m_Bar.RunningDirectionHorizontal",
+     "path": "Bar.Running direction"
+    },
+    {
+     "id": 3841252171,
+     "node": "m_Bar.RunningDirectionVertical"
+    },
+    {
+     "id": 2429759797,
+     "kind": "bool",
+     "node": "m_Bar.xBarOptimumSize",
+     "path": "Bar.Optimum size for bar"
+    },
+    {
+     "default": 0,
+     "id": 1404881523,
+     "kind": "real",
+     "node": "m_Scale.rScaleStart",
+     "path": "Scale.Scale start",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 100,
+     "id": 3837067714,
+     "kind": "real",
+     "node": "m_Scale.rScaleEnd",
+     "path": "Scale.Scale end",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 20,
+     "id": 2867424708,
+     "kind": "real",
+     "node": "m_Scale.rMainScale",
+     "path": "Scale.Main scale",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 5,
+     "id": 440407611,
+     "kind": "real",
+     "node": "m_Scale.rSubScale",
+     "path": "Scale.Subscale",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 1,
+     "id": 2114303691,
+     "kind": "int",
+     "node": "m_Scale.iLineWidth",
+     "path": "Scale.Scale line width"
+    },
+    {
+     "id": 1527935698,
+     "kind": "complex",
+     "node": "m_Scale.dwColor",
+     "path": "Scale.Scale color"
+    },
+    {
+     "default": true,
+     "id": 3242473866,
+     "kind": "bool",
+     "node": "m_Scale.b3Deffect",
+     "path": "Scale.Scale in 3D"
+    },
+    {
+     "default": false,
+     "id": 2835560641,
+     "kind": "bool",
+     "node": "m_Scale.bElementFrame",
+     "path": "Scale.Element frame"
+    },
+    {
+     "id": 2431819421,
+     "kind": "unknown",
+     "node": "m_Labels.LabelPosition",
+     "path": "Label.Label"
+    },
+    {
+     "default": "",
+     "id": 518627256,
+     "kind": "string",
+     "node": "m_Labels.unitLabel.pstUnit",
+     "path": "Label.Unit"
+    },
+    {
+     "id": 2750573338,
+     "node": "m_Labels.unitLabel.sTextId"
+    },
+    {
+     "id": 2798229494,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Name",
+     "path": "Label.Font.Font name"
+    },
+    {
+     "id": 942122628,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Height",
+     "path": "Label.Font.Size"
+    },
+    {
+     "id": 3057670479,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Flags",
+     "path": "Label.Font.Flags"
+    },
+    {
+     "id": 4249794590,
+     "kind": "unknown",
+     "node": "m_Labels.Font.CharSet",
+     "path": "Label.Font.Character set"
+    },
+    {
+     "id": 3675475996,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Color",
+     "path": "Label.Font.Color"
+    },
+    {
+     "default": "%.1f",
+     "id": 1500670465,
+     "kind": "string",
+     "node": "m_Labels.unitLabelFormat.pstUnitLabelFormat",
+     "path": "Label.Scale format (C syntax)"
+    },
+    {
+     "id": 637329562,
+     "node": "m_Labels.unitLabelFormat.sTextId"
+    },
+    {
+     "default": 34,
+     "id": 993465544,
+     "kind": "int",
+     "node": "m_Labels.iXTextSize",
+     "path": "Label.Maximum text width of labels"
+    },
+    {
+     "default": 14,
+     "id": 743178379,
+     "kind": "int",
+     "node": "m_Labels.iYTextSize",
+     "path": "Label.Text height of labels"
+    },
+    {
+     "id": 4034249374,
+     "kind": "complex",
+     "node": "m_Colors.dwBarColor",
+     "path": "Colors.Graph color"
+    },
+    {
+     "default": false,
+     "id": 2170283381,
+     "kind": "bool",
+     "node": "m_Colors.bBarBackground",
+     "path": "Colors.Bar background"
+    },
+    {
+     "default": "4292137160U",
+     "id": 2193440500,
+     "kind": "int",
+     "node": "m_Colors.dwFrameColor",
+     "path": "Colors.Frame color"
+    },
+    {
+     "default": false,
+     "id": 2517998836,
+     "kind": "bool",
+     "node": "m_Colors.bSwitchWholeColor",
+     "path": "Colors.Switch whole color"
+    },
+    {
+     "id": 1765149973,
+     "kind": "unknown",
+     "node": "m_Colors.bUseGradient",
+     "path": "Colors.Use gradient color for bar"
+    },
+    {
+     "default": "NO_MARKERS",
+     "enumValues": [
+      "NO_MARKERS",
+      "MARKER_FORWARD",
+      "MARKER_BACKWARD"
+     ],
+     "id": 1796243933,
+     "kind": "enum",
+     "node": "m_Colors.ColorRangeMarker",
+     "path": "Colors.Color range markers"
+    },
+    {
+     "id": 2264771898,
+     "kind": "string",
+     "node": "m_Colors.ColorAreas.Areas",
+     "path": "Colors.Color areas.Areas"
+    },
+    {
+     "id": 27094815,
+     "node": "m_Colors.ColorAreas.iAreasCount"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible"
+    },
+    {
+     "id": 2496894244,
+     "kind": "unknown",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3368668114,
+     "node": "m_Colors.ColorAreas"
+    },
+    {
+     "default": 80,
+     "id": 3725317929,
+     "kind": "real",
+     "node": "m_Colors.ColorAreas.Areas.[0].rBegin",
+     "path": "Colors.Color areas.Areas[0].Begin",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 100,
+     "id": 2200264072,
+     "kind": "real",
+     "node": "m_Colors.ColorAreas.Areas.[0].rEnd",
+     "path": "Colors.Color areas.Areas[0].End",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3929625133,
+     "kind": "complex",
+     "node": "m_Colors.ColorAreas.Areas.[0].dwColor",
+     "path": "Colors.Color areas.Areas[0].Color",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 2233288781,
+     "node": "m_Bar"
+    }
+   ],
+   "type": "BarDisplay",
+   "typeName": "VisuFbElemBarDisplayImage"
+  },
+  {
+   "properties": [
+    {
+     "id": 2216112,
+     "kind": "expression",
+     "node": "m_pVariable..RealValue",
+     "path": "Value",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3083910266,
+     "node": "m_pVariable..optConversion"
+    },
+    {
+     "default": "THIN_3D_ARROW",
+     "enumValues": [
+      "NORMAL_ARROW",
+      "THIN_ARROW",
+      "WIDE_ARROW",
+      "THIN_NEEDLE",
+      "THIN_3D_ARROW",
+      "THIN_3D_NEEDLE"
+     ],
+     "id": 1937167831,
+     "kind": "enum",
+     "node": "m_Arrow.ArrowType",
+     "path": "Arrow.Arrow type"
+    },
+    {
+     "id": 1362193026,
+     "kind": "complex",
+     "node": "m_Arrow.dwArrowColor",
+     "path": "Arrow.Color"
+    },
+    {
+     "default": "TOP",
+     "enumValues": [
+      "TOP",
+      "BOTTOM",
+      "LEFT",
+      "RIGHT"
+     ],
+     "id": 3357809399,
+     "kind": "enum",
+     "node": "m_Arrow.AngleRange",
+     "path": "Arrow.Angle range"
+    },
+    {
+     "default": false,
+     "id": 3277628950,
+     "kind": "bool",
+     "node": "m_Arrow.bAdditionalArrow",
+     "path": "Arrow.Arrow extension"
+    },
+    {
+     "id": 229573994,
+     "kind": "unknown",
+     "node": "m_Positioning.iNeedleMovement",
+     "path": "Arrow length"
+    },
+    {
+     "id": 2057794560,
+     "kind": "unknown",
+     "node": "m_Positioning.iScaleMovement",
+     "path": "Scale movement"
+    },
+    {
+     "id": 1849277259,
+     "kind": "unknown",
+     "node": "m_Positioning.iScaleLength",
+     "path": "Scale length"
+    },
+    {
+     "id": 279462651,
+     "kind": "unknown",
+     "node": "m_Positioning.iLabelHeight",
+     "path": "Label offset"
+    },
+    {
+     "id": 2469282224,
+     "kind": "unknown",
+     "node": "m_Positioning.iUnitHeight",
+     "path": "Unit offset"
+    },
+    {
+     "id": 956296584,
+     "kind": "unknown",
+     "node": "m_Positioning.iOffset",
+     "path": "Origin offset"
+    },
+    {
+     "default": "STYLE",
+     "enumValues": [
+      "STYLE",
+      "OWN"
+     ],
+     "id": 3277965554,
+     "kind": "enum",
+     "node": "m_PositioningValues.PositioningSource",
+     "path": "Positioning.Usage of"
+    },
+    {
+     "id": 1472280613,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iNeedleMovement",
+     "path": "Positioning.Positioning.Arrow length"
+    },
+    {
+     "id": 289743102,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iScaleMovement",
+     "path": "Positioning.Positioning.Scale movement"
+    },
+    {
+     "id": 3088583634,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iScaleLength",
+     "path": "Positioning.Positioning.Scale length"
+    },
+    {
+     "id": 3330929250,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iLabelHeight",
+     "path": "Positioning.Positioning.Label offset"
+    },
+    {
+     "id": 1681731600,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iUnitHeight",
+     "path": "Positioning.Positioning.Unit offset"
+    },
+    {
+     "id": 4135565798,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iOffset",
+     "path": "Positioning.Positioning.Origin offset"
+    },
+    {
+     "default": "Element-Meter-Meter180-Gray",
+     "id": 4062784938,
+     "kind": "string",
+     "node": "m_Background.m_stBitmapID",
+     "path": "Background.Image color"
+    },
+    {
+     "default": "&lt;default&gt;",
+     "id": 3451962224,
+     "kind": "string",
+     "node": "m_Background.m_BackgroundOwnImage.m_stBitmapID",
+     "path": "Background.Own image.Image"
+    },
+    {
+     "default": "4278190080U",
+     "id": 2662675643,
+     "kind": "int",
+     "node": "m_Background.m_BackgroundOwnImage.m_dwTransparencyColor",
+     "path": "Background.Own image.Transparency color"
+    },
+    {
+     "id": 381541060,
+     "kind": "unknown",
+     "node": "m_Background.m_bOptimizedBackgroundDrawing",
+     "path": "Background.Optimized drawing"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible"
+    },
+    {
+     "id": 2496894244,
+     "kind": "unknown",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 3549563837,
+     "kind": "unknown",
+     "node": "m_nIsotropicType",
+     "path": "m_nIsotropicType"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 220,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 220,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "default": "OUTSIDE",
+     "enumValues": [
+      "OUTSIDE",
+      "INSIDE"
+     ],
+     "id": 407095135,
+     "kind": "enum",
+     "node": "m_Scale.SubScalePosition",
+     "path": "Scale.Subscale position"
+    },
+    {
+     "default": "LINES",
+     "enumValues": [
+      "LINES",
+      "DOTS",
+      "SQUARES"
+     ],
+     "id": 339945632,
+     "kind": "enum",
+     "node": "m_Scale.ScaleType",
+     "path": "Scale.Scale type"
+    },
+    {
+     "default": 0,
+     "id": 1404881523,
+     "kind": "real",
+     "node": "m_Scale.rScaleStart",
+     "path": "Scale.Scale start",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 100,
+     "id": 3837067714,
+     "kind": "real",
+     "node": "m_Scale.rScaleEnd",
+     "path": "Scale.Scale end",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 20,
+     "id": 2867424708,
+     "kind": "real",
+     "node": "m_Scale.rMainScale",
+     "path": "Scale.Main scale",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 5,
+     "id": 440407611,
+     "kind": "real",
+     "node": "m_Scale.rSubScale",
+     "path": "Scale.Subscale",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 1,
+     "id": 2114303691,
+     "kind": "int",
+     "node": "m_Scale.iLineWidth",
+     "path": "Scale.Scale line width"
+    },
+    {
+     "id": 1527935698,
+     "kind": "complex",
+     "node": "m_Scale.dwColor",
+     "path": "Scale.Scale color"
+    },
+    {
+     "default": true,
+     "id": 3242473866,
+     "kind": "bool",
+     "node": "m_Scale.b3Deffect",
+     "path": "Scale.Scale in 3D"
+    },
+    {
+     "default": true,
+     "id": 2969766029,
+     "kind": "bool",
+     "node": "m_Scale.bShowScale",
+     "path": "Scale.Show scale"
+    },
+    {
+     "default": false,
+     "id": 3645302305,
+     "kind": "bool",
+     "node": "m_Scale.bFrameInside",
+     "path": "Scale.Frame inside"
+    },
+    {
+     "default": false,
+     "id": 904667769,
+     "kind": "bool",
+     "node": "m_Scale.bFrameOutside",
+     "path": "Scale.Frame outside"
+    },
+    {
+     "default": "INSIDE",
+     "enumValues": [
+      "OUTSIDE",
+      "INSIDE"
+     ],
+     "id": 2431819421,
+     "kind": "enum",
+     "node": "m_Labels.LabelPosition",
+     "path": "Label.Label"
+    },
+    {
+     "default": "",
+     "id": 518627256,
+     "kind": "string",
+     "node": "m_Labels.unitLabel.pstUnit",
+     "path": "Label.Unit"
+    },
+    {
+     "id": 2750573338,
+     "node": "m_Labels.unitLabel.sTextId"
+    },
+    {
+     "id": 2798229494,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Name",
+     "path": "Label.Font.Font name"
+    },
+    {
+     "id": 942122628,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Height",
+     "path": "Label.Font.Size"
+    },
+    {
+     "id": 3057670479,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Flags",
+     "path": "Label.Font.Flags"
+    },
+    {
+     "id": 4249794590,
+     "kind": "unknown",
+     "node": "m_Labels.Font.CharSet",
+     "path": "Label.Font.Character set"
+    },
+    {
+     "id": 3675475996,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Color",
+     "path": "Label.Font.Color"
+    },
+    {
+     "default": "%.1f",
+     "id": 1500670465,
+     "kind": "string",
+     "node": "m_Labels.unitLabelFormat.pstUnitLabelFormat",
+     "path": "Label.Scale format (C syntax)"
+    },
+    {
+     "id": 637329562,
+     "node": "m_Labels.unitLabelFormat.sTextId"
+    },
+    {
+     "default": 45,
+     "id": 993465544,
+     "kind": "int",
+     "node": "m_Labels.iXTextSize",
+     "path": "Label.Maximum text width of labels"
+    },
+    {
+     "default": 15,
+     "id": 743178379,
+     "kind": "int",
+     "node": "m_Labels.iYTextSize",
+     "path": "Label.Text height of labels"
+    },
+    {
+     "default": true,
+     "id": 533464156,
+     "kind": "bool",
+     "node": "m_Colors.m_ColorAreasConf.bDurableColorAreas",
+     "path": "Colors.Color areas.Durable color areas"
+    },
+    {
+     "id": 2825429020,
+     "kind": "bool",
+     "node": "m_Colors.m_ColorAreasConf.bUseColorAreasForScale",
+     "path": "Colors.Color areas.Use color areas for scale"
+    },
+    {
+     "id": 2317034552,
+     "kind": "string",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas",
+     "path": "Colors.Color areas.Color areas.Areas"
+    },
+    {
+     "id": 179174263,
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.iAreasCount"
+    },
+    {
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3915244541,
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas"
+    },
+    {
+     "default": 80,
+     "id": 2197070093,
+     "kind": "real",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas.[0].rBegin",
+     "path": "Colors.Color areas.Color areas.Areas[0].Begin",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 100,
+     "id": 4128618665,
+     "kind": "real",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas.[0].rEnd",
+     "path": "Colors.Color areas.Color areas.Areas[0].End",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3597027722,
+     "kind": "complex",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas.[0].dwColor",
+     "path": "Colors.Color areas.Color areas.Areas[0].Color",
+     "verified": "4024.78",
+     "by": "editor"
+    }
+   ],
+   "type": "Meter180",
+   "typeName": "VisuFbElemMeter180"
+  },
+  {
+   "properties": [
+    {
+     "id": 2216112,
+     "kind": "expression",
+     "node": "m_pVariable..RealValue",
+     "path": "Value",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3083910266,
+     "node": "m_pVariable..optConversion"
+    },
+    {
+     "default": "THIN_3D_ARROW",
+     "enumValues": [
+      "NORMAL_ARROW",
+      "THIN_ARROW",
+      "WIDE_ARROW",
+      "THIN_NEEDLE",
+      "THIN_3D_ARROW",
+      "THIN_3D_NEEDLE"
+     ],
+     "id": 1937167831,
+     "kind": "enum",
+     "node": "m_Arrow.ArrowType",
+     "path": "Arrow.Arrow type"
+    },
+    {
+     "id": 1362193026,
+     "kind": "complex",
+     "node": "m_Arrow.dwArrowColor",
+     "path": "Arrow.Color"
+    },
+    {
+     "default": 0,
+     "id": 3176031255,
+     "kind": "int",
+     "node": "m_Arrow.iArrowStart",
+     "path": "Arrow.Arrow start",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": -350,
+     "id": 2457173913,
+     "kind": "int",
+     "node": "m_Arrow.iArrowEnd",
+     "path": "Arrow.Arrow end",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": false,
+     "id": 3277628950,
+     "kind": "bool",
+     "node": "m_Arrow.bAdditionalArrow",
+     "path": "Arrow.Arrow extension"
+    },
+    {
+     "id": 229573994,
+     "kind": "unknown",
+     "node": "m_Positioning.iNeedleMovement",
+     "path": "Arrow length"
+    },
+    {
+     "id": 2057794560,
+     "kind": "unknown",
+     "node": "m_Positioning.iScaleMovement",
+     "path": "Scale movement"
+    },
+    {
+     "id": 1849277259,
+     "kind": "unknown",
+     "node": "m_Positioning.iScaleLength",
+     "path": "Scale length"
+    },
+    {
+     "id": 279462651,
+     "kind": "unknown",
+     "node": "m_Positioning.iLabelHeight",
+     "path": "Label offset"
+    },
+    {
+     "id": 2469282224,
+     "kind": "unknown",
+     "node": "m_Positioning.iUnitHeight",
+     "path": "Unit offset"
+    },
+    {
+     "id": 956296584,
+     "kind": "unknown",
+     "node": "m_Positioning.iOffset",
+     "path": "Origin offset"
+    },
+    {
+     "default": "STYLE",
+     "enumValues": [
+      "STYLE",
+      "OWN"
+     ],
+     "id": 3277965554,
+     "kind": "enum",
+     "node": "m_PositioningValues.PositioningSource",
+     "path": "Positioning.Usage of"
+    },
+    {
+     "id": 1472280613,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iNeedleMovement",
+     "path": "Positioning.Positioning.Arrow length"
+    },
+    {
+     "id": 289743102,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iScaleMovement",
+     "path": "Positioning.Positioning.Scale movement"
+    },
+    {
+     "id": 3088583634,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iScaleLength",
+     "path": "Positioning.Positioning.Scale length"
+    },
+    {
+     "id": 3330929250,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iLabelHeight",
+     "path": "Positioning.Positioning.Label offset"
+    },
+    {
+     "id": 1681731600,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iUnitHeight",
+     "path": "Positioning.Positioning.Unit offset"
+    },
+    {
+     "id": 4135565798,
+     "kind": "unknown",
+     "node": "m_PositioningValues.Positioning.iOffset",
+     "path": "Positioning.Positioning.Origin offset"
+    },
+    {
+     "default": "Element-Meter-Meter360-Gray",
+     "id": 4062784938,
+     "kind": "string",
+     "node": "m_Background.m_stBitmapID",
+     "path": "Background.Image color"
+    },
+    {
+     "default": "&lt;default&gt;",
+     "id": 3451962224,
+     "kind": "string",
+     "node": "m_Background.m_BackgroundOwnImage.m_stBitmapID",
+     "path": "Background.Own image.Image"
+    },
+    {
+     "default": "4278190080U",
+     "id": 2662675643,
+     "kind": "int",
+     "node": "m_Background.m_BackgroundOwnImage.m_dwTransparencyColor",
+     "path": "Background.Own image.Transparency color"
+    },
+    {
+     "id": 381541060,
+     "kind": "unknown",
+     "node": "m_Background.m_bOptimizedBackgroundDrawing",
+     "path": "Background.Optimized drawing"
+    },
+    {
+     "id": 2880254039,
+     "kind": "expression",
+     "node": "m_pStateVariables..State.bInvisible",
+     "path": "State variables.Invisible"
+    },
+    {
+     "id": 2496894244,
+     "kind": "unknown",
+     "node": "m_pStateVariables..State.bInputDeactivated",
+     "path": "State variables.Deactivate inputs"
+    },
+    {
+     "id": 1992176533,
+     "node": "m_pStateVariables..wStateVarsValid"
+    },
+    {
+     "id": 3549563837,
+     "kind": "unknown",
+     "node": "m_nIsotropicType",
+     "path": "m_nIsotropicType"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 220,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 220,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3719097617,
+     "kind": "unknown",
+     "node": "m_StaticPosition.m_iAngle",
+     "path": "Position.Angle"
+    },
+    {
+     "default": "OUTSIDE",
+     "enumValues": [
+      "OUTSIDE",
+      "INSIDE"
+     ],
+     "id": 407095135,
+     "kind": "enum",
+     "node": "m_Scale.SubScalePosition",
+     "path": "Scale.Subscale position"
+    },
+    {
+     "default": "LINES",
+     "enumValues": [
+      "LINES",
+      "DOTS",
+      "SQUARES"
+     ],
+     "id": 339945632,
+     "kind": "enum",
+     "node": "m_Scale.ScaleType",
+     "path": "Scale.Scale type"
+    },
+    {
+     "default": 0,
+     "id": 1404881523,
+     "kind": "real",
+     "node": "m_Scale.rScaleStart",
+     "path": "Scale.Scale start",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 100,
+     "id": 3837067714,
+     "kind": "real",
+     "node": "m_Scale.rScaleEnd",
+     "path": "Scale.Scale end",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 20,
+     "id": 2867424708,
+     "kind": "real",
+     "node": "m_Scale.rMainScale",
+     "path": "Scale.Main scale",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 5,
+     "id": 440407611,
+     "kind": "real",
+     "node": "m_Scale.rSubScale",
+     "path": "Scale.Subscale",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 1,
+     "id": 2114303691,
+     "kind": "int",
+     "node": "m_Scale.iLineWidth",
+     "path": "Scale.Scale line width"
+    },
+    {
+     "id": 1527935698,
+     "kind": "complex",
+     "node": "m_Scale.dwColor",
+     "path": "Scale.Scale color"
+    },
+    {
+     "default": true,
+     "id": 3242473866,
+     "kind": "bool",
+     "node": "m_Scale.b3Deffect",
+     "path": "Scale.Scale in 3D"
+    },
+    {
+     "default": true,
+     "id": 2969766029,
+     "kind": "bool",
+     "node": "m_Scale.bShowScale",
+     "path": "Scale.Show scale"
+    },
+    {
+     "default": false,
+     "id": 3645302305,
+     "kind": "bool",
+     "node": "m_Scale.bFrameInside",
+     "path": "Scale.Frame inside"
+    },
+    {
+     "default": false,
+     "id": 904667769,
+     "kind": "bool",
+     "node": "m_Scale.bFrameOutside",
+     "path": "Scale.Frame outside"
+    },
+    {
+     "default": "INSIDE",
+     "enumValues": [
+      "OUTSIDE",
+      "INSIDE"
+     ],
+     "id": 2431819421,
+     "kind": "enum",
+     "node": "m_Labels.LabelPosition",
+     "path": "Label.Label"
+    },
+    {
+     "default": "",
+     "id": 518627256,
+     "kind": "string",
+     "node": "m_Labels.unitLabel.pstUnit",
+     "path": "Label.Unit"
+    },
+    {
+     "id": 2750573338,
+     "node": "m_Labels.unitLabel.sTextId"
+    },
+    {
+     "id": 2798229494,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Name",
+     "path": "Label.Font.Font name"
+    },
+    {
+     "id": 942122628,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Height",
+     "path": "Label.Font.Size"
+    },
+    {
+     "id": 3057670479,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Flags",
+     "path": "Label.Font.Flags"
+    },
+    {
+     "id": 4249794590,
+     "kind": "unknown",
+     "node": "m_Labels.Font.CharSet",
+     "path": "Label.Font.Character set"
+    },
+    {
+     "id": 3675475996,
+     "kind": "unknown",
+     "node": "m_Labels.Font.Color",
+     "path": "Label.Font.Color"
+    },
+    {
+     "default": "%.1f",
+     "id": 1500670465,
+     "kind": "string",
+     "node": "m_Labels.unitLabelFormat.pstUnitLabelFormat",
+     "path": "Label.Scale format (C syntax)"
+    },
+    {
+     "id": 637329562,
+     "node": "m_Labels.unitLabelFormat.sTextId"
+    },
+    {
+     "default": 38,
+     "id": 993465544,
+     "kind": "int",
+     "node": "m_Labels.iXTextSize",
+     "path": "Label.Maximum text width of labels"
+    },
+    {
+     "default": 15,
+     "id": 743178379,
+     "kind": "int",
+     "node": "m_Labels.iYTextSize",
+     "path": "Label.Text height of labels"
+    },
+    {
+     "default": true,
+     "id": 533464156,
+     "kind": "bool",
+     "node": "m_Colors.m_ColorAreasConf.bDurableColorAreas",
+     "path": "Colors.Color areas.Durable color areas"
+    },
+    {
+     "id": 2825429020,
+     "kind": "bool",
+     "node": "m_Colors.m_ColorAreasConf.bUseColorAreasForScale",
+     "path": "Colors.Color areas.Use color areas for scale"
+    },
+    {
+     "id": 2317034552,
+     "kind": "string",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas",
+     "path": "Colors.Color areas.Color areas.Areas"
+    },
+    {
+     "id": 179174263,
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.iAreasCount"
+    },
+    {
+     "id": 550940142,
+     "kind": "int",
+     "node": "m_StaticCenter.iX",
+     "path": "Center.X"
+    },
+    {
+     "id": 1473355128,
+     "kind": "int",
+     "node": "m_StaticCenter.iY",
+     "path": "Center.Y"
+    },
+    {
+     "id": 3560616238,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iX",
+     "path": "Absolute movement.Movement.X"
+    },
+    {
+     "id": 2738717112,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.MoveBy.iY",
+     "path": "Absolute movement.Movement.Y"
+    },
+    {
+     "id": 2277200375,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.RotateBy",
+     "path": "Absolute movement.Rotation"
+    },
+    {
+     "id": 1097714728,
+     "kind": "expression",
+     "node": "m_pAbsoluteAnimation..Data.ScaleBy",
+     "path": "Absolute movement.Scaling"
+    },
+    {
+     "id": 2858320360,
+     "kind": "unknown",
+     "node": "m_pAbsoluteAnimation..Data.RotateInteriorBy",
+     "path": "Absolute movement.Interior rotation"
+    },
+    {
+     "id": 3915244541,
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas"
+    },
+    {
+     "default": 80,
+     "id": 2197070093,
+     "kind": "real",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas.[0].rBegin",
+     "path": "Colors.Color areas.Color areas.Areas[0].Begin",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 100,
+     "id": 4128618665,
+     "kind": "real",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas.[0].rEnd",
+     "path": "Colors.Color areas.Color areas.Areas[0].End",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 3597027722,
+     "kind": "complex",
+     "node": "m_Colors.m_ColorAreasConf.ColorAreas.Areas.[0].dwColor",
+     "path": "Colors.Color areas.Color areas.Areas[0].Color",
+     "verified": "4024.78",
+     "by": "editor"
+    }
+   ],
+   "type": "Meter",
+   "typeName": "VisuFbElemMeter360"
   }
  ],
  "verifiedHow": {

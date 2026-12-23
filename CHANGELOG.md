@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1 - 2026-12-23
+
+Bar display and meters, section 3 of `dev/SPEC_0_7.md` (probes E1 - E5 of M28, `dev/PROBES.md`). Gates G12 and G13 opened.
+
+### Added
+
+- `BarDisplay`, `Meter180` and `Meter` (360°) in `add_visu_elements`, `update_visu_elements`, `get_visualization` and `list_visu_element_types`. Writable: position, `Value` (a variable, needed for a new element and never removed), `Scale.Scale start`, `Scale.Scale end`, `Scale.Main scale`, `Scale.Subscale`, the first colour area (begin, end, colour; only on an element that has one, as every new element has) and, for a `Meter`, `Arrow.Arrow start` and `Arrow.Arrow end`. Every other property is read-only. New elements come from the elements of probe E1, made in XAE 4024.78; their properties come from the CODESYS map without the members that the TwinCAT library 3.5.13.0 lacks (second arrow, positioning of the bar display).
+- A scale end that is not a multiple of the main step is written as given (probe E4). A main step or subscale of 0 or less is refused.
+- The value of these elements is found by `find_references`, checked as a variable and changed by `rename_symbol` (0.7.0 refused the rename).
+
 ## 0.7.0 - 2026-12-23
 
 Fixes to frames, section 2 of `dev/SPEC_0_7.md` (probes F1 and F2 of M28, `dev/PROBES.md`).
