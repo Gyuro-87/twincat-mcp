@@ -10,6 +10,16 @@ Scripted over real MCP stdio against TwinCAT XAE. Every script makes its own thr
 
 ## Run
 
+**Before a release, run the smoke tests from a copy of the release tag, not from the work tree.** `smoke_all.py` runs the scripts that sit next to it. From the work tree, a run therefore uses the scripts of the next milestone (2026-12-23: the second run of 0.7.1 ran the table block of M31). Use a worktree of the tag and the exe built from it:
+
+```powershell
+git worktree add <temp folder>\twincat-mcp-v0.7.2 v0.7.2
+.venv\Scripts\python.exe <temp folder>\twincat-mcp-v0.7.2\dev\smoke\smoke_all.py <exe of that tag> <empty folder>
+git worktree remove <temp folder>\twincat-mcp-v0.7.2
+```
+
+A run of a milestone under work may use the work tree; its row then says `-dev`.
+
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
 .venv\Scripts\python.exe dev/smoke/smoke_all.py <twincat-mcp.exe> <empty folder>
@@ -176,4 +186,5 @@ Release condition (`SPEC_CORE.md` M4): `smoke_all.py` passes **twice in a row**,
 | 2026-12-24 | same, `smoke_all.py` twice (00:23 - 01:12) | 1105 PASSED and 7 FAILED in each run, all in the table block of `smoke_visurefs.py`, which still expected the behaviour of 0.6.5 (found as text, refusal, warning, a failing build); the server now writes these places and the build passes |
 | 2026-12-24 | same, `smoke_visurefs.py` with the table block for 0.7.2 (01:13 - 01:20) | 120 checks, ALL PASSED: the hand-made table's places found as writable, `rename_symbol` of the bound constant and `rename_object` of its list (the server corrected the table), build 0 errors after each |
 | 2026-12-24 | same, `smoke_all.py` twice with the final scripts | 1116 checks each, ALL PASSED (01:20 - 02:10) |
+| 2026-12-24 | 0.7.3-dev, `smoke_visu.py` (07:47 - 07:54) | 286 checks, ALL PASSED, among them the new ones: two tables named `Table` on one page; a change by the name alone refused with both uids, git clean; a change by uid reached only that table, the other kept its data array |
 | 2026-12-22 | 0.6.8-dev, pilot on a new branch of the pilot copy from its base tag | build 0/0 before; the server made a page whose interface has `WSTRING`, `STRING(GVL_Const.nTextLen)`, `LREAL`, `DINT`, `TIME_OF_DAY` and `TIME`, refused a `STRING` into the `WSTRING`, and added a frame of it with a `WSTRING(80)` variable, a string with a constant length, an `INT` into the `DINT` and `TOD#`/`T#` literals; build 0/0, no dialog; the maintainer checked it and released |

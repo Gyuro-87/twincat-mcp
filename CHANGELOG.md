@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3 - unreleased
+
+- PROBES and README: the rare case in which XAE stores another content than was written when a visualization is replaced (2026-12-19, 2026-12-23). The server puts the old content back and keeps a backup.
+- Two tables, both named `Table`, on one page: a unit test and `smoke_visu.py` check that a change by uid reaches only that table, and that the name alone is refused, naming both uids.
+- SMOKE_TEST: before a release, the smoke tests run from a worktree of the release tag, not from the work tree.
+
 ## 0.7.2 - 2026-12-24
 
 Table, section 4 of `dev/SPEC_0_7.md` (probes E6 - E8 of M28 and the maintainer's fixture of M31, `dev/PROBES.md`). Gate G14 opened.

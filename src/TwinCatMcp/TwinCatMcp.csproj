@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>TwinCatMcp</RootNamespace>
     <AssemblyName>twincat-mcp</AssemblyName>
-    <Version>0.7.2</Version>
+    <Version>0.7.3-dev</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>

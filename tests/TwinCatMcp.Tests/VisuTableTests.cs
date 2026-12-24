@@ -185,6 +185,29 @@ public sealed class VisuTableTests
         Assert.Equal(["Table", "Table", "Table"], VisuDocument.Parse(editor.Result()).Elements.Select(t => t.Name));
     }
 
+    /// <summary>Every table is named Table, so a change goes by uid; the name alone is refused when a page has two.</summary>
+    [Fact]
+    public void Two_tables_on_a_page_are_told_apart_by_uid()
+    {
+        var adding = Editor(Table10);
+        var second = adding.Add(new NewVisuElement("Table", 10, 340, 400, 200, Props: new Dictionary<string, string?> { ["Data array"] = "GVL_Data.aThree" }));
+        var page = adding.Result();
+        var first = VisuDocument.Parse(page).Elements[0].Uid;
+        Assert.NotEqual(first, second);
+
+        var e = Assert.Throws<ToolException>(() => Editor(page).Update("Table", new Dictionary<string, string?> { ["Data array"] = "GVL_Data.aFive" }));
+        Assert.Contains("Several elements have the name 'Table'", e.Message, StringComparison.Ordinal);
+        Assert.Contains(first, e.Message, StringComparison.Ordinal);
+        Assert.Contains(second, e.Message, StringComparison.Ordinal);
+        Assert.Contains("Use the uid. Nothing was changed.", e.Message, StringComparison.Ordinal);
+
+        var after = Change(page, x => x.Update(second, new Dictionary<string, string?> { ["Data array"] = "GVL_Data.aFive" }));
+        var tables = VisuDocument.Parse(after).Elements;
+        Assert.Equal("\"GVL_Ten.aRows\"", tables.Single(t => t.Uid == first).Value("Data array"));
+        Assert.Equal("\"GVL_Data.aFive\"", tables.Single(t => t.Uid == second).Value("Data array"));
+        Assert.Equal(VisuEditor.ElementSpans(page)[0].Outer, VisuEditor.ElementSpans(after)[0].Outer);
+    }
+
     [Fact]
     public void New_table_needs_its_data_array()
     {

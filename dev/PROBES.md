@@ -677,3 +677,13 @@ Found by `smoke_visu.py` with the 0.7.2-dev server, confirmed on a clone of the 
 - A table built by the server from the fixture, with the name `tblRows` (or `tblTwo`, `tblNew`), on a new page or next to the maintainer's table: the build reports "At least one statement is expected" for the page, once per such table. The element is the fixture's byte for byte except name, identifier, identification, `LMGuids` and element id.
 - The element id set to 0 (as in the fixture): the same error. The name set to `Table`: build 0 errors. Two tables named `Table` on one page: build 0 errors. So, as with a `Line` (M17), XAE accepts a table only with the name `Table`, and several tables may have it.
 - XAE gave the maintainer's table the identifier `GenElemInst_2` and moved `UniqueIdGenerator` by 3; the server's ids (one identifier and one id per element) build without error.
+
+## Replacing a visualization: XAE stores another content (smoke runs of 2026-12-19 and 2026-12-23)
+
+Seen twice, not reproduced on purpose. Both times in `smoke_visu.py` inside `smoke_all.py`, never in `smoke_visu.py` alone.
+
+- **Where:** the step that writes a wrong variable into a property of an element and then empties it again. Both times it happened at the second wrong variable on the same element (2026-12-23: `State variables.Invisible`). Each time it was 2 failed checks: the change, and the build that expects the compiler message.
+- **What:** the server imports the new page, saves, and reads the saved file back. The content differed from what was written, so the server deleted the page, imported the old content, saved and compared again. That worked both times: the old content was in the project, and a copy stayed in `%LOCALAPPDATA%\twincat-mcp\backup`. Since 0.6.2 the error names the elements that differ.
+- **Releases:** 0.6.2-dev (2026-12-19) and 0.7.1 as released (2026-12-23). The code that replaces a page did not change in between.
+- **Not known:** the cause. A timing effect of the long XAE session in `smoke_all.py` is likely, since the step never failed alone, but this is not proven.
+- **What the server does:** it does not retry. It reports the error, puts the old content back and keeps the backup. The next step may simply repeat the change.

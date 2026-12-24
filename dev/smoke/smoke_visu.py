@@ -443,6 +443,14 @@ async def tables(a, pid):
     await a.ok("tables build", "compile_project", ['"succeeded"', '"errors": 0'])
     check("no dialog after the tables", not modal_windows(pid))
     commit("tables: build")
+    await a.refused("the name of two tables", "update_visu_elements", ["Several elements have the name 'Table'", first, second, "Use the uid"],
+                    path="VIS_Tables", changes=[dict(element="Table", props={"Data array": "GVL_Tab.aFive"})])
+    check("the refusal by name changes nothing", status() == "", status())
+    await a.ok("one table by uid", "update_visu_elements", [f"~ {second} (Table \"Table\")"], path="VIS_Tables",
+               changes=[dict(element=second, props={"Data array": "GVL_Tab.aFive"})])
+    await a.ok("that table changed", "get_visualization", ['Data array = "GVL_Tab.aFive"'], path="VIS_Tables", element=second)
+    await a.ok("the other table kept", "get_visualization", ['Data array = "GVL_Tab.aRows"'], path="VIS_Tables", element=first)
+    commit("tables: one changed by uid")
     await a.ok("numbers as bounds", "add_visu_elements", ['(Table "Table")'], path="VIS_Tables",
                elements=[dict(type="Table", x=440, y=340, width=400, height=200, props={"Data array": "GVL_Tab.aFive"})])
     await a.ok("numbers as bounds build", "compile_project", ['"succeeded"', '"errors": 0'])
@@ -450,6 +458,7 @@ async def tables(a, pid):
     await a.ok("other arrays", "update_visu_elements", ["Changed and saved"], path="VIS_Tables",
                changes=[dict(element=first, props={"Data array": "GVL_Tab.aSmall"}), dict(element=second, props={"Data array": "GVL_Tab.aRows"})])
     await a.ok("other arrays are read", "get_visualization", ['Columns.Column[9].Variable = "GVL_Tab.aRows[INDEX].nByte"'], path="VIS_Tables", element=second)
+    await a.ok("the first has the other", "get_visualization", ['Data array = "GVL_Tab.aSmall"'], path="VIS_Tables", element=first)
     await a.ok("other arrays build", "compile_project", ['"succeeded"', '"errors": 0'])
     commit("tables: other arrays")
     await a.ok("the bound is found", "find_references", ["Data variable information.Bounds[0].Identifier | GVL_TabSize.nLines"], name="GVL_TabSize")
