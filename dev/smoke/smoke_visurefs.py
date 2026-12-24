@@ -275,7 +275,7 @@ async def frames(home):
 
 
 async def table(home):
-    """A table made by hand in XAE (fixture VIS_Table): its configuration names the variable list as text (SPEC_0_6 6, pilot H11)."""
+    """A table made by hand in XAE (fixture VIS_Table): the server renames its configuration with the names (SPEC_0_7 4.2 rule 5; 0.6.5 warned, pilot H11)."""
     print("\n----- a table", flush=True)
     before = set(shells())
     home.root.mkdir()
@@ -297,24 +297,26 @@ async def table(home):
         await a.ok("table builds", "compile_project", CLEAN)
         await a.ok("save what the build has added", "save_project")
         home.commit("table")
-        text = await a.ok("found as text in the table", "find_references", ["GVL_TabSize found as text in visualizations, at places the server cannot change",
-                                                                            "a text match in the saved file", "GenElemInst_2 (VisuFbElemTable", "DataVariableInformation.DataArrayType | ARRAY [1..GVL_TabSize.nRows] OF ST_Row",
-                                                                            "DataVariableInformation.Bounds.Identifier | GVL_TabSize.nRows"], name="GVL_TabSize")
+        text = await a.ok("places in the table", "find_references", ["GenElemInst_2 (Table \"Table\") | Data variable information.Data array type | ARRAY [1..GVL_TabSize.nRows] OF ST_Row",
+                                                                     "Data variable information.Bounds[0].Identifier | GVL_TabSize.nRows"], name="GVL_TabSize")
         print(text)
-        await a.refused("rename_symbol of a name in the table", "rename_symbol", ["cannot change", "nothing was changed", "by hand in XAE", "scope without these visualizations",
-                                                                                  "Plc1/VISUs/VIS_Table | GenElemInst_2"], oldName="nRows", newName="nCount")
-        check("the refusal leaves git clean", home.status() == "", home.status())
-        text = await a.ok("dry run of rename_object", "rename_object", ["Dry run, nothing was changed", "will keep GVL_TabSize", "set the array variable again", "DataArrayType"],
+        check("not as text since 0.7.2", "found as text" not in text, text)
+        await a.ok("dry run of rename_symbol in the table", "rename_symbol", ["Dry run", "1 visualizations"], oldName="nRows", newName="nCount")
+        check("the dry run leaves git clean", home.status() == "", home.status())
+        await a.ok("rename_symbol in the table", "rename_symbol", ["Renamed and saved", "1 visualizations"], oldName="nRows", newName="nCount", dryRun=False, expectedCount=4)
+        await a.ok("the renamed bound builds", "compile_project", CLEAN)
+        home.commit("bound renamed")
+        text = await a.ok("dry run of rename_object", "rename_object", ["Dry run, nothing was changed", "No place in visualizations that would keep the old name"],
                           path="GVL_TabSize", newName="GVL_TabLen", dryRun=True)
         print(text)
         check("the dry run leaves git clean", home.status() == "", home.status())
-        text = await a.ok("rename_object warns about the table", "rename_object", ["Renamed to Plc1/GVLs/GVL_TabLen", "set the array variable again", "VIS_Table | GenElemInst_2"],
+        text = await a.ok("rename_object corrects the table", "rename_object", ["Renamed to Plc1/GVLs/GVL_TabLen", "Corrected the tables of Plc1/VISUs/VIS_Table"],
                           path="GVL_TabSize", newName="GVL_TabLen")
         print(text)
-        check("the warning comes first", text.startswith("WARNING: GVL_TabSize is still in visualizations"), text[:300])
-        build = await a.ok("the build reports the table", "compile_project", ["configuration of table"])
-        check("only the table fails", '"errors": 1' in build, build[:600])
-        home.commit("renamed, table not corrected")
+        check("no warning", not text.startswith("WARNING"), text[:300])
+        await a.ok("the corrected table builds", "compile_project", CLEAN)
+        check("the table names the new list", "GVL_TabLen.nCount" in (home.plc / "VISUs" / "VIS_Table.TcVIS").read_text(encoding="utf-8-sig"))
+        home.commit("renamed, table corrected")
         await shutdown(a, pid)
 
 

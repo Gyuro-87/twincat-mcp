@@ -279,7 +279,7 @@ public sealed class VisuMapTests
     [Fact]
     public void Types_and_paths_are_unique()
     {
-        Assert.Equal(["BarDisplay", "Button", "Ellipse", "Frame", "Lamp", "Line", "Meter", "Meter180", "Rectangle", "RoundedRectangle", "TextField"], VisuMap.Types.Select(t => t.Type).Order());
+        Assert.Equal(["BarDisplay", "Button", "Ellipse", "Frame", "Lamp", "Line", "Meter", "Meter180", "Rectangle", "RoundedRectangle", "Table", "TextField"], VisuMap.Types.Select(t => t.Type).Order());
         Assert.All(VisuMap.Types, t =>
         {
             var paths = t.Properties.Select(p => p.Path).OfType<string>().ToList();
@@ -298,7 +298,7 @@ public sealed class VisuMapTests
         Assert.Contains("Position.Width  int, default 70\n", text);
         Assert.Contains("Image settings.Horizontal alignment  LEFT | HCENTER | RIGHT  [r]\n", text);
         Assert.DoesNotContain("Absolute movement.Rotation", text); // not in 4024.78
-        Assert.Contains("Known: ", Assert.Throws<ToolException>(() => VisuTools.ListVisuElementTypes("Table")).Message);
+        Assert.Contains("Known: ", Assert.Throws<ToolException>(() => VisuTools.ListVisuElementTypes("Trend")).Message);
     }
 
     private static long Crc32(string text)
@@ -523,7 +523,9 @@ public sealed class VisuEditorTests
     public void Every_type_can_be_added_to_an_empty_visualization()
     {
         var uids = new List<string>();
-        var after = Change(Part, e => uids.AddRange(VisuMap.Types.Select((t, i) => e.Add(new NewVisuElement(
+        // A table needs the declarations of its data array: VisuTableTests.
+        var shown = VisuMap.Types.Where(t => t.Type != "Table").ToList();
+        var after = Change(Part, e => uids.AddRange(shown.Select((t, i) => e.Add(new NewVisuElement(
             t.Type, 10, 20 * i, 100, 50, Text: t.Type is "Lamp" or "BarDisplay" or "Meter180" or "Meter" ? null : "Start", Props: t.Type switch
             {
                 "Frame" => new Dictionary<string, string?> { ["Frame reference"] = "VIS_Other" },
@@ -531,7 +533,7 @@ public sealed class VisuEditorTests
                 _ => null,
             })))));
         var document = VisuDocument.Parse(after);
-        Assert.Equal(VisuMap.Types.Select(t => t.Type), document.Elements.Select(e => e.Type));
+        Assert.Equal(shown.Select(t => t.Type), document.Elements.Select(e => e.Type));
         Assert.Equal(uids, document.Elements.Select(e => e.Uid));
         Assert.Equal(uids.Count, uids.Distinct().Count());
         Assert.Equal((110, 250), (document.Width, document.Height));

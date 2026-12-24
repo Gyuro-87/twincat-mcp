@@ -318,6 +318,32 @@ public sealed class EditTools(ChangeRunner runner)
             left = Visualizations.Uses(w.Visualizations.Find(project), oldName);
         }
 
+        // XAE leaves the old name in a table (PROBES H11); the server writes the data array and its copies (SPEC_0_7 4.2 rule 5).
+        if (!member && left.Any(u => u.Hit.IsTable))
+        {
+            foreach (var node in left.Where(u => u.Hit.IsTable).Select(u => u.Node).DistinctBy(n => n.Path).ToList())
+            {
+                var content = Visualizations.ReadText(node);
+                var editor = new VisuEditor(content, Visualizations.Texts(node));
+                if (VisuEditor.NamedLines(content).Count > 0 || editor.RenameTables(oldName, newName) == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    w.Visualizations.Replace(node, editor.Result());
+                    text.Append($"\nCorrected the tables of {node.Path}: XAE had left {oldName} in the data array or in the copy of its type.");
+                }
+                catch (ToolException e) when (!XaeGateway.IsGone(e))
+                {
+                    text.Append($"\nThe tables of {node.Path} could not be corrected: {e.Message}");
+                }
+            }
+
+            left = Visualizations.Uses(w.Visualizations.Find(project), oldName);
+        }
+
         if (left.Where(u => u.Hit.IsText).ToList() is { Count: > 0 } asText)
         {
             top.Add($"WARNING: {oldName} is still in visualizations, at places that XAE did not rename and this server cannot change (a text match in the saved file). "

@@ -1,6 +1,6 @@
-"""Live smoke test of milestones M16, M17, M23, M25, M29 and M30 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
+"""Live smoke test of milestones M16, M17, M23, M25, M29, M30 and M31 over real MCP stdio: create, list, read, rename and delete PLC visualizations,
 add, change and delete their elements, change the page by buttons between three visualizations, and frames with parameters, also
-on an interface with comments and with an alias of a structure, and bar display and meters.
+on an interface with comments and with an alias of a structure, bar display and meters, and tables (M31).
 
 Needs Windows, TwinCAT XAE, git, Python with `mcp` and `pywin32`. Another XAE may stay open; it is not touched.
 
@@ -405,6 +405,70 @@ async def meters(a, pid):
     commit("meters: build")
 
 
+TAB_FIELDS = "\tbOn : BOOL;\n\tnId : INT;\n\tnCount : DINT;\n\tnCode : UDINT;\n\twStatus : WORD;\n\tfValue : REAL;\n\tfTemp : LREAL;\n\tsName : STRING;\n\ttRun : TIME;\n\tnByte : BYTE;\n"
+
+
+def struct(name, fields):
+    return f"TYPE {name} :\nSTRUCT\n{fields}END_STRUCT\nEND_TYPE\n"
+
+
+async def tables(a, pid):
+    """Table (SPEC_0_7 section 4): add with a constant and with numbers as bounds, refusals, another data array, renames, build."""
+    await a.ok("ST_Tab", "create_dut", path="Plc1/DUTs/ST_Tab", type="struct", declaration=struct("ST_Tab", TAB_FIELDS))
+    await a.ok("ST_Small", "create_dut", path="Plc1/DUTs/ST_Small", type="struct", declaration=struct("ST_Small", "\tnNo : INT;\n\tsText : STRING;\n\tfLevel : REAL;\n"))
+    await a.ok("ST_Wide", "create_dut", path="Plc1/DUTs/ST_Wide", type="struct", declaration=struct("ST_Wide", "\tsLong : STRING(80);\n"))
+    await a.ok("ST_Many", "create_dut", path="Plc1/DUTs/ST_Many", type="struct", declaration=struct("ST_Many", TAB_FIELDS + "\tnMore : INT;\n"))
+    await a.ok("constant in a list of its own", "create_gvl", path="Plc1/GVLs/GVL_TabSize", declaration="VAR_GLOBAL CONSTANT\n\tnLines : INT := 4;\nEND_VAR\n")
+    await a.ok("arrays for the tables", "create_gvl", path="Plc1/GVLs/GVL_Tab",
+               declaration="{attribute 'qualified_only'}\nVAR_GLOBAL CONSTANT\n\tnRows : INT := 6;\nEND_VAR\nVAR_GLOBAL\n\taRows : ARRAY[1..nRows] OF ST_Tab;\n"
+               "\taSmall : ARRAY[1..GVL_TabSize.nLines] OF ST_Small;\n\taFive : ARRAY[0..4] OF ST_Small;\n\taWide : ARRAY[1..3] OF ST_Wide;\n\taMany : ARRAY[1..3] OF ST_Many;\nEND_VAR\n")
+    await a.ok("VIS_Tables", "create_visualization", ["VIS_Tables"], path="Plc1/VISUs/VIS_Tables")
+    commit("tables: declarations")
+    rows = dict(type="Table", x=20, y=20, width=1000, height=300, props={"Data array": "GVL_Tab.aRows"})
+    small = dict(type="Table", x=20, y=340, width=400, height=200, props={"Data array": "GVL_Tab.aSmall"})
+    await a.refused("a table with a name of its own", "add_visu_elements", ["cannot have a name of its own"], path="VIS_Tables", elements=[{**rows, "name": "tblRows"}])
+    await a.refused("a table without its array", "add_visu_elements", ["needs 'Data array'"], path="VIS_Tables", elements=[{**rows, "props": {}}])
+    await a.refused("a field of another type", "add_visu_elements", ["ST_Wide.sLong has the type STRING(80)"], path="VIS_Tables",
+                    elements=[{**rows, "props": {"Data array": "GVL_Tab.aWide"}}])
+    await a.refused("eleven fields", "add_visu_elements", ["11 fields", "1 to 10 columns"], path="VIS_Tables", elements=[{**rows, "props": {"Data array": "GVL_Tab.aMany"}}])
+    await a.refused("not an array", "add_visu_elements", ["Only ARRAY"], path="VIS_Tables", elements=[{**rows, "props": {"Data array": "GVL_Tab.nRows"}}])
+    await a.refused("a tap on a table", "add_visu_elements", ["no tap or toggle input"], path="VIS_Tables",
+                    elements=[{**rows, "props": {**rows["props"], "Input configuration.Tap.Variable": "GVL_Visu.bStart"}}])
+    check("refusals of the tables change nothing", status() == "", status())
+    text = await a.ok("two tables", "add_visu_elements", ['(Table "Table")'], path="VIS_Tables", elements=[rows, small])
+    first, second = re.findall(r'\+ (GenElemInst_\d+) \(Table "Table"\)', text)
+    commit("tables: added")
+    await a.ok("tables are read", "get_visualization", ['Data array = "GVL_Tab.aRows"', 'Columns.Column[9].Variable = "GVL_Tab.aRows[INDEX].nByte"', "--- check", "0 missing"],
+               path="VIS_Tables", check=True)
+    await a.ok("tables build", "compile_project", ['"succeeded"', '"errors": 0'])
+    check("no dialog after the tables", not modal_windows(pid))
+    commit("tables: build")
+    await a.ok("numbers as bounds", "add_visu_elements", ['(Table "Table")'], path="VIS_Tables",
+               elements=[dict(type="Table", x=440, y=340, width=400, height=200, props={"Data array": "GVL_Tab.aFive"})])
+    await a.ok("numbers as bounds build", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("tables: numbers as bounds")
+    await a.ok("other arrays", "update_visu_elements", ["Changed and saved"], path="VIS_Tables",
+               changes=[dict(element=first, props={"Data array": "GVL_Tab.aSmall"}), dict(element=second, props={"Data array": "GVL_Tab.aRows"})])
+    await a.ok("other arrays are read", "get_visualization", ['Columns.Column[9].Variable = "GVL_Tab.aRows[INDEX].nByte"'], path="VIS_Tables", element=second)
+    await a.ok("other arrays build", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("tables: other arrays")
+    await a.ok("the bound is found", "find_references", ["Data variable information.Bounds[0].Identifier | GVL_TabSize.nLines"], name="GVL_TabSize")
+    await a.ok("list of the bound renamed", "rename_object", ["Renamed to Plc1/GVLs/GVL_TabLen"], path="Plc1/GVLs/GVL_TabSize", newName="GVL_TabLen")
+    await a.ok("renamed list builds", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("tables: list renamed")
+    await a.ok("structure renamed", "rename_object", ["Renamed to Plc1/DUTs/ST_Little"], path="Plc1/DUTs/ST_Small", newName="ST_Little")
+    await a.ok("renamed structure builds", "compile_project", ['"succeeded"', '"errors": 0'])
+    commit("tables: structure renamed")
+    await a.ok("constant renamed", "rename_symbol", ["Renamed and saved", "1 visualizations"], oldName="nLines", newName="nLen", dryRun=False)
+    await a.ok("field renamed", "rename_symbol", ["Renamed and saved", "1 visualizations"], oldName="nNo", newName="nNumber", dryRun=False)
+    await a.ok("renamed names build", "compile_project", ['"succeeded"', '"errors": 0'])
+    text = (PLC / "VISUs" / "VIS_Tables.TcVIS").read_text(encoding="utf-8-sig")
+    check("no old name in the tables", not re.search(r"\b(GVL_TabSize|ST_Small|nLines|nNo)\b", text))
+    check("the renamed names are there", all(n in text for n in ("GVL_TabLen.nLen", "OF ST_Little", "[INDEX].nNumber")))
+    check("no dialog after the renames", not modal_windows(pid))
+    commit("tables: renamed")
+
+
 async def change(a):
     await a.ok("dry run of a rename of a framed one", "rename_object", ["Dry run: the rename would be refused", "shown in frames of Plc1/VISUs/VIS_Page", "Dry run, nothing was changed"],
                path="VIS_Part", newName="VIS_Other", dryRun=True)
@@ -507,6 +571,7 @@ async def main():
         await types(a, pid)
         await comments(a, pid)
         await meters(a, pid)
+        await tables(a, pid)
         await a.ok("shutdown_xae", "shutdown_xae")
         await closed(pid)
     commit("closed after editing")
@@ -520,6 +585,7 @@ async def main():
         await a.ok("types after reopening", "get_visualization", ["tdStart : TIME_OF_DAY := GVL_Types.tdStart"], path="VIS_TypeHost")
         await a.ok("comments after reopening", "get_visualization", ["stIo : A_Pos (VAR_IN_OUT) := GVL_Com.stIo"], path="VIS_ComHost")
         await a.ok("meters after reopening", "get_visualization", ["Scale.Scale end = 95", "Value = \"GVL_Meters.fFlow\"", "Arrow.Arrow start = 30"], path="VIS_Meters")
+        await a.ok("tables after reopening", "get_visualization", ['Columns.Column[9].Variable = "GVL_Tab.aRows[INDEX].nByte"', 'Data array = "GVL_Tab.aFive"'], path="VIS_Tables")
         await a.ok("frames after reopening", "get_visualization", ["GVL_Par.afbTank[GVL_Par.nIndex]", "sTitle : STRING := 'Tank \u0151'"], path="VIS_Host")
         commit("built after reopening")
         await change(a)

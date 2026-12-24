@@ -20,14 +20,14 @@ public sealed record VisuActionInput(
     [property: Description("OnMouseClick, the only event.")] string Event = "OnMouseClick");
 
 public sealed record VisuNew(
-    [property: Description("Rectangle, RoundedRectangle, Ellipse, Line, Button, TextField, Lamp, Frame, BarDisplay, Meter180 or Meter.")] string Type,
+    [property: Description("Rectangle, RoundedRectangle, Ellipse, Line, Button, TextField, Lamp, Frame, BarDisplay, Meter180, Meter or Table.")] string Type,
     int X,
     int Y,
     [property: Description("Line: distance to the end point, may be 0 or negative.")] int Width,
     int Height,
-    [property: Description("Name in the element list; default: the type with a number. Not for a Line.")] string? Name = null,
-    [property: Description("Label. Not for a Lamp, BarDisplay or meter.")] string? Text = null,
-    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}, a BarDisplay or meter {\"Value\": \"GVL.fLevel\"}.")] Dictionary<string, JsonElement>? Props = null,
+    [property: Description("Name in the element list; default: the type with a number. Not for a Line or Table.")] string? Name = null,
+    [property: Description("Label. Not for a Lamp, BarDisplay, meter or Table.")] string? Text = null,
+    [property: Description("More values by property path. A Frame needs {\"Frame reference\": \"VIS_Name\"}, a BarDisplay or meter {\"Value\": \"GVL.fLevel\"}, a Table {\"Data array\": \"GVL.aRows\"}.")] Dictionary<string, JsonElement>? Props = null,
     [property: Description("One change of page: [{\"type\": \"ChangeShownVisualization\", \"visualization\": \"VIS_Page2\"}].")] VisuActionInput[]? Actions = null,
     [property: Description("Frame: values of the parameters of the shown visualization by name, e.g. {\"fbTank\": \"GVL.afbTank[1]\"}.")] Dictionary<string, JsonElement>? Parameters = null);
 
@@ -125,7 +125,13 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             text.Append($"{p.Path}  {Kind(p)}{(string.IsNullOrEmpty(p.Default) ? "" : $", default {p.Default}")}{(p.Verified ? "" : "  [r]")}\n");
         }
 
-        if (found.Type is not ("Lamp" or "BarDisplay" or "Meter180" or "Meter"))
+        if (found.Type == VisuEditor.TableType)
+        {
+            text.Append($"{VisuEditor.DataArrayPath}: ARRAY[<number>..<number or VAR_GLOBAL CONSTANT>] OF <structure> with 1 to {VisuTable.MaxColumns} fields of the types ")
+                .Append(string.Join(", ", VisuTable.TypeClasses.Keys)).Append(". One column per field; a new array keeps width and alignment of the columns that stay.\n");
+        }
+
+        if (found.Type is not ("Lamp" or "BarDisplay" or "Meter180" or "Meter" or VisuEditor.TableType))
         {
             text.Append("Input configuration.Tap.Variable  variable\nInput configuration.Toggle.Variable  variable\n");
         }
@@ -373,6 +379,8 @@ public sealed class VisuTools(XaeGateway gateway, ChangeRunner runner)
             }
 
             var editor = new VisuEditor(before, Visualizations.Texts(node));
+            var visuInterface = VisuDocument.Parse(before).Interface;
+            editor.TableOf = expression => w.Visualizations.Table(node, expression, visuInterface);
             var notes = new List<string>();
             change(w.Visualizations, node, editor, notes);
             var after = editor.Result();

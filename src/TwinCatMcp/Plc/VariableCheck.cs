@@ -14,6 +14,9 @@ public sealed record VariableResult(VariableState State, string? Reason = null)
 
     /// <summary>The declared type, such as "STRING(80)", when the expression is a single variable whose type is known; aliases are followed.</summary>
     public string? Type { get; init; }
+
+    /// <summary>The declared type as tokens, aliases followed, when Type is set.</summary>
+    internal IReadOnlyList<StToken>? TypeTokens { get; init; }
 }
 
 /// <summary>An object of a PLC project. The text and the members are read only when an expression needs them.</summary>
@@ -63,7 +66,7 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
             Next(ref i);
         }
 
-        return whole ? results[0] : (results.MaxBy(r => r.State) ?? VariableResult.Found) with { Type = null };
+        return whole ? results[0] : (results.MaxBy(r => r.State) ?? VariableResult.Found) with { Type = null, TypeTokens = null };
 
         void Next(ref int at)
         {
@@ -168,6 +171,15 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
             at++;
         }
     }
+
+    /// <summary>The one object of the PLC project with this name, or null.</summary>
+    internal PlcSymbol? Named(string name) => _byName[name].ToList() is [{ } one] ? one : null;
+
+    /// <summary>The declaration of an object, or null when it cannot be read or has compiler directives.</summary>
+    internal PlcDeclaration? DeclarationOf(PlcSymbol symbol) => Usable(symbol) is null ? Declared(symbol) : null;
+
+    /// <summary>The variable lists of the PLC project.</summary>
+    internal IEnumerable<PlcSymbol> Lists => objects.Where(o => o.Kind == PlcKinds.Gvl);
 
     private static readonly HashSet<string> Operators = new(StringComparer.OrdinalIgnoreCase) { "AND", "OR", "XOR", "NOT", "MOD", "AND_THEN", "OR_ELSE" };
 
@@ -280,7 +292,7 @@ public sealed class VariableCheck(IReadOnlyList<PlcSymbol> objects)
             type = target;
         }
 
-        return VariableResult.Found with { Type = string.Concat(type.Select(t => t.Text)) };
+        return VariableResult.Found with { Type = string.Concat(type.Select(t => t.Text)), TypeTokens = type };
     }
 
     /// <summary>steps[at] is a member of the owner.</summary>

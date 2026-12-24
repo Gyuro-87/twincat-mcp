@@ -51,7 +51,7 @@ public sealed partial class VisuEditor
     private const string ValuePlaceholder = "<value>";
 
     /// <summary>Types without a tap or toggle input: none was probed for them.</summary>
-    private static readonly HashSet<string> WithoutInputs = new(StringComparer.OrdinalIgnoreCase) { "Lamp", "BarDisplay", "Meter180", "Meter" };
+    private static readonly HashSet<string> WithoutInputs = new(StringComparer.OrdinalIgnoreCase) { "Lamp", "BarDisplay", "Meter180", "Meter", TableType };
 
     /// <summary>When true, the compiler ignores every variable of the element without a message.</summary>
     internal const long IsStatic = 2597686782;
@@ -185,6 +185,7 @@ public sealed partial class VisuEditor
             }
 
             count += RenameInFrame(i, oldName, newName);
+            count += type.Type == TableType ? RenameInTable(i, oldName, newName) : 0;
         }
 
         return count;
@@ -273,6 +274,16 @@ public sealed partial class VisuEditor
 
             name = LineType;
         }
+        else if (type.Type == TableType)
+        {
+            // XAE builds a table with any other name to "At least one statement is expected" (PROBES, M31). Several may have it.
+            if (!string.IsNullOrEmpty(name) && name != TableType)
+            {
+                throw new ToolException("A Table cannot have a name of its own: the build would fail. Leave the name out and use the uid. Nothing was changed.");
+            }
+
+            name = TableType;
+        }
         else if (string.IsNullOrEmpty(name))
         {
             name = Enumerable.Range(0, int.MaxValue).Select(i => i == 0 ? type.Type : $"{type.Type}_{i}").First(n => !names.Contains(n));
@@ -296,6 +307,17 @@ public sealed partial class VisuEditor
 
         // A new frame is written as XAE saves it, with the parameters of its target (SPEC_0_6 8.3 rules 10 and 13).
         text = SetReference(UseTypes(type.Type == "Frame" ? NewFrame(text, element.Parameters) : text), type, props);
+        if (type.Type == TableType)
+        {
+            // The template shows the array of the fixture until the data array of the new table is set (SPEC_0_7 4.2 rule 3).
+            if (!props.ContainsKey(DataArrayPath))
+            {
+                throw new ToolException($"A Table needs '{DataArrayPath}' in props: an array of a structure, e.g. GVL_Data.aRows. Nothing was changed.");
+            }
+
+            text = NewGuids(text);
+        }
+
 
         var visu = Visu(_text);
         var identifier = Counter("LastUsedIdForIdentifier") + 1;
@@ -370,6 +392,12 @@ public sealed partial class VisuEditor
             if (path.Equals(Tap, StringComparison.OrdinalIgnoreCase) || path.Equals(Toggle, StringComparison.OrdinalIgnoreCase))
             {
                 text = SetInput(text, type, path.Equals(Tap, StringComparison.OrdinalIgnoreCase) ? "Tap" : "Toggle", value);
+                continue;
+            }
+
+            if (type.Type == TableType && path.Equals(DataArrayPath, StringComparison.OrdinalIgnoreCase))
+            {
+                text = SetTable(text, value);
                 continue;
             }
 

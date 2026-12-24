@@ -17,7 +17,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 | A new block with methods, properties and actions | `create_or_replace_pou` (try `dryRun` first) |
 | One new member | `create_method`, `create_property`, `create_action` |
 | Types, globals, folders | `create_dut`, `create_gvl`, `create_folder` |
-| Rename an object | `rename_object`: XAE rewrites the references. A reply that starts with WARNING lists code that still has the old name: decide for each place, it can be another symbol. Read what it says about visualizations and graphical objects; build before the commit. `dryRun` lists in advance the places in visualizations that keep the old name, such as a table |
+| Rename an object | `rename_object`: XAE rewrites the references. A reply that starts with WARNING lists code that still has the old name: decide for each place, it can be another symbol. Read what it says about visualizations and graphical objects; build before the commit. `dryRun` lists in advance the places in visualizations that keep the old name, such as a table of an unknown type; the server corrects the names in its tables |
 | Rename a variable or other identifier | `rename_symbol`: dry run first, limit `scope` to the objects that use that one symbol, build after |
 | Where is X used | `find_references`: code and visualizations (textual: also finds other symbols with the same name) |
 | Libraries | `search_libraries`, `get_library_info` (inputs and outputs of an FB), `add_library`, `remove_library` |
@@ -59,6 +59,7 @@ The engineer works in the same XAE window. Every change is saved to disk at once
 - Address an element by `uid` when names repeat, and always for a `Line`: lines cannot have a name of their own.
 - Only the saved file can be read and changed. If the user has unsaved edits in the editor, ask them to save; a change closes the open editor of the visualization.
 - If a change of a visualization fails, the reply names a backup of the old content. Tell the user; never delete it yourself. If a tool refuses to connect because a file of the PLC project is missing, empty or not readable, do not try to open the project another way: XAE would crash. Show the user the files, and ask before you copy a backup back or restore from git. If XAE has the solution open, the user must close it without saving first.
+- A `Table` needs `Data array` in `props`, an array of a structure (`GVL_Data.aRows`); the server makes one column per field. Every table is named `Table` (leave `name` out); address it by its uid. `list_visu_element_types` with `Table` gives the array forms and field types it writes; it refuses others with the reason. Another array goes through `update_visu_elements`; column widths, headers and formats are for the user.
 - A `BarDisplay`, `Meter180` or `Meter` needs `Value` in `props`, a numeric variable. Only the scale, the first colour area (`...Areas[0].Begin`, `.End`, `.Color`) and, for a `Meter`, `Arrow.Arrow start` and `end` can be written; more colour areas, labels and styles are for the user.
 - A `Frame` needs `Frame reference`, a visualization without parameters. Frames with parameters, and changes to existing references, are for the user.
 - A visualization shown in a frame cannot be renamed: XAE would lose the parameters of the frame.

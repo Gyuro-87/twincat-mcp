@@ -32,6 +32,9 @@ public sealed record VisuHit(string? Uid, string Element, string Place, string T
     /// <summary>The fixed target of a change of page: the name of a visualization, which rename_object corrects (SPEC_0_6 7.3).</summary>
     public bool IsTarget { get; init; }
 
+    /// <summary>The data array of a table or a place that repeats it, which the server corrects after a rename (SPEC_0_7 4.2 rule 5).</summary>
+    public bool IsTable { get; init; }
+
     public const string TargetBlocked = "the target of a change of page; rename the visualization with rename_object";
 
     public override string ToString() => Uid is null ? $"{Place} | {Text}" : $"{Uid} ({Element}) | {Place} | {Text}";
@@ -59,6 +62,8 @@ public sealed partial class VisuDocument
                         IsFrameType = kind == PlaceKind.FrameType,
                         IsText = kind == PlaceKind.Text,
                         IsTarget = kind == PlaceKind.Target,
+                        IsTable = element.Type == VisuEditor.TableType && (place == VisuEditor.DataArrayPath
+                            || place.StartsWith("Columns.Column[", StringComparison.Ordinal) || place.StartsWith("Data variable information.", StringComparison.Ordinal)),
                     });
                 }
             }
@@ -116,9 +121,21 @@ public sealed partial class VisuDocument
 
         var parameters = new HashSet<long>();
         References(e, byId, parameters);
+        var table = type?.Type == VisuEditor.TableType;
         foreach (var member in members.Where(m => !parameters.Contains(Id(m))))
         {
             var id = Id(member);
+            if (table && VisuEditor.ColumnPlace(id) is var (column, compiled))
+            {
+                // The column expressions of a table: the server writes them with the data array (SPEC_0_7 4.2 rule 5).
+                if (Expression(Member(member, "Value")) is { } expression)
+                {
+                    yield return (column, expression, null, compiled ? PlaceKind.Expression : PlaceKind.Other);
+                }
+
+                continue;
+            }
+
             var property = VisuMap.Property(type, id);
             if (property?.Kind is "string" or "enum" or "int" || Expression(Member(member, "Value")) is not { } text || text == VisuEditor.SameAsInput)
             {
@@ -201,9 +218,25 @@ public sealed partial class VisuDocument
         foreach (var member in members.Where(m => !parameters.Contains(Id(m)) && Id(m) is not (StaticText or StaticTooltip or FrameReferences or FirstFrameReference)))
         {
             var id = Id(member);
+            if (table && VisuEditor.ColumnPlace(id) is not null)
+            {
+                continue;
+            }
+
             var property = VisuMap.Property(type, id);
             if (property?.Kind is "string" or "enum" or "int" || Member(member, "Value") is not { Name.LocalName: "o" or "a" or "l" or "d" } value || Expression(value) is not null)
             {
+                continue;
+            }
+
+            if (table && id == VisuEditor.DataVariableInformation)
+            {
+                // The copy of the array type, which the build checks against the declaration (PROBES E8): written with the data array.
+                foreach (var (place, span) in VisuEditor.TablePlaces(XmlSpan.Parse(value.ToString(SaveOptions.DisableFormatting))))
+                {
+                    yield return ($"Data variable information.{place}", VisuEditor.Plain(span), null, PlaceKind.Other);
+                }
+
                 continue;
             }
 

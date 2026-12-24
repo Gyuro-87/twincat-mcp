@@ -659,3 +659,21 @@ Throwaway project of E1 - E5. `ST_Row` (`nId : INT`, `sName : STRING`, `fValue :
 - Another variable of the same type (`GVL_Tab2.aItems2`): the data array, the three expressions of each column and `ColumnNames` of `DataVariableInformation` changed. Build 0 errors.
 - An array of another structure (`GVL_Tab.aRows`, `ST_Row`, 5 rows): besides those, `DataArrayType`, `ColumnTypes`, `RowCount`, the `Identifier` and `Value` of the bound and `RowCount` of each column. Build 0 errors, also after reopening.
 - Control: only the data array changed to an array of another structure, the rest kept. The build refuses it: "The type of array variable GVL_Tab2.aItems in the configuration of table GenElemInst_2 is different to the current declaration of the variable. Please update the array variable in the configuration of table." So the compiler checks `DataVariableInformation` against the declaration; a rename of the array, its structure or the constant of the bound that leaves it as it was is caught by the build.
+
+## Table: the fixture with ten columns (M31, 2026-12-23)
+
+Throwaway project of its own (`C:\Temp\m31work\t10`, client, build 0 errors before). `ST_Ten` with ten fields of the types `BOOL`, `INT`, `DINT`, `UDINT`, `WORD`, `REAL`, `LREAL`, `STRING`, `TIME`, `BYTE`; `GVL_Ten.aRows : ARRAY[1..nRows] OF ST_Ten`, `nRows := 6` (`VAR_GLOBAL CONSTANT`). The maintainer put one table on `VIS_T10` (20, 20, 1000 x 300), set the data array and saved; nothing else changed. XAE made the ten columns by itself.
+
+- Ten members per column `k`, each id fixed by `k`: the six named in E6 and the four that E6 could not name (two copies of the expression, the format `"%s"`, a `true`). The ids of the columns 0 - 2 are those of `VIS_T1` of E6 byte for byte, so the ids belong to the column index, not to the table or the type. The fixture gives them for `k` = 0 - 9.
+- The tree member `1668544811` (`Columns`) holds no node per column: only the counter of its dynamic array and `iColumnCount`, both `Int16` 10.
+- `DataVariableInformation`: `DataArrayType` `"ARRAY [1..nRows] OF ST_Ten"` (the bound as written, with spaces), `ColumnCount` 10, `RowCount` 6, `FirstRowIndex` 1, `ColumnTypes` `Bool`, `Int`, `DInt`, `UDInt`, `Word`, `Real`, `LReal`, `String`, `Time`, `Byte`, `ColumnNames` the ten expressions, `Bounds` one entry `Identifier` `"GVL_Ten.nRows"` (qualified, though the declaration writes `nRows`) with `Value` 6, `ArrayType` `ArrayOfStruct`.
+- `LMGuids` with two GUIDs, as in E7.
+- For comparison, the hand-made table of the pilot (manual block 5c): a bound `GVL_Const.nMaxAlarms` written qualified, column types `Userdef` (an enumeration and a `STRING(80)`) and `DateAndTime`, and `ArrayType` `Invalid`. These forms were not built by a script.
+
+## Table: the name of the element (M31, 2026-12-24)
+
+Found by `smoke_visu.py` with the 0.7.2-dev server, confirmed on a clone of the fixture project of M31 (each step: solution closed, page file changed, opened, build with the client).
+
+- A table built by the server from the fixture, with the name `tblRows` (or `tblTwo`, `tblNew`), on a new page or next to the maintainer's table: the build reports "At least one statement is expected" for the page, once per such table. The element is the fixture's byte for byte except name, identifier, identification, `LMGuids` and element id.
+- The element id set to 0 (as in the fixture): the same error. The name set to `Table`: build 0 errors. Two tables named `Table` on one page: build 0 errors. So, as with a `Line` (M17), XAE accepts a table only with the name `Table`, and several tables may have it.
+- XAE gave the maintainer's table the identifier `GenElemInst_2` and moved `UniqueIdGenerator` by 3; the server's ids (one identifier and one id per element) build without error.

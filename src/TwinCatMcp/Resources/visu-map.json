@@ -5792,6 +5792,575 @@
    ],
    "type": "Meter",
    "typeName": "VisuFbElemMeter360"
+  },
+  {
+   "properties": [
+    {
+     "default": true,
+     "id": 3866084034,
+     "kind": "bool",
+     "node": "ShowRowHeader",
+     "path": "Show row header"
+    },
+    {
+     "default": true,
+     "id": 538318008,
+     "kind": "bool",
+     "node": "ShowColumnHeader",
+     "path": "Show column header"
+    },
+    {
+     "default": 40,
+     "id": 1055805281,
+     "kind": "int",
+     "node": "RowHeaderWidth",
+     "path": "Row header width"
+    },
+    {
+     "id": 390574330,
+     "kind": "unknown",
+     "node": "m_StaticTexts.pstText",
+     "path": "Text"
+    },
+    {
+     "id": 571893170,
+     "kind": "unknown",
+     "node": "m_StaticTexts.pstToolTip",
+     "path": "Tooltip"
+    },
+    {
+     "default": "HCENTER",
+     "enumValues": [
+      "LEFT",
+      "HCENTER",
+      "RIGHT"
+     ],
+     "id": 2340015797,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..HorizontalAlignment",
+     "path": "Text properties.Horizontal alignment"
+    },
+    {
+     "default": "VCENTER",
+     "enumValues": [
+      "TOP",
+      "VCENTER",
+      "BOTTOM"
+     ],
+     "id": 2565699834,
+     "kind": "enum",
+     "node": "m_pStaticTextProperties..VerticalAlignment",
+     "path": "Text properties.Vertical alignment"
+    },
+    {
+     "id": 4134387352,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..TextFlag",
+     "path": "Text properties.Text format"
+    },
+    {
+     "id": 1603690730,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Name",
+     "path": "Text properties.Font.Font name"
+    },
+    {
+     "id": 4253639993,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Height",
+     "path": "Text properties.Font.Size"
+    },
+    {
+     "id": 2729990903,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Flags",
+     "path": "Text properties.Font.Flags"
+    },
+    {
+     "id": 1213979116,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.CharSet",
+     "path": "Text properties.Font.Character set"
+    },
+    {
+     "id": 3488306084,
+     "kind": "unknown",
+     "node": "m_pStaticTextProperties..Font.Color",
+     "path": "Text properties.Font.Color"
+    },
+    {
+     "id": 1176519758,
+     "kind": "complex",
+     "node": "m_SelectionConfiguration.dwSelectionColor",
+     "path": "Selection.Selection color"
+    },
+    {
+     "id": 1905889384,
+     "kind": "complex",
+     "node": "m_SelectionConfiguration.dwSelectionFontColor",
+     "path": "Selection.Selection font color"
+    },
+    {
+     "id": 72808681,
+     "kind": "expression",
+     "node": "DataArray",
+     "path": "Data array",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 20,
+     "id": 3649724534,
+     "kind": "int",
+     "node": "RowHeight",
+     "path": "Row height"
+    },
+    {
+     "default": 20,
+     "id": 1970058906,
+     "kind": "int",
+     "node": "ScrollbarSize",
+     "path": "Scroll Bar size"
+    },
+    {
+     "default": 0,
+     "id": 1649127785,
+     "kind": "int",
+     "node": "m_StaticPosition.iX",
+     "path": "Position.X",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 494569607,
+     "kind": "unknown",
+     "node": "m_StaticColors.NormalColors.dwFrameColor",
+     "path": "Normal state.Frame color"
+    },
+    {
+     "id": 2812299069,
+     "kind": "unknown",
+     "node": "m_StaticColors.NormalColors.dwFillColor",
+     "path": "Normal state.Fill color"
+    },
+    {
+     "id": 135947015,
+     "kind": "unknown",
+     "node": "m_StaticColors.AlarmColors.dwFrameColor",
+     "path": "Alarm state.Frame color"
+    },
+    {
+     "id": 493260384,
+     "kind": "unknown",
+     "node": "m_StaticColors.AlarmColors.dwFillColor",
+     "path": "Alarm state.Fill color"
+    },
+    {
+     "id": 2678395525,
+     "kind": "unknown",
+     "node": "m_StaticElementLook.iLineWidth",
+     "path": "Line width"
+    },
+    {
+     "id": 1999528970,
+     "kind": "unknown",
+     "node": "m_pColorVariables..ToggleColor",
+     "path": "Toggle color"
+    },
+    {
+     "default": 0,
+     "id": 357335551,
+     "kind": "int",
+     "node": "m_StaticPosition.iY",
+     "path": "Position.Y",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 1000,
+     "id": 2422045748,
+     "kind": "int",
+     "node": "m_StaticPosition.iWidth",
+     "path": "Position.Width",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "default": 300,
+     "id": 2134141914,
+     "kind": "int",
+     "node": "m_StaticPosition.iHeight",
+     "path": "Position.Height",
+     "verified": "4024.78",
+     "by": "editor"
+    },
+    {
+     "id": 1668544811,
+     "node": "Columns"
+    },
+    {
+     "id": 2685023577,
+     "kind": "expression",
+     "node": "Columns.Column.[0].m_sColumnVariable",
+     "path": "Columns.Column[0].Variable"
+    },
+    {
+     "id": 4036189354,
+     "kind": "int",
+     "node": "Columns.Column.[0].Width",
+     "path": "Columns.Column[0].Width"
+    },
+    {
+     "id": 3669839856,
+     "kind": "unknown",
+     "node": "Columns.Column.[0].TextAlignment",
+     "path": "Columns.Column[0].Text alignment"
+    },
+    {
+     "id": 2318311169,
+     "kind": "int",
+     "node": "Columns.Column.[0].RowCount",
+     "path": "Columns.Column[0].Row count"
+    },
+    {
+     "id": 3146216842,
+     "kind": "int",
+     "node": "Columns.Column.[0].m_iArrayIndex",
+     "path": "Columns.Column[0].Array index"
+    },
+    {
+     "id": 175837068,
+     "kind": "bool",
+     "node": "Columns.Column.[0].UseTemplate",
+     "path": "Columns.Column[0].Use template"
+    },
+    {
+     "id": 3312258591,
+     "kind": "expression",
+     "node": "Columns.Column.[1].m_sColumnVariable",
+     "path": "Columns.Column[1].Variable"
+    },
+    {
+     "id": 1010392116,
+     "kind": "int",
+     "node": "Columns.Column.[1].Width",
+     "path": "Columns.Column[1].Width"
+    },
+    {
+     "id": 1960173153,
+     "kind": "unknown",
+     "node": "Columns.Column.[1].TextAlignment",
+     "path": "Columns.Column[1].Text alignment"
+    },
+    {
+     "id": 1268793537,
+     "kind": "int",
+     "node": "Columns.Column.[1].RowCount",
+     "path": "Columns.Column[1].Row count"
+    },
+    {
+     "id": 368043035,
+     "kind": "int",
+     "node": "Columns.Column.[1].m_iArrayIndex",
+     "path": "Columns.Column[1].Array index"
+    },
+    {
+     "id": 2541022970,
+     "kind": "bool",
+     "node": "Columns.Column.[1].UseTemplate",
+     "path": "Columns.Column[1].Use template"
+    },
+    {
+     "id": 1791247317,
+     "kind": "expression",
+     "node": "Columns.Column.[2].m_sColumnVariable",
+     "path": "Columns.Column[2].Variable"
+    },
+    {
+     "id": 2998295511,
+     "kind": "int",
+     "node": "Columns.Column.[2].Width",
+     "path": "Columns.Column[2].Width"
+    },
+    {
+     "id": 1562208915,
+     "kind": "unknown",
+     "node": "Columns.Column.[2].TextAlignment",
+     "path": "Columns.Column[2].Text alignment"
+    },
+    {
+     "id": 3527550656,
+     "kind": "int",
+     "node": "Columns.Column.[2].RowCount",
+     "path": "Columns.Column[2].Row count"
+    },
+    {
+     "id": 1009209577,
+     "kind": "int",
+     "node": "Columns.Column.[2].m_iArrayIndex",
+     "path": "Columns.Column[2].Array index"
+    },
+    {
+     "id": 3944074017,
+     "kind": "bool",
+     "node": "Columns.Column.[2].UseTemplate",
+     "path": "Columns.Column[2].Use template"
+    },
+    {
+     "id": 262371475,
+     "kind": "expression",
+     "node": "Columns.Column.[3].m_sColumnVariable",
+     "path": "Columns.Column[3].Variable"
+    },
+    {
+     "id": 2115787593,
+     "kind": "int",
+     "node": "Columns.Column.[3].Width",
+     "path": "Columns.Column[3].Width"
+    },
+    {
+     "id": 4084595458,
+     "kind": "unknown",
+     "node": "Columns.Column.[3].TextAlignment",
+     "path": "Columns.Column[3].Text alignment"
+    },
+    {
+     "id": 332200192,
+     "kind": "int",
+     "node": "Columns.Column.[3].RowCount",
+     "path": "Columns.Column[3].Row count"
+    },
+    {
+     "id": 2454700408,
+     "kind": "int",
+     "node": "Columns.Column.[3].m_iArrayIndex",
+     "path": "Columns.Column[3].Array index"
+    },
+    {
+     "id": 1981426263,
+     "kind": "bool",
+     "node": "Columns.Column.[3].UseTemplate",
+     "path": "Columns.Column[3].Use template"
+    },
+    {
+     "id": 4008173056,
+     "kind": "expression",
+     "node": "Columns.Column.[4].m_sColumnVariable",
+     "path": "Columns.Column[4].Variable"
+    },
+    {
+     "id": 1960399440,
+     "kind": "int",
+     "node": "Columns.Column.[4].Width",
+     "path": "Columns.Column[4].Width"
+    },
+    {
+     "id": 244056951,
+     "kind": "unknown",
+     "node": "Columns.Column.[4].TextAlignment",
+     "path": "Columns.Column[4].Text alignment"
+    },
+    {
+     "id": 989326467,
+     "kind": "int",
+     "node": "Columns.Column.[4].RowCount",
+     "path": "Columns.Column[4].Row count"
+    },
+    {
+     "id": 1874213133,
+     "kind": "int",
+     "node": "Columns.Column.[4].m_iArrayIndex",
+     "path": "Columns.Column[4].Array index"
+    },
+    {
+     "id": 332890263,
+     "kind": "bool",
+     "node": "Columns.Column.[4].UseTemplate",
+     "path": "Columns.Column[4].Use template"
+    },
+    {
+     "id": 2340480326,
+     "kind": "expression",
+     "node": "Columns.Column.[5].m_sColumnVariable",
+     "path": "Columns.Column[5].Variable"
+    },
+    {
+     "id": 3094565582,
+     "kind": "int",
+     "node": "Columns.Column.[5].Width",
+     "path": "Columns.Column[5].Width"
+    },
+    {
+     "id": 2699334374,
+     "kind": "unknown",
+     "node": "Columns.Column.[5].TextAlignment",
+     "path": "Columns.Column[5].Text alignment"
+    },
+    {
+     "id": 4219024195,
+     "kind": "int",
+     "node": "Columns.Column.[5].RowCount",
+     "path": "Columns.Column[5].Row count"
+    },
+    {
+     "id": 3252594844,
+     "kind": "int",
+     "node": "Columns.Column.[5].m_iArrayIndex",
+     "path": "Columns.Column[5].Array index"
+    },
+    {
+     "id": 2396545505,
+     "kind": "bool",
+     "node": "Columns.Column.[5].UseTemplate",
+     "path": "Columns.Column[5].Use template"
+    },
+    {
+     "id": 606709900,
+     "kind": "expression",
+     "node": "Columns.Column.[6].m_sColumnVariable",
+     "path": "Columns.Column[6].Variable"
+    },
+    {
+     "id": 922506541,
+     "kind": "int",
+     "node": "Columns.Column.[6].Width",
+     "path": "Columns.Column[6].Width"
+    },
+    {
+     "id": 2301371924,
+     "kind": "unknown",
+     "node": "Columns.Column.[6].TextAlignment",
+     "path": "Columns.Column[6].Text alignment"
+    },
+    {
+     "id": 1654347074,
+     "kind": "int",
+     "node": "Columns.Column.[6].RowCount",
+     "path": "Columns.Column[6].Row count"
+    },
+    {
+     "id": 3893763182,
+     "kind": "int",
+     "node": "Columns.Column.[6].m_iArrayIndex",
+     "path": "Columns.Column[6].Array index"
+    },
+    {
+     "id": 4072227898,
+     "kind": "bool",
+     "node": "Columns.Column.[6].UseTemplate",
+     "path": "Columns.Column[6].Use template"
+    },
+    {
+     "id": 1095668682,
+     "kind": "expression",
+     "node": "Columns.Column.[7].m_sColumnVariable",
+     "path": "Columns.Column[7].Variable"
+    },
+    {
+     "id": 4199962035,
+     "kind": "int",
+     "node": "Columns.Column.[7].Width",
+     "path": "Columns.Column[7].Width"
+    },
+    {
+     "id": 658814853,
+     "kind": "unknown",
+     "node": "Columns.Column.[7].TextAlignment",
+     "path": "Columns.Column[7].Text alignment"
+    },
+    {
+     "id": 2736097922,
+     "kind": "int",
+     "node": "Columns.Column.[7].RowCount",
+     "path": "Columns.Column[7].Row count"
+    },
+    {
+     "id": 1182699007,
+     "kind": "int",
+     "node": "Columns.Column.[7].m_iArrayIndex",
+     "path": "Columns.Column[7].Array index"
+    },
+    {
+     "id": 1874240844,
+     "kind": "bool",
+     "node": "Columns.Column.[7].UseTemplate",
+     "path": "Columns.Column[7].Use template"
+    },
+    {
+     "id": 1037165547,
+     "kind": "expression",
+     "node": "Columns.Column.[8].m_sColumnVariable",
+     "path": "Columns.Column[8].Variable"
+    },
+    {
+     "id": 594954015,
+     "kind": "int",
+     "node": "Columns.Column.[8].Width",
+     "path": "Columns.Column[8].Width"
+    },
+    {
+     "id": 2846806207,
+     "kind": "unknown",
+     "node": "Columns.Column.[8].TextAlignment",
+     "path": "Columns.Column[8].Text alignment"
+    },
+    {
+     "id": 820870724,
+     "kind": "int",
+     "node": "Columns.Column.[8].RowCount",
+     "path": "Columns.Column[8].Row count"
+    },
+    {
+     "id": 3365202629,
+     "kind": "int",
+     "node": "Columns.Column.[8].m_iArrayIndex",
+     "path": "Columns.Column[8].Array index"
+    },
+    {
+     "id": 958534074,
+     "kind": "bool",
+     "node": "Columns.Column.[8].UseTemplate",
+     "path": "Columns.Column[8].Use template"
+    },
+    {
+     "id": 1488378029,
+     "kind": "expression",
+     "node": "Columns.Column.[9].m_sColumnVariable",
+     "path": "Columns.Column[9].Variable"
+    },
+    {
+     "id": 4024190849,
+     "kind": "int",
+     "node": "Columns.Column.[9].Width",
+     "path": "Columns.Column[9].Width"
+    },
+    {
+     "id": 130433326,
+     "kind": "unknown",
+     "node": "Columns.Column.[9].TextAlignment",
+     "path": "Columns.Column[9].Text alignment"
+    },
+    {
+     "id": 4049838468,
+     "kind": "int",
+     "node": "Columns.Column.[9].RowCount",
+     "path": "Columns.Column[9].Row count"
+    },
+    {
+     "id": 1727822676,
+     "kind": "int",
+     "node": "Columns.Column.[9].m_iArrayIndex",
+     "path": "Columns.Column[9].Array index"
+    },
+    {
+     "id": 2754474188,
+     "kind": "bool",
+     "node": "Columns.Column.[9].UseTemplate",
+     "path": "Columns.Column[9].Use template"
+    }
+   ],
+   "type": "Table",
+   "typeName": "VisuFbElemTable"
   }
  ],
  "verifiedHow": {

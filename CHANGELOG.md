@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.2 - 2026-12-24
+
+Table, section 4 of `dev/SPEC_0_7.md` (probes E6 - E8 of M28 and the maintainer's fixture of M31, `dev/PROBES.md`). Gate G14 opened.
+
+### Added
+
+- `Table` in `add_visu_elements`, `update_visu_elements`, `get_visualization` and `list_visu_element_types`. A new table needs `Data array` in `props`: an array `ARRAY[<number>..<number or VAR_GLOBAL CONSTANT>] OF <structure>` with 1 to 10 fields of the types `BOOL`, `INT`, `DINT`, `UDINT`, `WORD`, `REAL`, `LREAL`, `STRING`, `TIME`, `BYTE`. The server writes one column per field and the copy of the array type that the build checks; any other array or field type is refused with the reason. A new table gets GUIDs of its own for its initialization. Its name is always `Table`: the build fails for a table with another name, so the server refuses one, as for a `Line`.
+- `update_visu_elements` changes the data array of a table: the columns that stay keep their width and alignment, missing ones are added, extra ones deleted. The same array gives the file that XAE writes, byte for byte. A table with a hidden column or another setting that the server does not know is refused.
+- The variable check reads the columns of a table (`[INDEX]`).
+
+### Changed
+
+- The data array of a table, the expressions of its columns and the names in the copy of its array type (array type, column names, identifier of the bound) are writable places: `rename_symbol` changes them and `find_references` lists them as such (0.6.5 refused the rename and found them as text). After `rename_object`, the server corrects what XAE leaves in them, for example the list of the constant of a bound (PROBES H11); 0.6.5 warned. A table of a type unknown to the server is handled as before.
+
 ## 0.7.1 - 2026-12-23
 
 Bar display and meters, section 3 of `dev/SPEC_0_7.md` (probes E1 - E5 of M28, `dev/PROBES.md`). Gates G12 and G13 opened.

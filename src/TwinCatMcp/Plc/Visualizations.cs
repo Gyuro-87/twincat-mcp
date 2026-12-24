@@ -126,8 +126,14 @@ public sealed partial class Visualizations(XaeSession session)
 
         var check = Checker(node);
         return expressions.Select(e => new CheckedVariable(
-            node.Path, e, e.Ignored is { } reason ? new VariableResult(VariableState.NotChecked, reason) : check.Check(e.Text, document.Interface))).ToList();
+            node.Path, e, e.Ignored is { } reason ? new VariableResult(VariableState.NotChecked, reason) : check.Check(TableIndex(e.Text), document.Interface))).ToList();
     }
+
+    /// <summary>A column of a table names its row with INDEX, which only the table declares (PROBES E6).</summary>
+    private static string TableIndex(string expression) => expression.Replace("[INDEX]", "[0]", StringComparison.Ordinal);
+
+    /// <summary>The data array of a table as the table must copy it (SPEC_0_7 4.2).</summary>
+    public VisuTableData Table(PlcNode node, string expression, string visuInterface) => VisuTable.Resolve(Checker(node), expression, visuInterface);
 
     /// <summary>One expression as the visualization sees it, with the type of a single variable.</summary>
     public VariableResult CheckExpression(PlcNode node, string expression, string visuInterface) => Checker(node).Check(expression, visuInterface);

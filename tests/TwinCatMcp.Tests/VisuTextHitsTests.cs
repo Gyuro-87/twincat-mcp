@@ -106,18 +106,21 @@ public sealed class VisuTextHitsTests
         Assert.DoesNotContain(words.SelectMany(w => document.Find(w)), h => h.IsText);
     }
 
-    /// <summary>A table made by hand in XAE 4024.78 on a throwaway project (SPEC_0_6 6.3).</summary>
+    /// <summary>
+    /// A table made by hand in XAE 4024.78 on a throwaway project (SPEC_0_6 6.3). Since 0.7.2 its places are known and
+    /// written by the server (SPEC_0_7 4.2 rule 5).
+    /// </summary>
     [Fact]
     public void Table_made_in_XAE_is_searched()
     {
         var document = VisuDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "VIS_Table.TcVIS")));
         var size = document.Find("GVL_TabSize");
-        Assert.Equal(["DataArrayType", "Bounds.Identifier"], size.Select(h => h.Place[(h.Place.IndexOf("DataVariableInformation.", StringComparison.Ordinal) + 24)..]));
-        Assert.All(size, h => Assert.True(h.IsText));
-        Assert.All(size, h => Assert.StartsWith("GenElemInst_2 (VisuFbElemTable", h.ToString(), StringComparison.Ordinal));
+        Assert.Equal(["Data variable information.Data array type", "Data variable information.Bounds[0].Identifier"], size.Select(h => h.Place));
+        Assert.All(size, h => Assert.True(h is { IsText: false, IsTable: true, Blocked: null }));
+        Assert.All(size, h => Assert.StartsWith("GenElemInst_2 (Table", h.ToString(), StringComparison.Ordinal));
         var data = document.Find("GVL_TabData");
-        Assert.Contains(data, h => !h.IsText);
-        Assert.Equal(2, data.Count(h => h.IsText));
+        Assert.Contains(data, h => h.Place == "Data array");
+        Assert.DoesNotContain(data, h => h.IsText || h.Blocked is not null);
         Assert.Equal(2, document.Find("nRows").Count); // in the data array type and in the bound
     }
 }
